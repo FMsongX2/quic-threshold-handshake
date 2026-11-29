@@ -90,7 +90,7 @@ def run_cell(args, cell: Path, config: dict, policy: str, delays: list[float], c
         **config, "policy": policy, "transport": args.transport, "signer_delays_ms": delays,
         "cores_per_signer": cores, "split": split, "processes_per_signer": backends,
         "signer_groups": [group[:cores] for group in groups[:config["n"]]], "coord_cpus": coordinator_cpus,
-        "commit_pool": pool, "signatures": signatures, "commit": args.commit,
+        "commit_pool": pool, "commit_batch": args.commit_batch, "signatures": signatures, "commit": args.commit,
         "started_unix": time.time(), "loadavg_before": os.getloadavg(), **extra,
     }
     signers, coordinators = [], []
@@ -117,6 +117,7 @@ def run_cell(args, cell: Path, config: dict, policy: str, delays: list[float], c
                 str(args.bin / "signbench"), "-public", str(keys / "public.json"), "-signers", addrs,
                 "-policy", policy, "-transport", kind, "-signer-conns", conns or "1",
                 *(["-precompute"] if config["precompute"] else []), *(["-commit-pool", str(pool)] if pool else []),
+                *(["-commit-batch", str(args.commit_batch)] if args.commit_batch else []),
                 "-n", str(share[j]), "-out", str(cell / f"sign-{j}.jsonl"),
                 "-summary", str(cell / f"sign-{j}.summary.json"), *generator,
             ], cell / f"coord-{j}.log"))
@@ -214,7 +215,7 @@ def run_bursts(args) -> None:
     matrix = itertools.product(args.policies.split(","), [int(v) for v in args.pools.split(",")],
                                [int(v) for v in args.bursts.split(",")])
     for policy, pool, burst in matrix:
-        name = f"{config['scheme']}{'-pre' if config['precompute'] else ''}_t{config['t']}n{config['n']}_{policy}_pool{pool}_burst{burst}"
+        name = f"{config['scheme']}{'-pre' if config['precompute'] else ''}_t{config['t']}n{config['n']}_{policy}_pool{pool}{f'_batch{args.commit_batch}' if args.commit_batch else ''}_burst{burst}"
         generator = ["-burst", str(burst), "-gap", f"{args.gap_ms}ms"]
         run_cell(args, args.out / args.stage / name, config, policy, delays, 1, False, pool, generator,
                  burst * args.waves, {"burst": burst, "waves": args.waves, "gap_ms": args.gap_ms})
@@ -234,6 +235,7 @@ def main() -> None:
     parser.add_argument("--signer-groups", required=True, help="CPUs of each signer in ID order: groups separated by semicolons, CPUs by commas")
     parser.add_argument("--coord-cpus", required=True, help="taskset CPU list of each coordinator process, separated by semicolons")
     parser.add_argument("--commit-pool", type=int, default=0, help="precomputed FROST commitments per signer; 0 means the default (limit)")
+    parser.add_argument("--commit-batch", type=int, default=0, help="FROST commitments per refill request; 0 means a quarter of the pool")
     parser.add_argument("--policy", default="fixed", help="selection policy (limit)")
     parser.add_argument("--cores", default="1", help="CPUs per signer, comma separated (limit)")
     parser.add_argument("--split", action="store_true", help="one signer process per CPU instead of one process on all of them (limit)")

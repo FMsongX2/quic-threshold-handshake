@@ -74,10 +74,13 @@ type Options struct {
 	// trip per signature.
 	Precompute bool
 	// CommitPool is the number of precomputed FROST commitments kept per
-	// signer. A pool is refilled, a quarter of its size per request, as
+	// signer. A pool is refilled, CommitBatch commitments per request, as
 	// soon as it is at most half full. Zero means defaultCommitPool; the
 	// largest pool is four times maxCommitBatch.
 	CommitPool int
+	// CommitBatch is the number of commitments one refill request asks
+	// for, at most half the pool. Zero means a quarter of the pool.
+	CommitBatch int
 	// SignerQlogDir, if set, is an existing directory where the QUIC
 	// transports write one qlog file per signer connection.
 	SignerQlogDir string
@@ -207,6 +210,12 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	if opts.CommitPool < 4 || opts.CommitPool > 4*maxCommitBatch {
 		return nil, fmt.Errorf("tsig: commitment pool %d outside [4, %d]", opts.CommitPool, 4*maxCommitBatch)
 	}
+	if opts.CommitBatch == 0 {
+		opts.CommitBatch = opts.CommitPool / 4
+	}
+	if opts.CommitBatch < 1 || opts.CommitBatch > opts.CommitPool/2 {
+		return nil, fmt.Errorf("tsig: commitment batch %d outside [1, %d]", opts.CommitBatch, opts.CommitPool/2)
+	}
 	public, err := pub.publicKey()
 	if err != nil {
 		return nil, err
@@ -283,7 +292,7 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 
 // refill fetches one batch of commitments from p.
 func (c *Coordinator) refill(ctx context.Context, p *peer, pool chan *frost.Commitment) error {
-	commitments, _, err := c.fetchCommitments(ctx, p, uint16(c.opts.CommitPool/4))
+	commitments, _, err := c.fetchCommitments(ctx, p, uint16(c.opts.CommitBatch))
 	if err != nil {
 		return err
 	}

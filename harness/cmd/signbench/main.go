@@ -46,6 +46,7 @@ func main() {
 	conns := flag.Int("signer-conns", 1, "connections per signer of a persistent transport")
 	precompute := flag.Bool("precompute", false, "collect FROST commitments or ECDSA presignatures ahead of time")
 	commitPool := flag.Int("commit-pool", 0, "precomputed FROST commitments kept per signer; 0 means the default")
+	commitBatch := flag.Int("commit-batch", 0, "FROST commitments per refill request; 0 means a quarter of the pool")
 	qlogDir := flag.String("signer-qlog", "", "existing directory for qlog files of the QUIC signer connections")
 	n := flag.Int("n", 200, "number of measured signatures")
 	warmup := flag.Int("warmup", 5, "signatures made one at a time before measuring")
@@ -67,7 +68,7 @@ func main() {
 	coordinator, err := tsig.NewCoordinator(pub, strings.Split(*signers, ","), tsig.Options{
 		Policy: *policy, HedgeWidth: *hedgeWidth, HedgeDelayFactor: *hedgeDelay, HedgeBudget: *hedgeBudget,
 		NudgeDelayFactor: *nudgeDelay, Transport: *transport, Conns: *conns, Precompute: *precompute,
-		CommitPool: *commitPool, SignerQlogDir: *qlogDir,
+		CommitPool: *commitPool, CommitBatch: *commitBatch, SignerQlogDir: *qlogDir,
 	})
 	if err != nil {
 		log.Fatal(err)
