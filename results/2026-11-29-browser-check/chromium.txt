@@ -1,0 +1,2 @@
+8443 {"body":"qth-ok proto=HTTP/2.0 key=RSA signatures=11","proto":"h2","ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"}
+8444 ERROR page.goto failed: net::ERR_SSL_VERSION_OR_CIPHER_MISMATCH

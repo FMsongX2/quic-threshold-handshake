@@ -1,0 +1,28 @@
+2026/11/29 14:55:42 ready listen=127.0.0.1:8443 key=RSA
+2026/11/29 14:55:43 threshold-sign n=1 opts=*rsa.PSSOptions ms=3.04 err=<nil>
+2026/11/29 14:55:43 threshold-sign n=2 opts=*rsa.PSSOptions ms=2.85 err=<nil>
+2026/11/29 14:56:05 threshold-sign n=3 opts=*rsa.PSSOptions ms=3.40 err=<nil>
+2026/11/29 14:56:05 request proto=HTTP/2.0 remote=127.0.0.1:57530 ua="apple (unknown version) CFNetwork/3860.700.1 Darwin/25.6.0"
+2026/11/29 14:56:05 threshold-sign n=4 opts=*rsa.PSSOptions ms=2.99 err=<nil>
+2026/11/29 14:56:05 request proto=HTTP/3.0 remote=127.0.0.1:55221 ua="apple (unknown version) CFNetwork/3860.700.1 Darwin/25.6.0"
+2026/11/29 14:56:19 threshold-sign n=5 opts=*rsa.PSSOptions ms=6.23 err=<nil>
+2026/11/29 14:56:19 threshold-sign n=6 opts=*rsa.PSSOptions ms=7.10 err=<nil>
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57639: remote error: tls: unknown certificate
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57641: remote error: tls: unknown certificate
+2026/11/29 14:56:19 threshold-sign n=7 opts=*rsa.PSSOptions ms=4.68 err=<nil>
+2026/11/29 14:56:19 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:19 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:19 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:19 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:20 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:20 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:21 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:21 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:49 threshold-sign n=8 opts=*rsa.PSSOptions ms=3.05 err=<nil>
+2026/11/29 14:56:49 threshold-sign n=9 opts=*rsa.PSSOptions ms=3.09 err=<nil>
+2026/11/29 14:56:51 threshold-sign n=10 opts=*rsa.PSSOptions ms=2.91 err=<nil>
+2026/11/29 14:56:51 request proto=HTTP/2.0 remote=127.0.0.1:57892 ua="apple (unknown version) CFNetwork/3860.700.1 Darwin/25.6.0"
+2026/11/29 14:56:52 threshold-sign n=11 opts=*rsa.PSSOptions ms=3.14 err=<nil>
+2026/11/29 14:56:52 request proto=HTTP/3.0 remote=127.0.0.1:49424 ua="apple (unknown version) CFNetwork/3860.700.1 Darwin/25.6.0"
+2026/11/29 14:56:53 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+2026/11/29 14:56:53 request proto=HTTP/2.0 remote=127.0.0.1:57643 ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"

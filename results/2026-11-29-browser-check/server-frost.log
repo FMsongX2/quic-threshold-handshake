@@ -1,0 +1,21 @@
+2026/11/29 14:55:42 ready listen=127.0.0.1:8444 key=Ed25519
+2026/11/29 14:55:43 threshold-sign n=1 opts=crypto.Hash ms=1.91 err=<nil>
+2026/11/29 14:55:44 threshold-sign n=2 opts=crypto.Hash ms=1.48 err=<nil>
+2026/11/29 14:56:05 http: TLS handshake error from 127.0.0.1:57533: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:05 http: TLS handshake error from 127.0.0.1:57535: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:06 http: TLS handshake error from 127.0.0.1:57543: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:06 http: TLS handshake error from 127.0.0.1:57545: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57646: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57647: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57650: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:19 http: TLS handshake error from 127.0.0.1:57651: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:50 threshold-sign n=3 opts=crypto.Hash ms=1.62 err=<nil>
+2026/11/29 14:56:50 threshold-sign n=4 opts=crypto.Hash ms=1.20 err=<nil>
+2026/11/29 14:56:52 http: TLS handshake error from 127.0.0.1:57896: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:52 http: TLS handshake error from 127.0.0.1:57898: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:52 http: TLS handshake error from 127.0.0.1:57906: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:52 http: TLS handshake error from 127.0.0.1:57908: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:53 http: TLS handshake error from 127.0.0.1:57914: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:53 http: TLS handshake error from 127.0.0.1:57916: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:53 http: TLS handshake error from 127.0.0.1:57918: tls: peer doesn't support any of the certificate's signature algorithms
+2026/11/29 14:56:53 http: TLS handshake error from 127.0.0.1:57920: tls: peer doesn't support any of the certificate's signature algorithms

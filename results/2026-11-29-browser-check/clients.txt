@@ -1,0 +1,27 @@
+# date: 2026-11-29 14:56 KST
+ProductName:		macOS ProductVersion:		26.7.2 BuildVersion:		25G332 
+OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+## OpenSSL control
+[tcp rsa]
+Peer signature type: rsa_pss_rsae_sha256
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+[quic rsa]
+Peer signature type: rsa_pss_rsae_sha256
+Protocol: QUICv1
+    Verify return code: 0 (ok)
+[tcp frost]
+Peer signature type: ed25519
+Protocol: TLSv1.3
+Verify return code: 0 (ok)
+    Verify return code: 0 (ok)
+[quic frost]
+Peer signature type: ed25519
+Protocol: QUICv1
+    Verify return code: 0 (ok)
+## Apple URLSession (CFNetwork)
+tcp https://localhost:8443/ -> HTTP 200 body=qth-ok proto=HTTP/2.0 key=RSA signatures=10 | proto=h2 tls=0x0304 trustAsked=true trustOK=true
+tcp https://localhost:8444/ -> ERROR domain=NSURLErrorDomain code=-1200 A TLS error caused the secure connection to fail. | proto=- tls=- trustAsked=false trustOK=false
+h3 https://localhost:8443/ -> HTTP 200 body=qth-ok proto=HTTP/3.0 key=RSA signatures=11 | proto=h3 tls=0x0304 trustAsked=true trustOK=true
+h3 https://localhost:8444/ -> ERROR domain=NSURLErrorDomain code=-1200 A TLS error caused the secure connection to fail. | proto=- tls=- trustAsked=false trustOK=false
