@@ -656,6 +656,19 @@ pool 4,096에서 refill 요청만 64개로 줄여 다시 잰다(`cores.sh`의 ba
 13. B = 10과 100의 중앙값은 두 정책 모두 요청 1,024개일 때와 3 ms 넘게 다르지 않다.
 14. hedge, B = 300에서는 가까운 signer의 pool이 모자란 서명이 30%를 넘는다(요청 1,024개일 때 0.0%). 한 묶음이 signer마다 commitment 1,800개를 쓰는데, 왕복 20 ms인 signer에서 한 번에 64개씩 채워서는 따라가지 못한다. B = 100은 예측하지 않는다.
 
+### signer의 CPU 수와 commitment pool: 결과와 판정
+
+batch 단계는 23:35~23:37에 끝났고 12개 조건에서 실패한 서명이 없었다. 결과는 [results-phase3-cores.md](results-phase3-cores.md)에 적었다.
+
+- threshold RSA signer의 유지된 rate는 CPU 1, 2, 4개에서 초당 264, 512, 976개였다(speedup 1.94, 3.70, efficiency 0.97, 0.92). CPU 1개의 한계는 서명당 CPU 시간 3.78 ms의 역수와 같았다.
+- FROST signer는 process가 하나이면 초당 7,096, 7,352, 7,232개로 탐색의 간격 안에서 같았다. process를 CPU마다 나누면 13,504개와 27,000개였다(speedup 1.90, 3.80).
+- pool을 키워도 hedge의 D_sign 중앙값은 줄지 않았다(B = 100에서 67.2~73.1 ms). refill 요청을 1,024개에서 64개로 줄이자 fastest, B = 100의 p99가 85.8~87.3 ms에서 40.2~40.9 ms가 됐다.
+- 측정 전의 예측 11개 가운데 8개가 맞았다. 예측 4는 절반만 맞았다(speedup이 2.2 이하인 것은 맞았고 lock 구간 비율의 식은 틀렸다). 예측 10은 pool 256에서 틀렸다. 예측 11은 memory를 재지 않아 판정하지 않았다. batch 단계의 예측 3개는 첫 결과를 본 뒤에 적었고, 2개가 맞고 1개(hedge, B = 100의 중앙값)가 틀렸다.
+- lock 구간 비율을 구할 때 commitment 생성을 빠뜨렸다. signer는 commitment도 lock 안에서 만드는데 그 시간이 서명의 기록에 남지 않는다. signer가 lock을 쥔 시간을 직접 기록하게 했어야 했다.
+- pool 크기와 refill 요청의 크기를 한 option으로 묶어 둔 탓에 첫 측정에서 둘을 가르지 못했다. `CommitBatch` option을 따로 두어 다시 쟀다.
+- 발표 대본을 수업의 틀(통신, 동기화, load imbalance의 overhead)로 다시 짰다. "수업 내용과의 대응" 표를 더했고, 결과를 7.1~7.6절로 나누어 7.5절(signer의 CPU와 lock)과 7.6절(pool과 refill 요청)을 새로 넣었다. 서명 방식의 비교는 7.1절로 합쳤다. 분량은 "(생략 가능)"을 뺀 9분 50초다. 그림 `paper/figures/cores.png`를 더했다. 논문 초안에는 넣지 않았다.
+- 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
@@ -671,4 +684,6 @@ pool 4,096에서 refill 요청만 64개로 줄여 다시 잰다(`cores.sh`의 ba
 - 0-RTT QUIC이 handshake가 몰릴 때 30~42 ms 느린 원인을 분해하지 않았다.
 - nudge의 지연 시간에 signer 계산 시간을 반영하지 않았다. RTT_s의 jitter가 크면 nudge가 서명마다 발동한다.
 - load는 여유 signer를 쓰지 않는다. 걸린 요청 수를 보면서 여유 signer도 고르는 정책을 만들지 않았다. coordinator가 여럿일 때 요청 수를 어떻게 셀지도 정하지 않았다.
+- FROST signer의 process를 나눈 조건은 coordinator를 process에 미리 붙여 쟀다. coordinator 하나가 commitment를 만든 process로 서명 요청을 보내는 routing을 만들지 않았다. hedge와 묶음 조건에서 process를 나누는 것도 재지 않았다.
+- signer가 lock을 쥔 시간과 기다린 시간을 기록하지 않는다. weak scaling과 CPU 4개를 넘는 조건을 재지 않았다.
 - 실제 WAN에서 측정하지 않았다.

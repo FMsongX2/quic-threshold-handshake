@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "burst",
+    "--stage",
+    "pool",
+    "--config",
+    "frost:3:5:pre",
+    "--delays",
+    "5/5/20/20/80",
+    "--policies",
+    "fastest,hedge",
+    "--pools",
+    "64,256,1024,4096",
+    "--bursts",
+    "10,100,300",
+    "--waves",
+    "30",
+    "--gap-ms",
+    "100",
+    "--signer-groups",
+    "0;1;2;3;4",
+    "--coord-cpus",
+    "8-15,24-31",
+    "--bin",
+    "bin",
+    "--out",
+    "results/2026-11-29-signer-cores/run1",
+    "--keys",
+    "keys",
+    "--commit",
+    "7b0fac6"
+  ]
+}

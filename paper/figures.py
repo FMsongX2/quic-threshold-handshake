@@ -356,9 +356,67 @@ def load() -> None:
     save(fig, "load")
 
 
+def cores() -> None:
+    """Speedup of one signer by its CPUs, and the tail a larger refill request costs."""
+    base = RESULTS / "2026-11-29-signer-cores"
+    if not (base / "limits.csv").exists():
+        print(f"skip cores: {base / 'limits.csv'} is missing")
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
+
+    # (a) The bar spans the speedups the bracket of the rate search allows.
+    limits = rows(base / "limits.csv")
+    series = [
+        ("Threshold RSA", "rsa", False, "#0072B2", "o"),
+        ("FROST, one process", "frost", False, "#D55E00", "s"),
+        ("FROST, one process per CPU", "frost", True, "#009E73", "^"),
+    ]
+    for offset, (label, scheme, split, color, marker) in zip((-0.06, 0.0, 0.06), series):
+        points: dict[int, list[dict]] = {}
+        for c in limits:
+            cpus = int(c["cpus"])
+            if c["scheme"] == scheme and int(c["processes"]) == (cpus if split else 1):
+                points.setdefault(cpus, []).append(c)
+        xs = [cpus + offset for cpus in sorted(points)]
+        runs = [points[cpus] for cpus in sorted(points)]
+        axes[0].vlines(xs, [min(float(c["speedup_low"]) for c in r) for r in runs],
+                       [max(float(c["speedup_high"]) for c in r) for r in runs], color=color, linewidth=2.5, alpha=0.35)
+        axes[0].plot(xs, [statistics.mean(float(c["speedup"]) for c in r) for r in runs],
+                     marker=marker, color=color, label=label)
+    axes[0].plot([1, 4], [1, 4], color="0.4", linestyle=":", label="linear")
+    axes[0].set_xticks([1, 2, 4])
+    axes[0].set_xlabel("CPUs of a signer")
+    axes[0].set_ylabel("Speedup of the sustained rate")
+    axes[0].set_title("(a) One signer, more CPUs")
+    axes[0].legend(loc="upper left")
+
+    # (b) Pool sizes on a categorical axis. Filled markers refill a quarter
+    # of the pool per request, hollow ones 64 commitments.
+    cells = [c for c in rows(base / "pool-cells.csv") if c["burst"] == "100"]
+    pools = [64, 256, 1024, 4096]
+    for policy, color, marker in (("fastest", "#0072B2", "o"), ("hedge", "#D55E00", "s")):
+        for column, style in (("d_sign_p50", "-"), ("d_sign_p99", "--")):
+            ys = [statistics.mean(float(c[column]) for c in cells
+                                  if c["policy"] == policy and int(c["pool"]) == p and int(c["batch"]) == p // 4)
+                  for p in pools]
+            axes[1].plot(range(len(pools)), ys, color=color, linestyle=style, marker=marker,
+                         label=f"{policy}, {'median' if column == 'd_sign_p50' else 'p99'}")
+            small = [float(c[column]) for c in cells
+                     if c["policy"] == policy and c["pool"] == "4096" and c["batch"] == "64"]
+            axes[1].plot(len(pools) - 1 + 0.25, statistics.mean(small), color=color, marker=marker, markerfacecolor="white")
+    axes[1].plot([], [], marker="o", color="0.3", markerfacecolor="white", linestyle="", label="refill of 64")
+    axes[1].set_xticks(range(len(pools)), [str(p) for p in pools])
+    axes[1].set_xlabel("Precomputed commitments per signer")
+    axes[1].set_ylabel("$D_{sign}$ (ms)")
+    axes[1].set_ylim(0, 190)
+    axes[1].set_title("(b) FROST, waves of 100 signatures")
+    axes[1].legend(loc="upper left", ncol=2)
+    save(fig, "cores")
+
+
 FIGURES = {
     "system": system, "additivity": additivity, "concurrency": concurrency, "clientloss": clientloss,
-    "policies": policies, "events": events, "load": load,
+    "policies": policies, "events": events, "load": load, "cores": cores,
 }
 
 

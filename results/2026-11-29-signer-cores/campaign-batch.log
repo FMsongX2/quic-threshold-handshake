@@ -1,0 +1,15 @@
+== run1 batch 23:35:00
+done frost-pre_t3n5_fastest_pool4096_batch64_burst10 failed=0 10.2s
+done frost-pre_t3n5_fastest_pool4096_batch64_burst100 failed=0 10.6s
+done frost-pre_t3n5_fastest_pool4096_batch64_burst300 failed=0 11.4s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst10 failed=0 10.4s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst100 failed=0 11.9s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst300 failed=0 16.4s
+== run2 batch 23:36:16
+done frost-pre_t3n5_fastest_pool4096_batch64_burst10 failed=0 10.2s
+done frost-pre_t3n5_fastest_pool4096_batch64_burst100 failed=0 10.6s
+done frost-pre_t3n5_fastest_pool4096_batch64_burst300 failed=0 11.4s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst10 failed=0 10.4s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst100 failed=0 11.9s
+done frost-pre_t3n5_hedge_pool4096_batch64_burst300 failed=0 16.4s
+== batch finished

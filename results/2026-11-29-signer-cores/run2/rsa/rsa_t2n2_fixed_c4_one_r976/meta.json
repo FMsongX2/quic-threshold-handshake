@@ -1,0 +1,83 @@
+{
+  "scheme": "rsa",
+  "t": 2,
+  "n": 2,
+  "precompute": false,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "split": false,
+  "processes_per_signer": 1,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "commit_pool": 0,
+  "signatures": 9760,
+  "commit": "7b0fac6",
+  "started_unix": 1795961978.9865932,
+  "loadavg_before": [
+    5.109375,
+    4.09619140625,
+    3.1455078125
+  ],
+  "rate": 976,
+  "rate_per_coordinator": 122.0,
+  "seconds": 10,
+  "load_wall_s": 10.089449882507324,
+  "coord_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "coord_cpu_s": [
+    0.334066,
+    0.356085,
+    0.353256,
+    0.35724500000000003,
+    0.358166,
+    0.362442,
+    0.35138099999999994,
+    0.355278
+  ],
+  "signer_cpu_s": [
+    38.459597,
+    38.558414
+  ],
+  "failed": 0,
+  "duration_s": 10.19381070137024,
+  "loadavg_after": [
+    5.71484375,
+    4.25830078125,
+    3.208984375
+  ]
+}
