@@ -7,8 +7,9 @@ usage: thin_traces.py RUN_DIR [RUN_DIR ...]
 In every cell whose meta.json has a rate, each record file keeps evenly
 spaced records and its last one: at most COORDINATOR_RECORDS of a
 coordinator's sign-N.jsonl, and at most FRONT_RECORDS of client.jsonl and
-server-trace.jsonl. Records of failed requests and warm-up records are all
-kept. Burst cells are left whole.
+server-trace.jsonl. Records of failed requests are thinned like the others;
+meta.json holds their number. Warm-up records are all kept. Burst cells are
+left whole.
 
 meta.json, verdict.json and the summary files are not touched: the sustained
 verdict, the failure count and the generator lag were computed from all
@@ -27,8 +28,7 @@ FRONT_RECORDS = 1000
 
 def thin(path: Path, limit: int) -> None:
     lines = [line for line in path.read_text().splitlines() if line]
-    # Failures and warm-up records are few and are needed whole.
-    special = {i for i, line in enumerate(lines) if '"error"' in line or '"ok":false' in line or '"warmup":true' in line}
+    special = {i for i, line in enumerate(lines) if '"warmup":true' in line}
     plain = [i for i in range(len(lines)) if i not in special]
     if len(plain) <= limit:
         return

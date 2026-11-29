@@ -152,9 +152,12 @@ def pool_row(run: str, stage: str, cell: Path) -> dict:
 
 
 def mean_ci(values: list[float]) -> tuple[float, float]:
-    """Mean and the half width of its 95% confidence interval."""
+    """Mean and the half width of its 95% confidence interval; NaN when a
+    value is missing."""
+    if not values or any(v != v for v in values):
+        return NAN, NAN
     if len(values) < 2:
-        return (values[0] if values else NAN), NAN
+        return values[0], NAN
     return statistics.mean(values), T95[len(values) - 1] * statistics.stdev(values) / len(values) ** 0.5
 
 
