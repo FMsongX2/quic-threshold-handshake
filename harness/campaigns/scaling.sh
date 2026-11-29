@@ -12,6 +12,9 @@
 #          threshold RSA (2, 2) with 1, 2 and 4 CPUs per signer.
 # burst    signing time under waves of 100 simultaneous signatures, with one
 #          process per signer and with two.
+# control  added after the first run: the hedge stages again with two CPUs
+#          but one process per signer, to tell more CPUs from more
+#          processes, and the fastest policy with two coordinator processes.
 #
 # usage: scaling.sh BIN_DIR RESULTS_ROOT KEYS_DIR COMMIT [RUN ...]
 # Run from the directory that holds harness/. A run is named runN; N seeds
@@ -75,5 +78,15 @@ for run in $RUNS; do
   }
   burst --cores 1
   burst --cores 2 --layout routed
+
+  echo "== $run control $(date +%T)"
+  limit --stage control $REGIONS --coord-cpus "10-15,26-31" --policy hedge --start-rate 1000 --absolute-start --cores 2
+  limit --stage control $REGIONS --front --server-cpus "10-12,26-28" --client-cpus "13-15,29-31" \
+    --policy hedge --start-rate 1000 --absolute-start --cores 2
+  bench burst --stage control --config frost:3:5:pre --delays 5/5/20/20/80 --policies fastest,hedge --pools 4096 \
+    --commit-batch 512 --bursts 100 --waves 30 --gap-ms 100 --signer-groups "$FIVE" --coord-cpus "10-15,26-31" --cores 2
+  two() { limit --stage control-coord $REGIONS --coord-cpus "10-12,26-28;13-15,29-31" --policy fastest --start-rate 3000 "$@"; }
+  two --cores 1
+  two --cores 2 --layout routed
 done
 echo "== scaling finished $(date +%T)"

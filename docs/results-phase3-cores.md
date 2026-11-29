@@ -1,6 +1,6 @@
 # Phase 3 결과: signer의 CPU 수에 따른 처리율과 commitment pool
 
-측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "signer의 CPU 수와 commitment pool: 계획과 예측"과 "첫 결과와 batch 측정의 예측"에 있다. 원자료는 `results/2026-11-29-signer-cores/`에 있고, 표의 값은 `harness/analyze_cores.py`가 만든 `rate-cells.csv`, `limits.csv`, `pool-cells.csv`에서 옮겼다.
+측정일은 2026년 11월 29일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 "signer의 CPU 수와 commitment pool: 계획과 예측"과 "첫 결과와 batch 측정의 예측"에 있다. 원자료는 `results/2026-11-29-signer-cores/`에 있고, 표의 값은 `harness/analyze_scaling.py`가 만든 `rate-cells.csv`, `limits.csv`, `pool-cells.csv`에서 옮겼다. 같은 host에서 다섯 번 반복하고 handshake까지 잰 뒤의 측정은 [results-phase3-scaling.md](results-phase3-scaling.md)에 있다.
 
 ## 1. 배경과 방법
 

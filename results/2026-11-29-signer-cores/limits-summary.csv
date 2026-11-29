@@ -1,0 +1,9 @@
+stage,scheme,t,n,policy,front,cpus,layout,processes,runs,sustained_mean,sustained_ci95,sustained_min,sustained_max,unsustained_min,speedup_mean,speedup_ci95,efficiency_mean,signer_cpus_used,busiest_signer_cpus,generator_cpus_used,server_cpus_used,signer_cpu_ms_per_sig,signers_cpu_ms_per_sig,lock_hold_ms_per_sig,lock_busy,lock_wait_ms,request_p50
+frost,frost,2,2,fixed,False,1,one,1,2,7096.0,0.0,7096,7096,7464,1.00,0.00,1.00,1.01,1.01,1.31,nan,0.1451,0.2901,nan,nan,nan,39.437
+frost,frost,2,2,fixed,False,2,one,1,2,7352.0,0.0,7352,7352,7736,1.04,0.00,0.52,1.17,1.17,1.52,nan,0.1594,0.3182,nan,nan,nan,48.519
+frost,frost,2,2,fixed,False,4,one,1,2,7232.0,0.0,7232,7232,7608,1.02,0.00,0.25,1.24,1.25,1.50,nan,0.1735,0.3467,nan,nan,nan,47.543
+frost,frost,2,2,fixed,False,2,split,2,2,13504.0,0.0,13504,13504,14208,1.90,0.00,0.95,1.96,1.96,2.58,nan,0.1456,0.2910,nan,nan,nan,17.620
+frost,frost,2,2,fixed,False,4,split,4,2,27000.0,0.0,27000,27000,28400,3.80,0.00,0.95,4.01,4.01,5.62,nan,0.1494,0.2988,nan,nan,nan,28.819
+rsa,rsa,2,2,fixed,False,1,one,1,2,264.0,0.0,264,264,272,1.00,0.00,1.00,1.00,1.00,0.13,nan,3.7866,7.5673,nan,nan,nan,7.439
+rsa,rsa,2,2,fixed,False,2,one,1,2,512.0,0.0,512,512,528,1.94,0.00,0.97,1.93,1.93,0.19,nan,3.7986,7.5957,nan,nan,nan,37.779
+rsa,rsa,2,2,fixed,False,4,one,1,2,976.0,0.0,976,976,1024,3.70,0.00,0.92,3.85,3.85,0.28,nan,3.9493,7.8898,nan,nan,nan,8.877

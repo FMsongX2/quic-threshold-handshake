@@ -717,6 +717,21 @@ hedge 단계의 refill 요청을 512개로 둔 것은 왕복 80 ms인 signer의 
 
 예측 3과 4는 같은 구성을 이미 본 뒤의 것이다. 나머지는 재지 않은 조건이다. 예측을 적은 뒤, 측정 전에 harness가 도는지 5초짜리 조건으로 확인한다. 그 확인에서 본 값은 예측을 고치는 데 쓰지 않는다.
 
+### 처리율 측정: 첫 회차와 control 단계의 예측
+
+다섯 번 가운데 첫 회차(02:07~02:41)가 끝난 뒤 그 결과를 보고 control 단계를 더했다. 나머지 네 회차는 그대로 진행한다. 첫 회차에서 다음 측정을 정하는 데 쓴 것만 적는다.
+
+- hedge의 서명 한계는 초당 1,111개, fastest는 5,708개였다. signer마다 process 둘로 나누면 2,170개와 9,558개였다. 가장 바쁜 signer에서 lock을 쥔 시간의 합은 process가 하나일 때 측정 시간의 0.97~1.00배였다.
+- 서명 100개 묶음에서 hedge의 D_sign 중앙값은 process가 하나일 때 82.6 ms, 둘일 때 45.0 ms였다. 그런데 sign 요청이 lock을 기다린 시간의 평균은 16.8 ms와 4.5 ms뿐이었다. 먼저 끝난 signer 집합에서 가장 늦은 요청을 보면, signer가 보고한 시간(lock 대기와 계산)의 중앙값은 0.8 ms이고 그 밖의 시간(왕복에서 signer의 보고 시간과 지연을 뺀 값)이 36.4 ms였다.
+- 이 측정의 signer process는 CPU가 1개다. 요청이 lock에 닿기 전에 CPU를 기다린 것으로 보인다. 11월 29일 문서가 hedge의 지연을 "lock 안의 계산이 차례로 밀린다"로 설명한 것은 이 값과 맞지 않는다. CPU를 늘린 것과 process를 늘린 것을 가르는 조건이 없어 원인을 정하지 못한다.
+- fastest는 process를 나누었을 때 1.67배였고 lock을 쥔 시간의 합이 0.82배였다. coordinator process의 CPU 사용은 2.4개였다. 한계를 정한 곳을 알지 못한다.
+
+control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 process는 하나로 둔다(서명 한계, handshake 한계, 묶음). fastest는 coordinator process를 둘로 늘려 서명 한계를 다시 잰다. 예측이다.
+
+13. hedge의 서명 한계와 handshake 한계는 CPU 2개에 process 하나일 때 CPU 1개일 때의 0.9~1.1배다(초당 1,000~1,225개). lock을 쥔 시간의 합은 측정 시간의 0.9배 이상이다.
+14. hedge, 서명 100개 묶음의 중앙값은 CPU 2개에 process 하나일 때 62~85 ms이고, process 둘로 나눈 조건보다 15 ms 이상 길다. sign 요청이 lock을 기다린 시간의 평균은 25 ms 이상이다. CPU를 기다리던 요청이 lock을 기다리게 된다고 본다.
+15. fastest의 서명 한계는 coordinator process가 둘이면, signer의 process를 나누었을 때 초당 10,500~11,700개다(process 하나일 때의 1.85~2.0배). coordinator process가 하나일 때의 1.67배는 coordinator 안에서 정해진 것으로 본다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
