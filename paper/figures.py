@@ -297,9 +297,68 @@ def events() -> None:
     save(fig, "events")
 
 
+def load() -> None:
+    """Handshake rate the signers sustain by number of signers, and the price in delay."""
+    path = RESULTS / "2026-11-29-signer-load" / "cells.csv"
+    if not path.exists():
+        print(f"skip load: {path} is missing")
+        return
+    cells = rows(path)
+    style = {"fastest": ("#0072B2", "o"), "first": ("#009E73", "^"), "load": ("#D55E00", "s")}
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
+
+    # (a) The limit lies between the largest rate both runs sustained and
+    # the smallest rate above it that a run did not; the bar spans the two
+    # and the marker sits in the middle. With n = t every policy uses the
+    # same three signers, so the cells of n = 3 are pooled.
+    limits = {}
+    for policy in style:
+        for n in (3, 5, 7):
+            by_rate: dict[tuple[str, str], list[tuple[bool, float]]] = {}
+            for c in cells:
+                if c["stage"] != "regions" and int(c["n"]) == n and (n == 3 or c["policy"] == policy):
+                    by_rate.setdefault((c["stage"], c["factor"]), []).append((c["sustained"] == "True", float(c["rate"])))
+            held = max(min(r for _, r in runs) for runs in by_rate.values() if all(ok for ok, _ in runs))
+            failed = min(min(r for _, r in runs) for runs in by_rate.values() if not all(ok for ok, _ in runs))
+            limits[policy, n] = (held, failed)
+    for offset, (policy, (color, marker)) in zip((-0.12, 0.0, 0.12), style.items()):
+        xs = [n + offset for n in (3, 5, 7)]
+        low = [limits[policy, n][0] for n in (3, 5, 7)]
+        high = [limits[policy, n][1] for n in (3, 5, 7)]
+        axes[0].vlines(xs, low, high, color=color, linewidth=2.5, alpha=0.35)
+        axes[0].plot(xs, [(a + b) / 2 for a, b in zip(low, high)], marker=marker, color=color, label=policy)
+    base = sum(limits["fastest", 3]) / 2
+    axes[0].plot([3, 7], [base, base * 7 / 3], color="0.4", linestyle=":", label="n / t times the limit of n = 3")
+    axes[0].set_xticks([3, 5, 7])
+    axes[0].set_xlabel("Signers n (t = 3)")
+    axes[0].set_ylabel("Sustained handshakes per second")
+    axes[0].set_ylim(0, 700)
+    axes[0].set_title("(a) Every signer 5 ms away")
+    axes[0].legend(loc="upper left")
+
+    for policy, (color, marker) in style.items():
+        points: dict[float, list[dict]] = {}
+        for c in cells:
+            if c["stage"] == "regions" and c["policy"] == policy:
+                points.setdefault(float(c["factor"]), []).append(c)
+        xs = [statistics.mean(float(c["rate"]) for c in runs) for _, runs in sorted(points.items())]
+        ys = [statistics.mean(float(c["t_hs_p50"]) for c in runs) for _, runs in sorted(points.items())]
+        held = [all(c["sustained"] == "True" for c in runs) for _, runs in sorted(points.items())]
+        axes[1].plot(xs, ys, color=color, label=policy)
+        for x, y, ok in zip(xs, ys, held):
+            axes[1].plot(x, y, marker=marker, color=color, markerfacecolor=color if ok else "white")
+    axes[1].set_yscale("log")
+    axes[1].set_xlabel("Offered handshakes per second")
+    axes[1].set_ylabel("Median $T_{hs}$ (ms)")
+    axes[1].set_title("(b) Signers 5, 5, 20, 20 and 80 ms away, n = 5")
+    axes[1].plot([], [], marker="o", color="0.3", markerfacecolor="white", linestyle="", label="not sustained")
+    axes[1].legend(loc="upper left")
+    save(fig, "load")
+
+
 FIGURES = {
     "system": system, "additivity": additivity, "concurrency": concurrency, "clientloss": clientloss,
-    "policies": policies, "events": events,
+    "policies": policies, "events": events, "load": load,
 }
 
 

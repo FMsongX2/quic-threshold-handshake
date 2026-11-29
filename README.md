@@ -41,6 +41,7 @@ QUIC handshake에서 서버는 TLS 1.3 CertificateVerify 메시지에 인증서 
 | [docs/results-phase3-robustness.md](docs/results-phase3-robustness.md) | QUIC 연결 수의 범위, signer 하나가 응답하지 않거나 느려질 때의 정책별 동작, RTT_s의 jitter |
 | [docs/results-phase3-optimization.md](docs/results-phase3-optimization.md) | 지연 모델과 실측의 비교, 가설 H4의 판정, 보안 조건별 구성 비교 |
 | [docs/results-phase3-repeat.md](docs/results-phase3-repeat.md) | 꼬리 지연의 5회 반복 측정, 쓰지 않았던 배치에서 규칙과 모델을 검증한 결과, client link loss의 2,000회 측정 |
+| [docs/results-phase3-load.md](docs/results-phase3-load.md) | signer에 걸린 요청 수를 보고 고르는 정책과, signer 수를 3, 5, 7개로 늘릴 때 유지되는 handshake rate |
 | [paper/paper.md](paper/paper.md) | 논문 초안(국문). 그림은 `paper/figures.py`가 그리고 `paper/build.sh`가 읽기용 PDF를 만든다. |
 | [SCRIPT.md](SCRIPT.md) | 10분 발표의 대본. 절마다 슬라이드에 넣을 내용, 말할 문장, 수치의 측정 조건, 예상 질문과 답 |
 | [results/2026-11-29-browser-check](results/2026-11-29-browser-check/README.md) | threshold RSA와 FROST 인증서의 서버에 브라우저의 TLS 스택이 연결되는지 확인한 결과 |
@@ -92,4 +93,4 @@ python3 harness/model.py predict --placement 5/5/20/20/80 --t 3 --loss 2
 
 ## 진행 상태
 
-Phase 0~3의 측정을 마쳤다. 서버 구현체 4개(quic-go, aioquic, quiche, s2n-quic)와 client 구현체 2개(quic-go, s2n-quic), signature scheme 3개(FROST, threshold RSA, threshold ECDSA)를 측정했고, signer 5개를 세 region에 두는 배치에서 지연 모델을 실측과 비교했다. 꼬리 지연에 관한 주요 결과는 5회 반복 측정으로 다시 확인했다. 결론은 [docs/results-summary.md](docs/results-summary.md)에, 논문 초안은 [paper/paper.md](paper/paper.md)에 있다. 구현하지 않은 것은 signer와 coordinator의 상호 인증, 응답 없는 signer를 선택에서 빼는 기능, 분산 key 생성이다. 날짜별 진행은 [docs/worklog.md](docs/worklog.md)에, 팀이 결정해야 할 항목은 [docs/problem-definition.md](docs/problem-definition.md)의 "미결정 사항"에 있다.
+Phase 0~3의 측정을 마쳤다. 서버 구현체 4개(quic-go, aioquic, quiche, s2n-quic)와 client 구현체 2개(quic-go, s2n-quic), signature scheme 3개(FROST, threshold RSA, threshold ECDSA)를 측정했고, signer 5개를 세 region에 두는 배치에서 지연 모델을 실측과 비교했다. 꼬리 지연에 관한 주요 결과는 5회 반복 측정으로 다시 확인했다. threshold RSA에서는 signer 수를 늘릴 때 유지되는 handshake rate를 정책별로 쟀다. 결론은 [docs/results-summary.md](docs/results-summary.md)에, 논문 초안은 [paper/paper.md](paper/paper.md)에 있다. 구현하지 않은 것은 signer와 coordinator의 상호 인증, 응답 없는 signer를 선택에서 빼는 기능, 분산 key 생성이다. 날짜별 진행은 [docs/worklog.md](docs/worklog.md)에, 팀이 결정해야 할 항목은 [docs/problem-definition.md](docs/problem-definition.md)의 "미결정 사항"에 있다.

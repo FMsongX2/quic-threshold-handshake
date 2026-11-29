@@ -106,7 +106,7 @@ def run_cell(args, cell: Path, config: dict, policy: str, delays: list[float], p
     meta = {
         **config, "policy": policy, "transport": args.transport, "signer_delays_ms": delays,
         "signer_cpu_list": ",".join(signer_cpus[:config["n"]]), "server_cpus": args.server_cpus,
-        "client_cpus": args.client_cpus, "commit": args.commit, "host": os.uname().nodename,
+        "client_cpus": args.client_cpus, "commit": args.commit,
         "started_unix": time.time(), "loadavg_before": os.getloadavg(), **extra,
     }
     processes = []

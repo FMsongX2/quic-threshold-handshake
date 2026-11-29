@@ -1,0 +1,38 @@
+{
+  "scheme": "rsa",
+  "t": 3,
+  "n": 7,
+  "policy": "load",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    5.0,
+    5.0,
+    5.0,
+    5.0,
+    5.0,
+    5.0,
+    5.0
+  ],
+  "signer_cpu_list": "0,1,2,3,4,5,6",
+  "server_cpus": "8-11,24-27",
+  "client_cpus": "12-15,28-31",
+  "commit": "a1cde9f",
+  "started_unix": 1795935261.2788484,
+  "loadavg_before": [
+    4.9560546875,
+    3.66064453125,
+    2.0751953125
+  ],
+  "rate": 331,
+  "factor": 1.5,
+  "mu_per_s": 220.7256887111192,
+  "seconds": 10,
+  "client_started_unix": 1795935261.7880447,
+  "exit_code": 0,
+  "duration_s": 11.137739181518555,
+  "loadavg_after": [
+    5.22998046875,
+    3.77734375,
+    2.138671875
+  ]
+}

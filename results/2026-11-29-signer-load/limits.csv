@@ -1,0 +1,16 @@
+stage,t,n,policy,n_over_t,largest_sustained_factor,first_failed_factor,largest_offered_factor
+equal,3,3,fastest,1.00,1.1,1.3,1.3
+equal,3,3,first,1.00,1.1,1.3,1.3
+equal,3,3,load,1.00,1.1,1.3,1.3
+equal,3,5,fastest,1.67,1.1,1.3,1.5
+equal,3,5,first,1.67,1.1,1.3,1.5
+equal,3,5,load,1.67,1.8,2.1,2.1
+equal,3,7,fastest,2.33,1.1,1.3,1.5
+equal,3,7,first,2.33,1.1,1.3,1.5
+equal,3,7,load,2.33,2.5,,2.5
+fine,3,3,fastest,1.00,2.7,2.8,2.8
+fine,3,5,load,1.67,4.25,4.4,4.55
+fine,3,7,load,2.33,5.9,6.2,6.8
+regions,3,5,fastest,1.67,1.1,1.3,1.5
+regions,3,5,first,1.67,1.1,1.3,1.5
+regions,3,5,load,1.67,1.8,,1.8
