@@ -246,6 +246,8 @@ def main() -> None:
     parser.add_argument("--waves", type=int, default=30, help="waves per cell (burst)")
     parser.add_argument("--gap-ms", type=float, default=100, help="pause between waves (burst)")
     args = parser.parse_args()
+    if args.mode == "limit" and args.seconds <= 2 * EDGE_SECONDS:
+        parser.error(f"--seconds must exceed {2 * EDGE_SECONDS}: the criterion compares the first and the last {EDGE_SECONDS} seconds")
     args.bin, args.out, args.keys = args.bin.resolve(), args.out.resolve(), args.keys.resolve()
     (args.out / args.stage).mkdir(parents=True, exist_ok=True)
     (args.out / f"run-{int(time.time())}.json").write_text(json.dumps({"argv": sys.argv[1:]}, indent=2) + "\n")
