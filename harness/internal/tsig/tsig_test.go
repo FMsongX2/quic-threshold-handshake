@@ -190,7 +190,7 @@ func TestSignaturesVerifyWithStandardLibrary(t *testing.T) {
 			// half an ECDSA presignature pool, which starts a refill. An
 			// ECDSA signature without a pool runs every round, so a few
 			// of them suffice.
-			count := commitBatchSize + 8
+			count := defaultCommitPool/4 + 8
 			switch {
 			case tc.scheme == SchemeECDSA && tc.opts.Precompute:
 				count = ecdsaPoolSize/2 + 2

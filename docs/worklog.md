@@ -568,7 +568,7 @@ load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fa
 
 측정은 15:44~16:13에 끝났고 126개 조건이 모두 정상 종료했다. 자세한 결과는 결과 문서에 적는다. 여기에는 다음 측정을 정하는 데 쓴 것만 적는다.
 
-- 예측 1이 틀렸다. (3, 3)은 세 정책 모두 x = 1.1을 유지했고 1.3에서 밀렸다. μ(초당 220.7개, 219.5개)가 한 묶음의 한계보다 작게 잡혔다. handshake 8개를 끊임없이 건 측정에서는 signer 안에서 요청이 겹쳐 계산이 느려졌고(signer가 보고한 계산 시간의 합이 측정 시간의 1.72~1.75배), 일정한 간격으로 도착하는 요청에서는 겹침이 적었다. 미리 정한 대로 x로 적은 예측 2~4와 7의 판정은 보류하고, (3, 3)의 실측 한계와 견주어 서술한다.
+- 예측 1이 틀렸다. (3, 3)은 세 정책 모두 x = 1.1을 유지했고 1.3에서 밀렸다. μ(초당 220.7개, 219.5개)가 한 묶음의 한계보다 작게 잡혔다. handshake 8개를 끊임없이 건 측정에서는 signer 안에서 요청이 겹쳐 계산이 느려졌고(signer가 보고한 계산 시간의 합이 측정 시간의 1.72~1.75배), 일정한 간격으로 도착하는 요청에서는 겹침이 적었다. (겹쳐서 느려졌다는 설명은 틀렸다. 아래 "μ 설명의 정정"을 본다.) 미리 정한 대로 x로 적은 예측 2~4와 7의 판정은 보류하고, (3, 3)의 실측 한계와 견주어 서술한다.
 - x의 간격이 넓어 한계의 비를 정하지 못한다. (3, 3)의 한계는 초당 243~287개 사이, load의 (3, 5)는 397~464개 사이, (3, 7)은 552개 이상이다.
 
 한계 근처를 초당 handshake 수로 촘촘히 다시 잰다(`harness/campaigns/load-fine.sh`). signer의 지연은 모두 5 ms이고 두 번 잰다. 판정 기준은 같다.
@@ -593,9 +593,54 @@ load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fa
 - load의 한계는 (3, 3) 초당 260~270개, (3, 5) 425개, (3, 7) 590개였다. (3, 3)에 대한 비는 1.57~1.63배와 2.19~2.27배로 n / t의 0.94~0.98배다.
 - 지연이 5/5/20/20/80 ms인 배치에서 load는 fastest와 first가 밀린 rate를 유지했고, T_hs 중앙값이 초당 285~287개에서 32.5~33.0 ms, 329~331개에서 44.2~45.1 ms, 395~397개에서 139.1~143.1 ms였다.
 - 첫 측정의 예측 8개 가운데 맞은 것은 2개(share의 몫, rate가 낮을 때의 비용)이고, 2개는 틀렸으며(μ, regions의 한계), 1개는 절반만 맞았다. 나머지 3개는 μ가 틀려 수치의 판정을 보류했다. 좁힌 측정의 예측 3개는 모두 맞았는데, 이 예측은 첫 결과를 본 뒤에 적은 것이다.
-- μ를 handshake 8개를 끊임없이 거는 방식으로 잰 것이 잘못이었다. 요청이 signer 안에서 겹치면 처리율이 낮아져, 일정한 간격으로 도착하는 요청의 한계보다 15~19% 작게 나왔다. 한계를 재려면 처음부터 rate를 촘촘히 올리는 편이 맞았다.
+- μ를 handshake 8개를 끊임없이 거는 방식으로 잰 것이 잘못이었다. 요청이 signer 안에서 겹치면 처리율이 낮아져, 일정한 간격으로 도착하는 요청의 한계보다 15~19% 작게 나왔다. (이 원인 설명은 틀렸다. 아래 "μ 설명의 정정"을 본다.) 한계를 재려면 처음부터 rate를 촘촘히 올리는 편이 맞았다.
 - 발표 대본에 7.5절을 더하고 결론의 "signer 수를 늘리는 실험은 하지 않았다"를 뺐다. 분량을 맞추려고 client link의 loss, t = 4, 반복 측정을 말하는 문장을 "(생략 가능)"으로 돌렸다. 그림 `paper/figures/load.png`를 더했다. 논문 초안에는 넣지 않았다.
 - 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
+
+### 수업 자료의 검토와 μ 설명의 정정
+
+과목의 강의 자료 전체와 강의계획서, 숙제를 다시 읽었다. 채점 기준은 자료에 없고, 프로젝트 안내는 "수업 1~5주차의 기법으로 성능을 개선하라"다. 강의와 숙제에서 읽은 기대는 네 가지다. 나누면 생기는 overhead(통신, 동기화, load imbalance)를 재서 줄일 것, worker 수를 바꾼 speedup과 efficiency를 보일 것, 시간이 드는 곳을 재서 병목을 가리킬 것, 수업의 개념(coarse-grained lock, contention, load balancing, replication, cache)으로 설명할 것이다.
+
+- 0강은 big data 처리의 예로 LLM serving을 든다. 동시 요청이 계산 자원과 memory를 나누어 쓰며 대기가 생긴다는 내용이다. 요청이 몰리는 serving system의 처리율과 지연을 재는 일은 과목의 범위 안이다. 앞서 "data를 처리하는 작업이 아니어서 약하다"고 적은 판단은 지나쳤다.
+- 지금 결과에 빠진 것은 signer 하나의 CPU 수를 바꾼 speedup, lock이 병목인 곳을 찾아 푸는 실험, 미리 계산해 memory에 두는 양(commitment pool)과 지연의 관계다.
+- load 정책의 점수(RTT + 대기 수 × 계산 시간)는 KV cache 강의의 Mooncake가 node를 고르는 식(전송 + 대기 + 처리 시간)과 같은 꼴이다. 발표에서는 수업에서 다룬 쪽을 든다.
+
+μ가 작게 잡힌 원인을 "요청이 signer 안에서 겹쳐 처리율이 낮아졌다"고 적은 것은 틀렸다. 확인하지 않고 적은 설명이었다. μ를 잰 방식은 handshake 8개를 한꺼번에 시작하고 모두 끝나면 다음 8개를 시작하는 것이다. 기록을 다시 보면 한 묶음의 주기는 중앙값 36.2 ms다. share 8개의 계산이 28.8~29.5 ms이고, signer가 답을 늦추는 5 ms와 handshake의 나머지 약 2 ms 동안 signer는 일하지 않는다. 주기의 약 19%이고, μ가 한계의 0.81~0.85배였던 것과 맞는다. signer가 보고한 계산 시간의 합이 측정 시간보다 컸던 것은 겹친 요청이 서로를 기다린 시간이 들어갔기 때문이며 처리율과는 무관하다. [results-phase3-load.md](results-phase3-load.md) 5절을 고쳤다. 이 설명에 기대어 세웠던 "요청마다 goroutine을 띄우는 방식과 worker 대기열의 비교"는 근거가 없어져 하지 않는다.
+
+### signer의 CPU 수와 commitment pool: 계획과 예측
+
+QUIC 없이 coordinator(`qth-signbench`)가 서명 요청을 직접 만든다(`harness/run_bench_procs.py`, `harness/campaigns/cores.sh`). 측정 host와 process 방식은 앞의 측정과 같다. 조건마다 process별 CPU 시간을 기록한다. 전체를 두 번 측정한다.
+
+rate 단계는 구성마다 유지되는 서명 rate를 찾는다. 정해진 rate로 10초 동안 서명을 시작하고, rate를 1.5배씩 올리다가 유지되지 않으면 유지된 rate와의 사이를 둘의 비가 1.06 이하가 될 때까지 좁힌다. 유지의 기준은 앞과 같다(모두 성공, 마지막 2초의 서명 시간 중앙값이 처음 2초보다 50 ms 넘게 길지 않음). 요청을 만드는 쪽이 일정을 0.3초 넘게 놓치면 유지로 보지 않는다. signer는 2개이고 t = 2다. signer의 지연은 0 ms다. coordinator process는 8개이고 물리 core를 하나씩 쓴다.
+
+| 단계 | 구성 | signer의 CPU | signer process |
+| --- | --- | --- | --- |
+| rsa | threshold RSA (2, 2) | 1, 2, 4개 | 하나 |
+| frost | precomputation FROST (2, 2), pool 1,024 | 1, 2, 4개 | 하나 |
+| frost | 같음 | 2, 4개 | CPU마다 하나. coordinator는 정해진 process 하나만 쓴다. |
+
+FROST library는 thread에 안전하지 않아 signer process가 library 호출 전체를 lock 하나(`frostMu`)로 감싼다. process를 나누면 lock도 process마다 따로다. nonce가 commitment를 만든 process에 남으므로 coordinator마다 signer의 process 하나를 정해 쓴다.
+
+pool 단계는 precomputation FROST (3, 5), 지연 5/5/20/20/80 ms에서 서명 B개를 한꺼번에 시작하고 모두 끝나면 100 ms 뒤에 다음 묶음을 시작한다(30회). B는 10, 100, 300이고 pool은 signer당 64, 256, 1,024, 4,096개다. pool은 절반 이하가 되면 크기의 1/4씩 채운다. 정책은 fastest와 hedge(signer 5개 전부)다. hedge는 서명 하나에 signer마다 commitment 6개를 쓴다.
+
+rate 단계의 예측이다.
+
+1. threshold RSA의 CPU 1개 한계는 초당 250~275개다(share 계산 3.68 ms의 역수가 272).
+2. threshold RSA의 speedup(CPU 1개의 한계에 대한 비)은 CPU 2개에서 1.8~2.0, 4개에서 3.5~4.0이다. efficiency가 0.87 이상이다. share 계산은 서로 독립이고 lock이 없다.
+3. threshold RSA의 한계에서 signer의 CPU 사용은 준 CPU의 0.9배 이상이고, coordinator 8개의 CPU 사용 합은 CPU 4개분에 못 미친다.
+4. FROST에서 process가 하나이면 CPU 4개의 speedup이 2.2 이하다. lock 밖의 일(QUIC 연결의 처리)만 나뉘기 때문이다. lock을 쥔 시간의 비율 s를 CPU 1개의 측정에서 구해(signer가 보고한 계산 시간 ÷ signer의 서명당 CPU 시간) 수업의 식 1 / (s + (1 − s) / p)에 넣은 값과 실측 speedup이 15% 안에서 맞는다. s는 0.3~0.6으로 본다.
+5. FROST에서 process를 CPU마다 나누면 speedup이 CPU 2개에서 1.6 이상, 4개에서 3.2 이상이다. coordinator의 CPU 사용 합이 CPU 7개분을 넘으면 coordinator가 한계를 정한 것으로 보고 이 예측을 판정하지 않는다.
+6. CPU 4개에서 process를 나눈 쪽의 한계가 하나인 쪽의 1.5배 이상이다.
+
+pool 단계의 예측이다. 서명 지연의 주된 결과는 중앙값이고, pool이 모자란 서명의 비율은 가까운 signer 셋(5, 5, 20 ms)을 기준으로 센다.
+
+7. hedge에서 pool이 12 × B 이상이면 가까운 signer의 pool이 모자란 서명이 5% 미만이다(B = 10의 256 이상, B = 100과 300의 4,096). pool이 6 × B 미만이면 50%를 넘는다(B = 100의 64, 256, B = 300의 64, 256, 1,024). 채운 뒤의 pool은 크기의 절반에서 3/4 사이에 있기 때문이다.
+8. B = 100, pool 256에서 hedge의 서명 지연 중앙값은 fastest보다 10 ms 이상 길다.
+9. pool을 4,096으로 늘려도 B = 100에서 hedge와 fastest의 중앙값 차이는 pool 256일 때의 40% 이상 남는다. hedge는 signer마다 share 6개를 lock 하나 안에서 차례로 계산하므로(100 × 6 × 0.11 ms는 66 ms), pool이 넉넉해도 signer의 계산 대기가 남는다고 본다. 이 예측은 틀릴 가능성이 크다. 두 원인의 몫을 미리 알지 못한다.
+10. B = 10에서는 pool이 256 이상이면 hedge의 중앙값이 fastest보다 3 ms 넘게 길지 않다.
+11. commitment 하나는 encoding했을 때 75 byte다. pool 4,096은 signer 5개에 약 1.5 MB다. pool의 비용은 memory가 아니라 signer가 미리 계산하는 양과 채우는 왕복이라고 본다.
+
+예측을 적은 뒤, 측정 전에 harness가 도는지 2초짜리 조건으로 확인한다. 그 확인에서 본 값은 예측을 고치는 데 쓰지 않는다.
 
 ### 남은 일
 

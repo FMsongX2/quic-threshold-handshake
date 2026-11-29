@@ -41,6 +41,7 @@ func RegisterCoordinatorFlags(fs *flag.FlagSet) *CoordinatorFlags {
 	fs.StringVar(&o.Transport, "transport", tsig.TransportPersistent, "persistent, per-request, tls, tls-per-request, quic, quic-per-request or quic-0rtt")
 	fs.IntVar(&o.Conns, "signer-conns", 1, "connections per signer of a persistent transport")
 	fs.BoolVar(&o.Precompute, "precompute", false, "collect FROST commitments or ECDSA presignatures ahead of time")
+	fs.IntVar(&o.CommitPool, "commit-pool", 0, "precomputed FROST commitments kept per signer; 0 means the default")
 	fs.StringVar(&o.SignerQlogDir, "signer-qlog", "", "existing directory for qlog files of the QUIC signer connections")
 	fs.StringVar(&f.TracePath, "trace-out", "", "JSON lines file for per-signature traces")
 	return f

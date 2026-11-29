@@ -133,7 +133,10 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 			taken := c.takeCommitments(members[i], count)
 			commits[i] = append(commits[i], taken...)
 			count -= len(taken)
-			trace.PoolMiss = trace.PoolMiss || count > 0
+			if count > 0 {
+				trace.PoolMiss = true
+				trace.PoolMissed = append(trace.PoolMissed, members[i].id)
+			}
 		}
 		if count == 0 {
 			return

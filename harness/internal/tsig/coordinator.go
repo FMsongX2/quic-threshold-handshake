@@ -39,9 +39,10 @@ const (
 )
 
 const (
-	signTimeout     = 15 * time.Second
-	commitPoolSize  = 256
-	commitBatchSize = 64
+	signTimeout = 15 * time.Second
+	// defaultCommitPool is the number of precomputed FROST commitments kept
+	// per signer when Options.CommitPool is zero.
+	defaultCommitPool = 256
 )
 
 // Options configures a Coordinator.
@@ -72,6 +73,11 @@ type Options struct {
 	// message-independent ECDSA rounds ahead of time, which leaves one round
 	// trip per signature.
 	Precompute bool
+	// CommitPool is the number of precomputed FROST commitments kept per
+	// signer. A pool is refilled, a quarter of its size per request, as
+	// soon as it is at most half full. Zero means defaultCommitPool; the
+	// largest pool is four times maxCommitBatch.
+	CommitPool int
 	// SignerQlogDir, if set, is an existing directory where the QUIC
 	// transports write one qlog file per signer connection.
 	SignerQlogDir string
@@ -111,8 +117,10 @@ type Trace struct {
 	TotalNs    int64   `json:"total_ns"`
 	Rounds     []Round `json:"rounds"`
 	// PoolMiss reports that a precomputed commitment was not available and
-	// had to be fetched during the signature.
-	PoolMiss bool `json:"pool_miss,omitempty"`
+	// had to be fetched during the signature. PoolMissed lists the signers
+	// whose FROST commitment pool ran short.
+	PoolMiss   bool  `json:"pool_miss,omitempty"`
+	PoolMissed []int `json:"pool_missed,omitempty"`
 	// HedgeSessions and HedgeShares count the sessions PolicyHedge started
 	// and the signature shares it asked signers to compute.
 	HedgeSessions int `json:"hedge_sessions,omitempty"`
@@ -193,6 +201,12 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	if opts.Precompute && pub.Scheme != SchemeFrost && pub.Scheme != SchemeECDSA {
 		return nil, errors.New("tsig: precompute needs the frost or ecdsa scheme")
 	}
+	if opts.CommitPool == 0 {
+		opts.CommitPool = defaultCommitPool
+	}
+	if opts.CommitPool < 4 || opts.CommitPool > 4*maxCommitBatch {
+		return nil, fmt.Errorf("tsig: commitment pool %d outside [4, %d]", opts.CommitPool, 4*maxCommitBatch)
+	}
 	public, err := pub.publicKey()
 	if err != nil {
 		return nil, err
@@ -252,11 +266,11 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Precompute && pub.Scheme == SchemeFrost {
 		for _, p := range c.peers {
-			pool := make(chan *frost.Commitment, commitPoolSize)
+			pool := make(chan *frost.Commitment, opts.CommitPool)
 			wake := make(chan struct{}, 1)
 			c.pools = append(c.pools, pool)
 			c.refills = append(c.refills, wake)
-			for len(pool) <= commitPoolSize/2 {
+			for len(pool) <= opts.CommitPool/2 {
 				if err := c.refill(ctx, p, pool); err != nil {
 					return nil, err
 				}
@@ -269,7 +283,7 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 
 // refill fetches one batch of commitments from p.
 func (c *Coordinator) refill(ctx context.Context, p *peer, pool chan *frost.Commitment) error {
-	commitments, _, err := c.fetchCommitments(ctx, p, commitBatchSize)
+	commitments, _, err := c.fetchCommitments(ctx, p, uint16(c.opts.CommitPool/4))
 	if err != nil {
 		return err
 	}
@@ -285,7 +299,7 @@ func (c *Coordinator) refill(ctx context.Context, p *peer, pool chan *frost.Comm
 // keepFilled tops up pool whenever a signature took a commitment from it.
 func (c *Coordinator) keepFilled(p *peer, pool chan *frost.Commitment, wake chan struct{}) {
 	for range wake {
-		for len(pool) <= commitPoolSize/2 {
+		for len(pool) <= c.opts.CommitPool/2 {
 			ctx, cancel := context.WithTimeout(context.Background(), signTimeout)
 			err := c.refill(ctx, p, pool)
 			cancel()
@@ -576,6 +590,7 @@ func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trac
 				list = append(list, commitment)
 			default:
 				missing = append(missing, p)
+				trace.PoolMissed = append(trace.PoolMissed, p.id)
 			}
 			select {
 			case c.refills[p.id-1] <- struct{}{}:
