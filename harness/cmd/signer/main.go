@@ -3,9 +3,13 @@ package main
 
 import (
 	"crypto/tls"
+	"encoding/json"
 	"flag"
 	"log"
 	"net"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/FMsongX2/quic-threshold-handshake/harness/internal/tsig"
 )
@@ -16,6 +20,7 @@ func main() {
 	tlsListen := flag.String("tls-listen", ":7001", "TCP listen address of the TLS transport; empty disables it")
 	quicListen := flag.String("quic-listen", ":7000", "UDP listen address of the QUIC transport; empty disables it")
 	replyDelay := flag.Duration("reply-delay", 0, "time every response is held back, standing in for the round trip to this signer")
+	statsPath := flag.String("stats", "", "JSON file for the lock accounting of a FROST signer, written on SIGTERM")
 	flag.Parse()
 
 	share, err := tsig.LoadShare(*sharePath)
@@ -27,6 +32,18 @@ func main() {
 		log.Fatal(err)
 	}
 	signer.ReplyDelay = *replyDelay
+	if *statsPath != "" {
+		stop := make(chan os.Signal, 1)
+		signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
+		go func() {
+			<-stop
+			raw, _ := json.MarshalIndent(signer.FrostLockStats(), "", "  ")
+			if err := os.WriteFile(*statsPath, append(raw, '\n'), 0o644); err != nil {
+				log.Fatal(err)
+			}
+			os.Exit(0)
+		}()
+	}
 	tlsConf, err := tsig.NewSignerTLS()
 	if err != nil {
 		log.Fatal(err)

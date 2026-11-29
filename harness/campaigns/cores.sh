@@ -38,7 +38,7 @@ for run in $RUNS; do
 
   echo "== $run frost $(date +%T)"
   rate --stage frost --config frost:2:2:pre --commit-pool 1024 --cores 1,2,4 --start-rate 2000
-  rate --stage frost --config frost:2:2:pre --commit-pool 1024 --cores 2,4 --start-rate 2000 --split
+  rate --stage frost --config frost:2:2:pre --commit-pool 1024 --cores 2,4 --start-rate 2000 --layout split
 
   echo "== $run pool $(date +%T)"
   bench burst --stage pool --config frost:3:5:pre --delays 5/5/20/20/80 --policies fastest,hedge \

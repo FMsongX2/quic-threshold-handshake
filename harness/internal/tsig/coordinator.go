@@ -146,10 +146,11 @@ type Coordinator struct {
 	opts      Options
 	peers     []*peer
 	frostConf *frost.Configuration
-	// pools holds precomputed commitments per signer, indexed like peers.
-	pools []chan *frost.Commitment
-	// refills wakes the goroutine that tops up the pool of the same index.
-	refills []chan struct{}
+	// pools holds precomputed commitments per signer and shard, the first
+	// index like peers.
+	pools [][]chan *frost.Commitment
+	// refills wakes the goroutine that tops up the pool of the same indexes.
+	refills [][]chan struct{}
 	// ecdsaPools, guarded by ecdsaMu, holds presignatures per signer set,
 	// keyed by signerSetKey.
 	ecdsaMu    sync.Mutex
@@ -164,7 +165,9 @@ type Coordinator struct {
 }
 
 // NewCoordinator connects to the signers at addrs, which are listed in signer
-// ID order, and measures an initial RTT for each.
+// ID order, and measures an initial RTT for each. A signer that runs as
+// several processes, each with the same share, is given as their addresses
+// separated by "|"; Options.Conns then counts connections per process.
 func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, error) {
 	if len(addrs) != pub.Signers {
 		return nil, fmt.Errorf("tsig: %d signer addresses for %d signers", len(addrs), pub.Signers)
@@ -234,6 +237,10 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 		if err != nil {
 			return nil, err
 		}
+		if pub.Scheme == SchemeECDSA && len(p.addrs) > 1 {
+			// The rounds of one ECDSA signature share state on the signer.
+			return nil, errors.New("tsig: the ecdsa scheme needs one process per signer")
+		}
 		c.peers = append(c.peers, p)
 	}
 
@@ -241,13 +248,17 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	defer cancel()
 	// Open every connection in parallel, then take three RTT samples per
 	// signer on connections that are already open.
-	opened := make(chan error, len(c.peers)*opts.Conns)
+	var slots int
 	for _, p := range c.peers {
-		for slot := range opts.Conns {
+		slots += len(p.links)
+	}
+	opened := make(chan error, slots)
+	for _, p := range c.peers {
+		for slot := range p.links {
 			go func() {
 				_, _, err := p.callOn(ctx, slot, OpPing, nil)
 				if err != nil {
-					err = fmt.Errorf("tsig: signer %d at %s: %w", p.id, p.addr, err)
+					err = fmt.Errorf("tsig: signer %d at %s: %w", p.id, p.addrs[slot%len(p.addrs)], err)
 				}
 				opened <- err
 			}()
@@ -261,7 +272,7 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	for _, p := range c.peers {
 		for range 3 {
 			if _, _, err := p.call(ctx, OpPing, nil); err != nil {
-				return nil, fmt.Errorf("tsig: signer %d at %s: %w", p.id, p.addr, err)
+				return nil, fmt.Errorf("tsig: signer %d: %w", p.id, err)
 			}
 		}
 	}
@@ -275,24 +286,28 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Precompute && pub.Scheme == SchemeFrost {
 		for _, p := range c.peers {
-			pool := make(chan *frost.Commitment, opts.CommitPool)
-			wake := make(chan struct{}, 1)
-			c.pools = append(c.pools, pool)
-			c.refills = append(c.refills, wake)
-			for len(pool) <= opts.CommitPool/2 {
-				if err := c.refill(ctx, p, pool); err != nil {
-					return nil, err
+			pools := make([]chan *frost.Commitment, len(p.addrs))
+			wakes := make([]chan struct{}, len(p.addrs))
+			for shard := range p.addrs {
+				pools[shard] = make(chan *frost.Commitment, opts.CommitPool)
+				wakes[shard] = make(chan struct{}, 1)
+				for len(pools[shard]) <= opts.CommitPool/2 {
+					if err := c.refill(ctx, p, shard, pools[shard]); err != nil {
+						return nil, err
+					}
 				}
+				go c.keepFilled(p, shard, pools[shard], wakes[shard])
 			}
-			go c.keepFilled(p, pool, wake)
+			c.pools = append(c.pools, pools)
+			c.refills = append(c.refills, wakes)
 		}
 	}
 	return c, nil
 }
 
-// refill fetches one batch of commitments from p.
-func (c *Coordinator) refill(ctx context.Context, p *peer, pool chan *frost.Commitment) error {
-	commitments, _, err := c.fetchCommitments(ctx, p, uint16(c.opts.CommitBatch))
+// refill fetches one batch of commitments from a shard of p.
+func (c *Coordinator) refill(ctx context.Context, p *peer, shard int, pool chan *frost.Commitment) error {
+	commitments, _, err := c.fetchCommitments(ctx, p, shard, uint16(c.opts.CommitBatch))
 	if err != nil {
 		return err
 	}
@@ -306,11 +321,11 @@ func (c *Coordinator) refill(ctx context.Context, p *peer, pool chan *frost.Comm
 }
 
 // keepFilled tops up pool whenever a signature took a commitment from it.
-func (c *Coordinator) keepFilled(p *peer, pool chan *frost.Commitment, wake chan struct{}) {
+func (c *Coordinator) keepFilled(p *peer, shard int, pool chan *frost.Commitment, wake chan struct{}) {
 	for range wake {
 		for len(pool) <= c.opts.CommitPool/2 {
 			ctx, cancel := context.WithTimeout(context.Background(), signTimeout)
-			err := c.refill(ctx, p, pool)
+			err := c.refill(ctx, p, shard, pool)
 			cancel()
 			if err != nil {
 				time.Sleep(100 * time.Millisecond)
@@ -319,8 +334,8 @@ func (c *Coordinator) keepFilled(p *peer, pool chan *frost.Commitment, wake chan
 	}
 }
 
-func (c *Coordinator) fetchCommitments(ctx context.Context, p *peer, count uint16) ([]*frost.Commitment, Call, error) {
-	r, elapsed, err := p.call(ctx, OpFrostCommit, binary.BigEndian.AppendUint16(nil, count))
+func (c *Coordinator) fetchCommitments(ctx context.Context, p *peer, shard int, count uint16) ([]*frost.Commitment, Call, error) {
+	r, elapsed, err := p.callShard(ctx, shard, OpFrostCommit, binary.BigEndian.AppendUint16(nil, count))
 	call := p.record(r, elapsed)
 	if err != nil {
 		return nil, call, err
@@ -491,8 +506,11 @@ type callResult struct {
 
 // fanOut sends the request built by payload to every peer in parallel and
 // returns once need of them answered. Answers that arrive later are dropped.
+// A peer listed in shards is reached on that shard, the others on their next
+// connection in turn.
 func (c *Coordinator) fanOut(
-	ctx context.Context, name string, peers []*peer, need int, op Op, payload func(*peer) []byte, trace *Trace,
+	ctx context.Context, name string, peers []*peer, shards map[*peer]int, need int, op Op,
+	payload func(*peer) []byte, trace *Trace,
 ) ([]callResult, error) {
 	start := time.Now()
 	reserved := c.opts.Policy == PolicyLoad && op == OpRSAShare
@@ -500,6 +518,9 @@ func (c *Coordinator) fanOut(
 	slots := make(map[*peer]int, len(peers))
 	for _, p := range peers {
 		slot := p.pick()
+		if shard, ok := shards[p]; ok {
+			slot = p.slotOf(shard)
+		}
 		slots[p] = slot
 		go func() {
 			r, elapsed, err := p.callOn(ctx, slot, op, payload(p))
@@ -558,7 +579,7 @@ func (c *Coordinator) fanOut(
 }
 
 func (c *Coordinator) signPlain(ctx context.Context, input []byte, trace *Trace) ([]byte, error) {
-	done, err := c.fanOut(ctx, "sign", c.peers[:1], 1, OpPlainSign, func(*peer) []byte { return input }, trace)
+	done, err := c.fanOut(ctx, "sign", c.peers[:1], nil, 1, OpPlainSign, func(*peer) []byte { return input }, trace)
 	if err != nil {
 		return nil, err
 	}
@@ -574,7 +595,7 @@ func (c *Coordinator) signRSA(ctx context.Context, digest []byte, trace *Trace) 
 	if err != nil {
 		return nil, err
 	}
-	done, err := c.fanOut(ctx, "share", c.choose(), c.pub.Threshold, OpRSAShare, func(*peer) []byte { return padded }, trace)
+	done, err := c.fanOut(ctx, "share", c.choose(), nil, c.pub.Threshold, OpRSAShare, func(*peer) []byte { return padded }, trace)
 	if err != nil {
 		return nil, err
 	}
@@ -590,19 +611,24 @@ func (c *Coordinator) signRSA(ctx context.Context, digest []byte, trace *Trace) 
 func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trace) ([]byte, error) {
 	peers := c.choose()
 	list := make(frost.CommitmentList, 0, len(peers))
+	// The commitment and the sign request of a signer go to one shard.
+	shards := make(map[*peer]int, len(peers))
+	for _, p := range peers {
+		shards[p] = p.pickShard()
+	}
 
 	var missing []*peer
 	if c.opts.Precompute {
 		for _, p := range peers {
 			select {
-			case commitment := <-c.pools[p.id-1]:
+			case commitment := <-c.pools[p.id-1][shards[p]]:
 				list = append(list, commitment)
 			default:
 				missing = append(missing, p)
 				trace.PoolMissed = append(trace.PoolMissed, p.id)
 			}
 			select {
-			case c.refills[p.id-1] <- struct{}{}:
+			case c.refills[p.id-1][shards[p]] <- struct{}{}:
 			default:
 			}
 		}
@@ -612,7 +638,7 @@ func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trac
 	}
 	if len(missing) > 0 {
 		one := binary.BigEndian.AppendUint16(nil, 1)
-		done, err := c.fanOut(ctx, "commit", missing, len(missing), OpFrostCommit, func(*peer) []byte { return one }, trace)
+		done, err := c.fanOut(ctx, "commit", missing, shards, len(missing), OpFrostCommit, func(*peer) []byte { return one }, trace)
 		if err != nil {
 			return nil, err
 		}
@@ -627,7 +653,7 @@ func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trac
 	list.Sort()
 
 	request := encodeFrostSign(message, []frost.CommitmentList{list})
-	done, err := c.fanOut(ctx, "sign", peers, len(peers), OpFrostSign, func(*peer) []byte { return request }, trace)
+	done, err := c.fanOut(ctx, "sign", peers, shards, len(peers), OpFrostSign, func(*peer) []byte { return request }, trace)
 	if err != nil {
 		return nil, err
 	}

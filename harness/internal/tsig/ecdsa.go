@@ -528,7 +528,7 @@ func (c *Coordinator) presignECDSA(ctx context.Context, peers []*peer, deliver b
 func (c *Coordinator) ecdsaRound(
 	ctx context.Context, name string, peers []*peer, payload func(*peer) []byte, trace *Trace,
 ) (map[int]json.RawMessage, error) {
-	done, err := c.fanOut(ctx, name, peers, len(peers), OpECDSARound, payload, trace)
+	done, err := c.fanOut(ctx, name, peers, nil, len(peers), OpECDSARound, payload, trace)
 	if err != nil {
 		return nil, err
 	}

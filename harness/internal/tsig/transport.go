@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -85,9 +86,11 @@ type link interface {
 
 // peer is the coordinator's view of one signer.
 type peer struct {
-	id   int
-	addr string
-	kind transportKind
+	id int
+	// addrs are the addresses of the processes that hold the signer's
+	// share; a position in the list is called a shard.
+	addrs []string
+	kind  transportKind
 	// tlsConf is the client configuration of the TLS and QUIC transports.
 	tlsConf *tls.Config
 	// quicConf is the configuration of the QUIC transports.
@@ -95,9 +98,12 @@ type peer struct {
 
 	mu sync.Mutex
 	// links are the persistent connections to the signer, dialed on first
-	// use; next is the round-robin position.
-	links []link
-	next  int
+	// use. Slot k connects to addrs[k % len(addrs)], so every shard has
+	// the same number of connections. next is the round-robin position
+	// over the slots and nextShard the one over the shards.
+	links     []link
+	next      int
+	nextShard int
 	// endpoint is the UDP socket every QUIC connection to the signer uses.
 	endpoint *quic.Transport
 	// cur and prev are the smallest samples of round-trip time minus signer
@@ -113,14 +119,17 @@ type peer struct {
 	outstanding int
 }
 
-// newPeer describes signer id at addr. A non-empty qlogDir makes every QUIC
-// connection to the signer write its qlog there.
+// newPeer describes signer id at addr, which lists one address per process
+// of the signer, separated by "|". conns is the number of persistent
+// connections per process. A non-empty qlogDir makes every QUIC connection
+// to the signer write its qlog there.
 func newPeer(id int, addr, transport string, conns int, qlogDir string) (*peer, error) {
 	kind, ok := transportKinds[transport]
 	if !ok {
 		return nil, errors.New("tsig: unknown transport " + transport)
 	}
-	p := &peer{id: id, addr: addr, kind: kind, links: make([]link, conns)}
+	addrs := strings.Split(addr, "|")
+	p := &peer{id: id, addrs: addrs, kind: kind, links: make([]link, conns*len(addrs))}
 	if kind.quic {
 		p.quicConf = &quic.Config{HandshakeIdleTimeout: dialTimeout, KeepAlivePeriod: 10 * time.Second}
 		if qlogDir != "" {
@@ -136,7 +145,7 @@ func newPeer(id int, addr, transport string, conns int, qlogDir string) (*peer, 
 		}
 	}
 	if kind.tls || kind.quic {
-		host, _, err := net.SplitHostPort(addr)
+		host, _, err := net.SplitHostPort(addrs[0])
 		if err != nil {
 			return nil, err
 		}
@@ -215,26 +224,53 @@ func (p *peer) pick() int {
 	return slot
 }
 
+// pickShard returns the shard the next FROST signature should use. A nonce
+// lives in the process that made its commitment, so the commitments and the
+// sign request of one signature go to the same shard.
+func (p *peer) pickShard() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	shard := p.nextShard % len(p.addrs)
+	p.nextShard++
+	return shard
+}
+
+// slotOf returns the connection slot the next request to shard should use.
+func (p *peer) slotOf(shard int) int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	slot := shard + len(p.addrs)*(p.next%(len(p.links)/len(p.addrs)))
+	p.next++
+	return slot
+}
+
 // call sends one request on the next connection in turn.
 func (p *peer) call(ctx context.Context, op Op, payload []byte) (reply, time.Duration, error) {
 	return p.callOn(ctx, p.pick(), op, payload)
 }
 
+// callShard sends one request on the next connection of shard in turn.
+func (p *peer) callShard(ctx context.Context, shard int, op Op, payload []byte) (reply, time.Duration, error) {
+	return p.callOn(ctx, p.slotOf(shard), op, payload)
+}
+
 // callOn sends one request on the persistent connection in slot and waits
-// for its response; per-request transports ignore slot. The returned duration
-// covers everything from just before the send to just after the receive,
-// including the connection setup of a per-request transport.
+// for its response; per-request transports open a connection to the shard
+// of slot. The returned duration covers everything from just before the
+// send to just after the receive, including the connection setup of a
+// per-request transport.
 func (p *peer) callOn(ctx context.Context, slot int, op Op, payload []byte) (reply, time.Duration, error) {
 	start := time.Now()
+	addr := p.addrs[slot%len(p.addrs)]
 	var r reply
 	var err error
 	switch {
 	case !p.kind.perRequest:
 		r, err = p.callPersistent(ctx, slot, op, payload)
 	case p.kind.quic:
-		r, err = p.callOnceQUIC(ctx, op, payload)
+		r, err = p.callOnceQUIC(ctx, addr, op, payload)
 	default:
-		r, err = p.callOnce(ctx, op, payload)
+		r, err = p.callOnce(ctx, addr, op, payload)
 	}
 	elapsed := time.Since(start)
 	if err == nil {
@@ -254,21 +290,21 @@ func (p *peer) record(r reply, elapsed time.Duration) Call {
 
 // dialTCP opens a TCP connection and, for the TLS transports, completes the
 // TLS handshake on it.
-func (p *peer) dialTCP(ctx context.Context) (net.Conn, error) {
+func (p *peer) dialTCP(ctx context.Context, addr string) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, dialTimeout)
 	defer cancel()
 	if p.kind.tls {
 		dialer := tls.Dialer{Config: p.tlsConf}
-		return dialer.DialContext(ctx, "tcp", p.addr)
+		return dialer.DialContext(ctx, "tcp", addr)
 	}
 	var dialer net.Dialer
-	return dialer.DialContext(ctx, "tcp", p.addr)
+	return dialer.DialContext(ctx, "tcp", addr)
 }
 
 // dialQUIC opens a QUIC connection. With 0-RTT and a session ticket it
 // returns before the handshake completes.
-func (p *peer) dialQUIC(ctx context.Context) (*quic.Conn, error) {
-	remote, err := net.ResolveUDPAddr("udp", p.addr)
+func (p *peer) dialQUIC(ctx context.Context, addr string) (*quic.Conn, error) {
+	remote, err := net.ResolveUDPAddr("udp", addr)
 	if err != nil {
 		return nil, err
 	}
@@ -293,8 +329,8 @@ func (p *peer) dialQUIC(ctx context.Context) (*quic.Conn, error) {
 	return endpoint.Dial(ctx, remote, p.tlsConf, p.quicConf)
 }
 
-func (p *peer) callOnce(ctx context.Context, op Op, payload []byte) (reply, error) {
-	conn, err := p.dialTCP(ctx)
+func (p *peer) callOnce(ctx context.Context, addr string, op Op, payload []byte) (reply, error) {
+	conn, err := p.dialTCP(ctx, addr)
 	if err != nil {
 		return reply{}, err
 	}
@@ -313,8 +349,8 @@ func (p *peer) callOnce(ctx context.Context, op Op, payload []byte) (reply, erro
 	return r, err
 }
 
-func (p *peer) callOnceQUIC(ctx context.Context, op Op, payload []byte) (reply, error) {
-	conn, err := p.dialQUIC(ctx)
+func (p *peer) callOnceQUIC(ctx context.Context, addr string, op Op, payload []byte) (reply, error) {
+	conn, err := p.dialQUIC(ctx, addr)
 	if err != nil {
 		return reply{}, err
 	}
@@ -341,7 +377,7 @@ func (p *peer) callPersistent(ctx context.Context, slot int, op Op, payload []by
 	p.mu.Unlock()
 	if current == nil || current.broken() {
 		// Dial without the lock so the slots of one signer open in parallel.
-		fresh, err := p.dialLink(ctx)
+		fresh, err := p.dialLink(ctx, p.addrs[slot%len(p.addrs)])
 		if err != nil {
 			return reply{}, err
 		}
@@ -357,15 +393,15 @@ func (p *peer) callPersistent(ctx context.Context, slot int, op Op, payload []by
 	return current.roundTrip(ctx, op, payload)
 }
 
-func (p *peer) dialLink(ctx context.Context) (link, error) {
+func (p *peer) dialLink(ctx context.Context, addr string) (link, error) {
 	if p.kind.quic {
-		conn, err := p.dialQUIC(ctx)
+		conn, err := p.dialQUIC(ctx, addr)
 		if err != nil {
 			return nil, err
 		}
 		return quicLink{conn}, nil
 	}
-	conn, err := p.dialTCP(ctx)
+	conn, err := p.dialTCP(ctx, addr)
 	if err != nil {
 		return nil, err
 	}

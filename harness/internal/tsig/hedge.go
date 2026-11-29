@@ -32,13 +32,13 @@ func combinations(n, k int) [][]int {
 	}
 }
 
-// takeCommitments removes up to count precomputed commitments of p from its
-// pool without waiting.
-func (c *Coordinator) takeCommitments(p *peer, count int) []*frost.Commitment {
+// takeCommitments removes up to count precomputed commitments of a shard of
+// p from its pool without waiting.
+func (c *Coordinator) takeCommitments(p *peer, shard, count int) []*frost.Commitment {
 	var taken []*frost.Commitment
 	for len(taken) < count {
 		select {
-		case commitment := <-c.pools[p.id-1]:
+		case commitment := <-c.pools[p.id-1][shard]:
 			taken = append(taken, commitment)
 			continue
 		default:
@@ -46,7 +46,7 @@ func (c *Coordinator) takeCommitments(p *peer, count int) []*frost.Commitment {
 		break
 	}
 	select {
-	case c.refills[p.id-1] <- struct{}{}:
+	case c.refills[p.id-1][shard] <- struct{}{}:
 	default:
 	}
 	return taken
@@ -125,12 +125,17 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 	pending := 0
 	commits := make([][]*frost.Commitment, len(members))
 	commitCall := make([]*Call, len(members))
+	// shards[i] is the shard of member i that serves this signature.
+	shards := make([]int, len(members))
+	for i, p := range members {
+		shards[i] = p.pickShard()
+	}
 
 	// acquire obtains count more commitments of member i, from the pool when
 	// it has them and from the signer otherwise.
 	acquire := func(i, count int) {
 		if c.opts.Precompute {
-			taken := c.takeCommitments(members[i], count)
+			taken := c.takeCommitments(members[i], shards[i], count)
 			commits[i] = append(commits[i], taken...)
 			count -= len(taken)
 			if count > 0 {
@@ -143,7 +148,7 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 		}
 		pending++
 		go func() {
-			fetched, call, err := c.fetchCommitments(ctx, members[i], uint16(count))
+			fetched, call, err := c.fetchCommitments(ctx, members[i], shards[i], uint16(count))
 			events <- hedgeEvent{member: i, commits: fetched, call: call, err: err}
 		}()
 	}
@@ -192,7 +197,7 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 			trace.HedgeShares += len(ready)
 			pending++
 			go func() {
-				r, elapsed, err := members[i].call(ctx, OpFrostSign, encodeFrostSign(message, request))
+				r, elapsed, err := members[i].callShard(ctx, shards[i], OpFrostSign, encodeFrostSign(message, request))
 				events <- hedgeEvent{member: i, sessions: ready, reply: r, err: err, call: members[i].record(r, elapsed)}
 			}()
 		}

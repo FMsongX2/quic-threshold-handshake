@@ -35,6 +35,23 @@ var pssOptions = &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: 
 // maps, so concurrent calls in one process corrupt its state.
 var frostMu sync.Mutex
 
+// LockStats counts the requests of one kind a FROST signer answered and the
+// time they spent waiting for and holding frostMu.
+type LockStats struct {
+	Requests int64 `json:"requests"`
+	// Items is the number of commitments made or signature shares computed.
+	Items  int64 `json:"items"`
+	WaitNs int64 `json:"wait_ns"`
+	HoldNs int64 `json:"hold_ns"`
+}
+
+func (s *LockStats) add(items int, asked, held time.Time) {
+	s.Requests++
+	s.Items += int64(items)
+	s.WaitNs += held.Sub(asked).Nanoseconds()
+	s.HoldNs += time.Since(held).Nanoseconds()
+}
+
 // Signer answers signing requests with one key share.
 type Signer struct {
 	handle func(op Op, payload []byte) ([]byte, error)
@@ -43,6 +60,17 @@ type Signer struct {
 	// where the link delay cannot be shaped; the delay is not part of the
 	// compute time the signer reports. Set it before serving.
 	ReplyDelay time.Duration
+	// commits and signs describe the FROST requests answered so far;
+	// frostMu guards them.
+	commits, signs LockStats
+}
+
+// FrostLockStats returns the lock accounting of a FROST signer by request
+// kind.
+func (s *Signer) FrostLockStats() map[string]LockStats {
+	frostMu.Lock()
+	defer frostMu.Unlock()
+	return map[string]LockStats{"commit": s.commits, "sign": s.signs}
 }
 
 // NewSigner builds the request handler for the scheme of share.
@@ -103,9 +131,12 @@ func NewSigner(share *Share) (*Signer, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Signer{handle: func(op Op, payload []byte) ([]byte, error) {
+		s := &Signer{}
+		s.handle = func(op Op, payload []byte) ([]byte, error) {
+			asked := time.Now()
 			frostMu.Lock()
 			defer frostMu.Unlock()
+			held := time.Now()
 			switch op {
 			case OpFrostCommit:
 				if len(payload) != 2 {
@@ -119,6 +150,7 @@ func NewSigner(share *Share) (*Signer, error) {
 				for range count {
 					out = append(out, signer.Commit().Encode()...)
 				}
+				s.commits.add(int(count), asked, held)
 				return out, nil
 			case OpFrostSign:
 				message, lists, err := decodeFrostSign(payload)
@@ -133,10 +165,12 @@ func NewSigner(share *Share) (*Signer, error) {
 					}
 					out = append(out, sigShare.Encode()...)
 				}
+				s.signs.add(len(lists), asked, held)
 				return out, nil
 			}
 			return nil, errUnsupportedOp(op)
-		}}, nil
+		}
+		return s, nil
 
 	case SchemeECDSA:
 		return newECDSASigner(share)

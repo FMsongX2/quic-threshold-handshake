@@ -10,6 +10,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -310,7 +311,7 @@ func TestFrostFailsWhenChosenSignerIsDown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	coordinator.peers[1].addr = dead.Addr().String()
+	coordinator.peers[1].addrs[0] = dead.Addr().String()
 	dead.Close()
 	if _, _, err := coordinator.SignTraced(context.Background(), []byte("message")); err == nil {
 		t.Fatal("signature succeeded without a chosen signer")
@@ -328,7 +329,7 @@ func TestRSAFirstPolicySurvivesMissingSigners(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	coordinator.peers[0].addr = dead.Addr().String()
+	coordinator.peers[0].addrs[0] = dead.Addr().String()
 	dead.Close()
 	digest := sha256.Sum256([]byte("message"))
 	if _, _, err := coordinator.SignTraced(context.Background(), digest[:]); err != nil {
@@ -348,7 +349,7 @@ func TestFrostHedgeSurvivesMissingSigner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	coordinator.peers[0].addr = dead.Addr().String()
+	coordinator.peers[0].addrs[0] = dead.Addr().String()
 	dead.Close()
 	message := []byte("message")
 	signature, trace, err := coordinator.SignTraced(context.Background(), message)
@@ -360,6 +361,47 @@ func TestFrostHedgeSurvivesMissingSigner(t *testing.T) {
 	}
 	if trace.HedgeSessions != 1 {
 		t.Fatalf("started %d sessions, want the one without the dead signer", trace.HedgeSessions)
+	}
+}
+
+// A signer may run as several processes with the same share. The nonce of a
+// commitment exists only in the process that made it, so a sign request sent
+// to another process of the signer fails.
+func TestFrostKeepsCommitmentAndSignOnOneShard(t *testing.T) {
+	pub, shares := deal(t, SchemeFrost, 2, 3)
+	var addrs []string
+	for _, share := range shares {
+		var processes []string
+		for range 3 {
+			signer, err := NewSigner(share)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ln, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { ln.Close() })
+			go signer.Serve(ln)
+			processes = append(processes, ln.Addr().String())
+		}
+		addrs = append(addrs, strings.Join(processes, "|"))
+	}
+	for _, opts := range []Options{
+		{}, {Precompute: true, CommitPool: 8}, {Policy: PolicyHedge},
+		{Policy: PolicyHedge, Precompute: true, CommitPool: 8}, {Transport: TransportPerRequest},
+	} {
+		coordinator, err := NewCoordinator(pub, addrs, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// More signatures than a pool holds, so that refills and requests
+		// made during a signature are covered too.
+		for i := range 40 {
+			if _, _, err := coordinator.SignTraced(context.Background(), []byte{byte(i)}); err != nil {
+				t.Fatalf("%+v, signature %d: %v", opts, i, err)
+			}
+		}
 	}
 }
 
@@ -393,7 +435,7 @@ func TestDelayedHedgeWidensOnSignerError(t *testing.T) {
 	coordinator.hedgeTokens = 0
 	// Make the nearest signer, which is always in the primary, unreachable.
 	primary := coordinator.nearest(2)
-	primary[0].addr = dead.Addr().String()
+	primary[0].addrs[0] = dead.Addr().String()
 	dead.Close()
 	message := []byte("message")
 	signature, trace, err := coordinator.SignTraced(context.Background(), message)

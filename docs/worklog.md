@@ -669,6 +669,54 @@ batch 단계는 23:35~23:37에 끝났고 12개 조건에서 실패한 서명이 
 - 발표 대본을 수업의 틀(통신, 동기화, load imbalance의 overhead)로 다시 짰다. "수업 내용과의 대응" 표를 더했고, 결과를 7.1~7.6절로 나누어 7.5절(signer의 CPU와 lock)과 7.6절(pool과 refill 요청)을 새로 넣었다. 서명 방식의 비교는 7.1절로 합쳤다. 분량은 "(생략 가능)"을 뺀 9분 50초다. 그림 `paper/figures/cores.png`를 더했다. 논문 초안에는 넣지 않았다.
 - 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
+## 2026-11-30
+
+### 처리율 결과를 논문에 넣을 수준으로 올리기: 계획과 예측
+
+11월 29일의 처리율 결과는 발표에는 쓸 수 있으나 논문에 넣기에는 네 가지가 모자란다.
+
+1. 키를 나누는 비용의 기준이 없다. 키가 한 곳에 있는 signer(plain)와 threshold signer의 서명당 CPU 시간을 같은 host에서 재지 않았다.
+2. FROST signer의 process를 나눈 결과는 coordinator를 process에 미리 붙여 쟀다. front server 하나가 쓸 수 있는 구조가 아니다.
+3. lock을 기다린 시간과 쥔 시간을 재지 않고 계산 시간과 CPU 시간으로 추론했다.
+4. handshake로 잰 값이 없고(signer의 CPU 수, FROST), 두 번만 쟀으며, 두 번의 탐색이 같은 rate를 거쳐 측정 사이의 차이가 드러나지 않았다.
+
+구현을 세 가지 더한다.
+
+- signer 하나를 share가 같은 process 여러 개로 띄우고, coordinator가 그 주소 전부를 받아 서명마다 process 하나를 차례로 고른다(`-signers`에서 한 signer의 주소를 `|`로 잇는다). 한 서명의 commitment와 sign 요청은 같은 process로 보낸다. nonce가 commitment를 만든 process에만 있기 때문이다. pool은 process마다 따로 둔다.
+- FROST signer가 요청 종류별로 lock을 기다린 시간과 쥔 시간의 합을 세고, 종료할 때 file에 적는다(`-stats`).
+- `run_bench_procs.py`의 limit가 handshake로도 돈다(`--front`: quic-go front server와 client). 탐색의 첫 rate를 seed로 ±12% 옮겨 측정마다 다른 rate를 거치게 한다.
+
+측정은 앞과 같은 host에서 process로 한다(`harness/campaigns/scaling.sh`). 다섯 번 측정한다. rate 탐색은 10초 조건, 간격 4%다. 유지의 기준은 앞과 같다.
+
+| 단계 | 요청 | 구성 | signer의 CPU와 배치 |
+| --- | --- | --- | --- |
+| base | 서명(coordinator 8개) | plain RSA (1, 1), plain Ed25519 (1, 1) | 1개 |
+| base | 서명(coordinator 8개) | threshold RSA (2, 2) | 1, 2, 4개, process 하나 |
+| base | 서명(coordinator 8개) | precomputation FROST (2, 2), pool 1,024 | 1, 2, 4개에 process 하나. 2, 4개에 process를 나누고 coordinator가 전부 씀 |
+| hedge | 서명(coordinator process 하나) | precomputation FROST (3, 5), 지연 5/5/20/20/80 ms, fastest와 hedge(5), pool 4,096, refill 요청 512개 | 1개. 2개에 process를 나눔 |
+| front | handshake | hedge 단계와 같은 구성 | 1개. 2개에 process를 나눔 |
+| front | handshake | threshold RSA (2, 2), 지연 0 ms | 1, 2, 4개, process 하나 |
+| burst | 서명 100개씩의 묶음 30회 | hedge 단계와 같은 구성 | 1개. 2개에 process를 나눔 |
+
+hedge 단계의 refill 요청을 512개로 둔 것은 왕복 80 ms인 signer의 pool이 따라가게 하려는 것이다. hedge가 초당 885개를 서명하면 signer마다 commitment를 초당 약 5,300개 쓴다.
+
+예측이다. 수치의 근거는 11월 29일의 측정이다(share 계산 3.78 ms, FROST의 sign 요청 0.14 ms와 hedge의 0.80 ms, commitment 하나 약 0.055 ms).
+
+1. plain RSA signer의 서명당 CPU 시간은 0.45~0.75 ms이고 CPU 1개의 한계는 초당 1,300~2,200개다. threshold RSA는 t = 3일 때 서명당 signer CPU 시간(3 × share 하나)이 plain RSA의 15~25배다.
+2. plain Ed25519 signer의 서명당 CPU 시간은 0.03~0.08 ms다. FROST (2, 2)의 signer CPU 시간 합은 그 4~10배다.
+3. FROST에서 coordinator가 process 전부를 쓰는 배치의 한계는 미리 붙인 배치와 6% 안에서 같다(유지된 rate가 CPU 2개에서 초당 12,700~15,100개, 4개에서 25,400~30,100개).
+4. FROST (2, 2), process 하나, CPU 1개의 한계에서 서명 하나에 lock을 쥔 시간은 0.115~0.145 ms이고 signer CPU 시간의 0.8배 이상이다. CPU 4개에 process 하나인 조건의 한계에서는 lock을 쥔 시간의 합이 측정 시간의 0.9배 이상이다.
+5. hedge(5)의 서명 한계는 signer마다 process가 하나일 때 초당 700~1,000개다(1 / (0.80 + 6 × 0.055) ms). fastest는 3,800~5,600개이고 hedge의 4~7배다.
+6. signer마다 process 둘로 나누면 hedge의 한계가 1.7~2.0배가 된다. fastest도 1.7~2.0배다. coordinator의 CPU 사용이 5개를 넘으면 coordinator가 한계를 정한 것으로 보고 판정하지 않는다.
+7. hedge의 handshake 한계는 process가 하나일 때 서명 한계와 15% 안에서 같고, 둘로 나누면 1.6배 이상이다. front server나 client가 받은 CPU의 0.9배 이상을 쓰거나 client가 일정을 놓치면 판정하지 않는다.
+8. fastest의 handshake 한계는 signer가 정하지 않는다. 한계에서 가장 바쁜 signer의 CPU 사용이 0.6개 미만이고, process를 나누어도 한계가 10% 넘게 달라지지 않는다.
+9. process가 하나일 때 hedge의 handshake 한계는 fastest의 절반 이하다.
+10. threshold RSA (2, 2)의 handshake 한계는 CPU 1, 2, 4개에서 서명 한계(264, 512, 976개)와 10% 안에서 같다.
+11. hedge, 서명 100개 묶음의 D_sign 중앙값은 process가 하나일 때 62~76 ms, 둘이면 40~54 ms다. sign 요청 하나가 lock을 기다린 시간의 평균은 process가 하나일 때 30~50 ms이고 둘이면 그 0.6배 이하다.
+12. fastest, 서명 100개 묶음의 중앙값은 process가 하나일 때 27~32 ms이고 둘이어도 4 ms 넘게 달라지지 않는다.
+
+예측 3과 4는 같은 구성을 이미 본 뒤의 것이다. 나머지는 재지 않은 조건이다. 예측을 적은 뒤, 측정 전에 harness가 도는지 5초짜리 조건으로 확인한다. 그 확인에서 본 값은 예측을 고치는 데 쓰지 않는다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
