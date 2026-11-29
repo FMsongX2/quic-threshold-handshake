@@ -87,10 +87,12 @@ signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 두고 정책을 전수 �
 - "여유 signer" 규칙을 쓰지 않았던 배치 두 가지로 검증했을 때 6개 묶음 가운데 4개에서만 성립해, 미리 정한 기준(5개 이상)을 충족하지 못했다. 규칙은 어림값으로만 쓴다.
 - signer 하나가 응답하지 않으면 fixed와 fastest는 handshake가 모두 실패했다. hedge, 지연 hedge, first는 모두 성공했고 T_hs가 다음으로 가까운 signer의 RTT_s만큼 늘었다. hedge 예산 0.2는 장애 때 성공률을 21%로 떨어뜨렸다.
 - threshold RSA에서 유지되는 handshake rate는 signer를 고르는 방식에 달렸다. fastest와 first는 signer를 3개에서 7개로 늘려도 같은 rate에서 밀렸다. signer에 걸린 요청 수를 보고 고르는 load는 (3, 3) 초당 260~270개, (3, 5) 425개, (3, 7) 590개를 유지해 n / t의 0.94~0.98배로 늘었다. 이 측정은 다른 host에서 loss 없이 잰 것이어서 위의 값들과 직접 비교하지 않는다.
-- signer 하나의 처리율은 threshold RSA에서 CPU 수에 비례했다. QUIC 없이 잰 서명 rate가 CPU 1, 2, 4개에서 초당 264, 512, 976개였다(speedup 1.94, 3.70). FROST signer는 library 호출을 lock 하나로 감싸므로 process가 하나이면 CPU를 늘려도 초당 7,096~7,352개에 머물렀고, process를 CPU마다 나누면 13,504개와 27,000개가 됐다(speedup 1.90, 3.80). 이 측정도 다른 host에서 잰 것이다.
-- commitment pool을 키우면 pool이 모자란 서명은 사라졌으나, 서명 100개가 한꺼번에 올 때 hedge의 D_sign 중앙값(67.2~73.1 ms)은 줄지 않았다. signer가 hedge의 요청 하나에 share 6개를 lock 안에서 계산하기 때문으로 본다. refill 요청이 commitment 1,024개이면 signer가 lock을 오래 쥐어 fastest의 p99가 39.4~40.7 ms에서 85.8~87.3 ms로 늘었고, 64개로 줄이면 40.2~40.9 ms였다.
+- 키를 나누면 서명 하나에 드는 signer의 CPU 시간이 는다. 같은 host에서 plain RSA signer는 서명 하나에 0.56 ms, threshold RSA signer는 share 하나에 3.86 ms를 썼다. t = 3이면 signer들의 합이 plain RSA의 20.6배다. CPU 1개로 유지한 서명 rate는 plain RSA가 초당 1,781 ± 18개, threshold RSA가 264개였다. FROST (2, 2)의 signer들은 plain Ed25519(0.0175 ms)의 16.5배를 썼다.
+- signer 하나의 처리율은 threshold RSA에서 CPU 수에 비례했다. handshake rate의 한계가 CPU 1, 2, 4개에서 초당 261 ± 3, 513 ± 22, 990 ± 6개였다(speedup 1.97 ± 0.08, 3.79 ± 0.06, 다섯 회차의 평균과 95% 신뢰구간). FROST signer는 library 호출을 lock 하나로 감싸므로 process가 하나이면 CPU를 늘려도 서명 rate가 초당 7,091 ± 70개에서 7,422 ± 46개가 될 뿐이었고(lock 점유율 1.00~1.02), process를 CPU마다 나누면 14,042 ± 92개와 26,432 ± 369개가 됐다(speedup 1.98 ± 0.03, 3.73 ± 0.06). 이 측정들은 다른 host에서 잰 것이다.
+- hedge는 꼬리 지연을 줄이는 대신 처리율을 낮춘다. (3, 5) 구성에서 handshake rate의 한계가 fastest 5,661 ± 108개, hedge(5) 1,119 ± 18개였다. signer가 서명 하나에 lock을 쥐는 시간이 0.17 ms에서 0.90 ms로 늘어서다. signer에 CPU를 더 주어도 그대로였고(0.97 ± 0.01배), signer마다 process 둘로 나누면 2,172 ± 15개(1.94 ± 0.03배)가 됐다.
+- commitment pool을 키우면 pool이 모자란 서명은 사라졌으나, 서명 100개가 한꺼번에 올 때 hedge의 D_sign 중앙값은 줄지 않았다(67.2~73.1 ms). signer 하나가 서명 100개의 share를 차례로 계산하기 때문이다. 조건을 바꾼 뒤의 측정에서, signer의 CPU가 1개이면 요청이 CPU를 기다렸고 2개이면 lock을 기다렸으며, process 둘로 나누면 중앙값이 80.4~86.0 ms에서 44.9~46.4 ms가 됐다. refill 요청이 commitment 1,024개이면 signer가 lock을 오래 쥐어 fastest의 p99가 39.4~40.7 ms에서 85.8~87.3 ms로 늘었고, 64개로 줄이면 40.2~40.9 ms였다.
 
-근거: [results-phase3-optimization.md](results-phase3-optimization.md), [results-phase3-repeat.md](results-phase3-repeat.md), [results-phase3-robustness.md](results-phase3-robustness.md) 4절, [results-phase3-hedging.md](results-phase3-hedging.md), [results-phase3-adaptive.md](results-phase3-adaptive.md), [results-phase3-load.md](results-phase3-load.md), [results-phase3-cores.md](results-phase3-cores.md).
+근거: [results-phase3-optimization.md](results-phase3-optimization.md), [results-phase3-repeat.md](results-phase3-repeat.md), [results-phase3-robustness.md](results-phase3-robustness.md) 4절, [results-phase3-hedging.md](results-phase3-hedging.md), [results-phase3-adaptive.md](results-phase3-adaptive.md), [results-phase3-load.md](results-phase3-load.md), [results-phase3-cores.md](results-phase3-cores.md), [results-phase3-scaling.md](results-phase3-scaling.md).
 
 ## 3. 가설의 판정
 
@@ -111,7 +113,8 @@ signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 두고 정책을 전수 �
 4. signer 5개를 세 region에 둔다면 t = 3, region별 signer 수 2, 2, 1로 두고 가까운 두 region에 2개씩 둔다. 정책은 FROST에서 hedge, threshold RSA에서 nudge를 더한 first다. hedge의 폭은 4개이면 share 12개, 5개이면 30개를 계산하며, 5개일 때 p99가 더 일정했다.
 5. fixed와 fastest를 그대로 쓰지 않는다. signer 하나의 장애로 모든 handshake가 실패한다. hedge 예산은 장애가 의심될 때 풀어야 한다.
 6. threshold RSA의 handshake rate가 signer 한 묶음의 한계에 가까우면 signer를 늘리고 load로 고른다. load는 여유 signer를 쓰지 않으므로 loss가 있는 link의 꼬리 지연은 first보다 길 것이며, 두 정책을 합친 것은 측정하지 않았다.
-7. signer 하나의 처리율이 모자라면 threshold RSA는 CPU를 늘리고, 이 구현의 FROST는 signer process를 늘린다. FROST의 refill 요청은 작게 둔다. 큰 요청은 signer가 lock을 쥐는 시간을 늘려 꼬리 지연을 키웠다. hedge를 쓰는 서명이 수백 개씩 몰리면 작은 요청으로는 pool을 채우지 못했다.
+7. signer 하나의 처리율이 모자라면 threshold RSA는 CPU를 늘리고, 이 구현의 FROST는 signer process를 늘린다. coordinator는 한 서명의 commitment와 sign 요청을 같은 process로 보낸다. FROST의 refill 요청은 작게 둔다. 큰 요청은 signer가 lock을 쥐는 시간을 늘려 꼬리 지연을 키웠다. hedge를 쓰는 서명이 수백 개씩 몰리면 작은 요청으로는 pool을 채우지 못했다.
+8. hedge를 쓰면 signer의 처리율을 fastest의 약 5분의 1로 잡는다. handshake rate가 그 한계에 가까우면 signer의 process를 늘리거나 hedge의 폭을 줄인다. 폭을 줄였을 때의 처리율은 재지 않았다.
 
 ## 5. 예측과 달랐던 것
 
@@ -127,7 +130,10 @@ signer 5개를 RTT_s가 5, 20, 80 ms인 세 region에 두고 정책을 전수 �
 | 여유 signer가 멀면 지연 hedge가 가장 낮다. | hedge가 가장 낮았다. 모델이 지연 hedge를 잘못 계산했다. |
 | fastest의 p99는 "2r + 27 ms"다. | p95가 그 값이었고 p99는 그보다 길었다. 같은 조건을 두 번 잰 p99가 51 ms까지 달랐다. |
 | 두 번째 client에서 quiche는 RTT_c의 3배쯤만 늦어진다. | 네 서버 모두 handshake의 1~3.5%가 약 1초 늦어졌다. |
-| FROST signer의 lock 구간 비율을 계산 시간으로 구하면 CPU 4개의 speedup이 1.7이다. | 1.02였다. 계산한 비율에 commitment 생성이 빠져 있었다. |
+| FROST signer의 lock 구간 비율을 계산 시간으로 구하면 CPU 4개의 speedup이 1.7이다. | 1.02였다. 계산한 비율에 commitment 생성이 빠져 있었다. 직접 센 비율은 0.94였다. |
+| fastest의 handshake rate는 signer가 아닌 front server가 정한다. | signer의 CPU가 1개일 때는 signer의 lock이 정했다(lock 점유율 0.94~0.97). |
+| 서명 100개가 몰릴 때 hedge의 sign 요청은 lock을 평균 30~50 ms 기다린다. | CPU가 1개인 signer에서는 13.9~16.8 ms였고 대기의 대부분이 lock 밖에서 생겼다. CPU를 2개 주자 45.6~48.0 ms가 됐다. |
+| plain Ed25519 signer는 서명 하나에 CPU를 0.03~0.08 ms 쓴다. | 0.017~0.018 ms였다. FROST와의 배수가 예측(4~10배)보다 컸다(16.4~16.8배). |
 | pool이 넉넉하면 서명 10개씩의 묶음에서 hedge가 fastest보다 3 ms 넘게 길지 않다. | pool 256에서 4.1~4.6 ms 길었다. |
 | (예측 없음) | hedge 예산이 signer 장애 때 성공률을 21%로 떨어뜨렸다. |
 | (예측 없음) | threshold ECDSA는 signer 집합이 바뀌면 handshake가 실패했다. |

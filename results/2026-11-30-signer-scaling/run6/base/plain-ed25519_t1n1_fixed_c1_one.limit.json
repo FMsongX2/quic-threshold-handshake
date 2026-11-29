@@ -1,0 +1,12 @@
+{
+  "scheme": "plain-ed25519",
+  "t": 1,
+  "n": 1,
+  "precompute": false,
+  "policy": "fixed",
+  "cores_per_signer": 1,
+  "layout": "one",
+  "front": false,
+  "sustained_rate": 57280,
+  "unsustained_rate": 58752
+}

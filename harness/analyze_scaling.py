@@ -21,6 +21,11 @@ that used the most CPU time. Lock columns describe the busiest signer of a
 FROST configuration: the time it held the lock around the FROST library per
 request, the share of the time its processes held the lock, and the mean time
 a sign request waited for the lock.
+
+pool-cells.csv describes the last call the winning signer set of a signature
+waited for: the median of the time the signer reported for it, which covers
+waiting for the lock and computing, and the median of the rest of its round
+trip beyond the signer's reply delay.
 """
 
 import argparse
@@ -135,6 +140,9 @@ def pool_row(run: str, stage: str, cell: Path) -> dict:
     locks = [lock_of(meta, i - 1) for i in near]
     waits = [lock["sign"]["wait_ns"] / lock["sign"]["requests"] / 1e6 for lock in locks if lock]
     holds = [lock["sign"]["hold_ns"] / lock["sign"]["requests"] / 1e6 for lock in locks if lock]
+    slowest = [max(t["rounds"][-1]["calls"], key=lambda call: call["rtt_ns"]) for t in meta["traces"]]
+    inside = [call["compute_ns"] / 1e6 for call in slowest]
+    outside = [(call["rtt_ns"] - call["compute_ns"]) / 1e6 - delays[call["signer"] - 1] for call in slowest]
     return {
         **identity(run, stage, meta), "pool": meta["commit_pool"],
         "batch": meta["commit_batch"] or meta["commit_pool"] // 4, "burst": meta["burst"],
@@ -147,6 +155,7 @@ def pool_row(run: str, stage: str, cell: Path) -> dict:
         "wave_s": (meta["span"] - meta["gap_ms"] / 1e3 * meta["waves"]) / meta["waves"],
         "near_lock_wait_ms": statistics.mean(waits) if waits else NAN,
         "near_lock_hold_ms": statistics.mean(holds) if holds else NAN,
+        "last_call_signer_p50": percentile(inside, 50), "last_call_rest_p50": percentile(outside, 50),
         **common_columns(meta),
     }
 

@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "limit",
+    "--stage",
+    "base",
+    "--config",
+    "frost:2:2:pre",
+    "--commit-pool",
+    "1024",
+    "--cores",
+    "1,2,4",
+    "--start-rate",
+    "6000",
+    "--absolute-start",
+    "--signer-groups",
+    "0,1,2,3;4,5,6,7",
+    "--coord-cpus",
+    "8,24;9,25;10,26;11,27;12,28;13,29;14,30;15,31",
+    "--seed",
+    "3",
+    "--tolerance",
+    "0.04",
+    "--bin",
+    "bin",
+    "--out",
+    "results/2026-11-30-signer-scaling/run3",
+    "--keys",
+    "keys",
+    "--commit",
+    "60e2339"
+  ]
+}

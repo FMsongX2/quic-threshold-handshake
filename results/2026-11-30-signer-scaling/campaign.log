@@ -1,0 +1,859 @@
+== run1 base 02:07:39
+done plain-rsa_t1n1_fixed_c1_one_r1368 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r2048 failed=0 11.4s
+done plain-rsa_t1n1_fixed_c1_one_r1672 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1848 failed=0 10.4s
+done plain-rsa_t1n1_fixed_c1_one_r1760 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1800 failed=0 10.2s
+{"scheme": "plain-rsa", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1800, "unsustained_rate": 1848}
+done plain-ed25519_t1n1_fixed_c1_one_r7296 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r10944 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r16416 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r24624 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r36936 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r55408 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r83112 failed=0 14.7s
+done plain-ed25519_t1n1_fixed_c1_one_r67864 failed=0 11.6s
+done plain-ed25519_t1n1_fixed_c1_one_r61320 failed=0 10.6s
+done plain-ed25519_t1n1_fixed_c1_one_r58288 failed=0 10.2s
+done plain-ed25519_t1n1_fixed_c1_one_r56832 failed=0 10.1s
+{"scheme": "plain-ed25519", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 56832, "unsustained_rate": 58288}
+done rsa_t2n2_fixed_c1_one_r184 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r272 failed=0 10.6s
+done rsa_t2n2_fixed_c1_one_r224 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r248 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r256 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r264 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 264, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_r368 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r552 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_r448 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r496 failed=0 10.4s
+done rsa_t2n2_fixed_c2_one_r472 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r480 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 480, "unsustained_rate": 496}
+done rsa_t2n2_fixed_c4_one_r728 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1088 failed=0 11.1s
+done rsa_t2n2_fixed_c4_one_r888 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r984 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1032 failed=0 10.6s
+done rsa_t2n2_fixed_c4_one_r1008 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 984, "unsustained_rate": 1008}
+done frost-pre_t2n2_fixed_c1_one_r5472 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8208 failed=0 12.7s
+done frost-pre_t2n2_fixed_c1_one_r6704 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7416 failed=0 11.1s
+done frost-pre_t2n2_fixed_c1_one_r7048 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7232 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 7048, "unsustained_rate": 7232}
+done frost-pre_t2n2_fixed_c2_one_r5472 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r8208 failed=0 12.0s
+done frost-pre_t2n2_fixed_c2_one_r6704 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r7416 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r7800 failed=0 11.3s
+done frost-pre_t2n2_fixed_c2_one_r7608 failed=0 11.0s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 7416, "unsustained_rate": 7608}
+done frost-pre_t2n2_fixed_c4_one_r5472 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r8208 failed=0 12.0s
+done frost-pre_t2n2_fixed_c4_one_r6704 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7416 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7800 failed=0 11.3s
+done frost-pre_t2n2_fixed_c4_one_r7608 failed=0 11.1s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 7416, "unsustained_rate": 7608}
+done frost-pre_t2n2_fixed_c2_routed_r9120 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_routed_r13680 failed=0 11.1s
+done frost-pre_t2n2_fixed_c2_routed_r20520 failed=0 16.7s
+done frost-pre_t2n2_fixed_c2_routed_r16752 failed=0 13.5s
+done frost-pre_t2n2_fixed_c2_routed_r15136 failed=0 12.0s
+done frost-pre_t2n2_fixed_c2_routed_r14392 failed=0 11.3s
+done frost-pre_t2n2_fixed_c2_routed_r14032 failed=0 11.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 14032, "unsustained_rate": 14392}
+done frost-pre_t2n2_fixed_c4_routed_r18248 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r27376 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r22352 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r24736 failed=0 11.9s
+done frost-pre_t2n2_fixed_c4_routed_r26024 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_routed_r26688 failed=0 12.0s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "front": false, "sustained_rate": 26688, "unsustained_rate": 27376}
+== run1 hedge 02:20:53
+done frost-pre_t3n5_fastest_c1_one_r2737 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r4106 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r6159 failed=0 13.6s
+done frost-pre_t3n5_fastest_c1_one_r5029 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5565 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5854 failed=0 12.8s
+done frost-pre_t3n5_fastest_c1_one_r5708 failed=0 12.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 5708, "unsustained_rate": 5854}
+done frost-pre_t3n5_fastest_c2_routed_r5473 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r8210 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r12315 failed=0 17.4s
+done frost-pre_t3n5_fastest_c2_routed_r10055 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_r9086 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9558 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9803 failed=0 14.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 9558, "unsustained_rate": 9803}
+done frost-pre_t3n5_hedge_c1_one_r547 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r820 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1230 failed=0 14.3s
+done frost-pre_t3n5_hedge_c1_one_r1004 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1111 failed=0 12.5s
+done frost-pre_t3n5_hedge_c1_one_r1169 failed=0 13.1s
+done frost-pre_t3n5_hedge_c1_one_r1140 failed=0 13.3s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1111, "unsustained_rate": 1140}
+done frost-pre_t3n5_hedge_c2_routed_r1095 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r1642 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2463 failed=0 17.1s
+done frost-pre_t3n5_hedge_c2_routed_r2011 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2226 failed=0 15.0s
+done frost-pre_t3n5_hedge_c2_routed_r2116 failed=0 14.2s
+done frost-pre_t3n5_hedge_c2_routed_r2170 failed=0 15.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 2170, "unsustained_rate": 2226}
+== run1 front 02:27:46
+done frost-pre_t3n5_fastest_c1_one_front_r1368 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r2052 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r3078 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r4617 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r6926 failed=2 38.1s
+done frost-pre_t3n5_fastest_c1_one_front_r5655 failed=0 13.1s
+done frost-pre_t3n5_fastest_c1_one_front_r6258 failed=0 14.7s
+done frost-pre_t3n5_fastest_c1_one_front_r5949 failed=0 13.8s
+done frost-pre_t3n5_fastest_c1_one_front_r5800 failed=0 13.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 5655, "unsustained_rate": 5800}
+done frost-pre_t3n5_fastest_c2_routed_front_r2737 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r4106 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6159 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r9238 failed=13140 40.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r7543 failed=1 42.0s
+done frost-pre_t3n5_fastest_c2_routed_front_r6816 failed=0 15.0s
+done frost-pre_t3n5_fastest_c2_routed_front_r6479 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r6645 failed=0 14.8s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 6645, "unsustained_rate": 6816}
+done frost-pre_t3n5_hedge_c1_one_front_r547 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r820 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1230 failed=0 14.8s
+done frost-pre_t3n5_hedge_c1_one_front_r1004 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1111 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1169 failed=0 14.3s
+done frost-pre_t3n5_hedge_c1_one_front_r1140 failed=0 13.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 1111, "unsustained_rate": 1140}
+done frost-pre_t3n5_hedge_c2_routed_front_r1095 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r1642 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2463 failed=0 17.4s
+done frost-pre_t3n5_hedge_c2_routed_front_r2011 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2226 failed=0 16.1s
+done frost-pre_t3n5_hedge_c2_routed_front_r2116 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2170 failed=0 14.7s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 2170, "unsustained_rate": 2226}
+done rsa_t2n2_fixed_c1_one_front_r182 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r273 failed=0 11.2s
+done rsa_t2n2_fixed_c1_one_front_r223 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r247 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r260 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r266 failed=0 10.9s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 260, "unsustained_rate": 266}
+done rsa_t2n2_fixed_c2_one_front_r365 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r548 failed=0 11.3s
+done rsa_t2n2_fixed_c2_one_front_r447 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r495 failed=0 10.9s
+done rsa_t2n2_fixed_c2_one_front_r470 failed=0 10.9s
+done rsa_t2n2_fixed_c2_one_front_r482 failed=0 10.9s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": true, "sustained_rate": 482, "unsustained_rate": 495}
+done rsa_t2n2_fixed_c4_one_front_r730 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1095 failed=0 11.8s
+done rsa_t2n2_fixed_c4_one_front_r894 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r989 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1041 failed=0 11.3s
+done rsa_t2n2_fixed_c4_one_front_r1015 failed=0 11.0s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": true, "sustained_rate": 989, "unsustained_rate": 1015}
+== run1 burst 02:40:32
+done frost-pre_t3n5_fastest_c1_one_pool4096_batch512_burst100 failed=0 7.0s
+done frost-pre_t3n5_hedge_c1_one_pool4096_batch512_burst100 failed=0 9.3s
+done frost-pre_t3n5_fastest_c2_routed_pool4096_batch512_burst100 failed=0 8.6s
+done frost-pre_t3n5_hedge_c2_routed_pool4096_batch512_burst100 failed=0 9.6s
+== run2 base 02:41:11
+done plain-rsa_t1n1_fixed_c1_one_r1664 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r2496 failed=0 14.1s
+done plain-rsa_t1n1_fixed_c1_one_r2040 failed=0 11.4s
+done plain-rsa_t1n1_fixed_c1_one_r1840 failed=0 10.3s
+done plain-rsa_t1n1_fixed_c1_one_r1752 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1792 failed=0 10.2s
+{"scheme": "plain-rsa", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1792, "unsustained_rate": 1840}
+done plain-ed25519_t1n1_fixed_c1_one_r8872 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r13312 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r19968 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r29952 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r44928 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r67392 failed=0 11.5s
+done plain-ed25519_t1n1_fixed_c1_one_r55024 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r60896 failed=0 10.5s
+done plain-ed25519_t1n1_fixed_c1_one_r57888 failed=0 10.2s
+done plain-ed25519_t1n1_fixed_c1_one_r59376 failed=0 10.4s
+{"scheme": "plain-ed25519", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 57888, "unsustained_rate": 59376}
+done rsa_t2n2_fixed_c1_one_r224 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r336 failed=0 13.0s
+done rsa_t2n2_fixed_c1_one_r272 failed=0 10.6s
+done rsa_t2n2_fixed_c1_one_r248 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r256 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r264 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 264, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_r440 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r656 failed=0 12.8s
+done rsa_t2n2_fixed_c2_one_r536 failed=0 10.6s
+done rsa_t2n2_fixed_c2_one_r488 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r512 failed=0 10.4s
+done rsa_t2n2_fixed_c2_one_r496 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 496, "unsustained_rate": 512}
+done rsa_t2n2_fixed_c4_one_r888 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1328 failed=0 13.5s
+done rsa_t2n2_fixed_c4_one_r1088 failed=0 11.1s
+done rsa_t2n2_fixed_c4_one_r984 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1032 failed=0 10.5s
+done rsa_t2n2_fixed_c4_one_r1008 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 984, "unsustained_rate": 1008}
+done frost-pre_t2n2_fixed_c1_one_r6656 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r9984 failed=0 15.5s
+done frost-pre_t2n2_fixed_c1_one_r8152 failed=0 12.6s
+done frost-pre_t2n2_fixed_c1_one_r7368 failed=0 11.0s
+done frost-pre_t2n2_fixed_c1_one_r7000 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7184 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 7184, "unsustained_rate": 7368}
+done frost-pre_t2n2_fixed_c2_one_r6656 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r9984 failed=0 14.8s
+done frost-pre_t2n2_fixed_c2_one_r8152 failed=0 11.9s
+done frost-pre_t2n2_fixed_c2_one_r7368 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r7752 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_one_r7560 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 7368, "unsustained_rate": 7560}
+done frost-pre_t2n2_fixed_c4_one_r6656 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r9984 failed=0 14.6s
+done frost-pre_t2n2_fixed_c4_one_r8152 failed=0 11.9s
+done frost-pre_t2n2_fixed_c4_one_r7368 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7752 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_one_r7560 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 7368, "unsustained_rate": 7560}
+done frost-pre_t2n2_fixed_c2_routed_r11096 failed=0 11.1s
+done frost-pre_t2n2_fixed_c2_routed_r16640 failed=0 13.4s
+done frost-pre_t2n2_fixed_c2_routed_r13592 failed=0 11.1s
+done frost-pre_t2n2_fixed_c2_routed_r15040 failed=0 11.9s
+done frost-pre_t2n2_fixed_c2_routed_r14296 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_routed_r13936 failed=0 11.1s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 13936, "unsustained_rate": 14296}
+done frost-pre_t2n2_fixed_c4_routed_r22192 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r33288 failed=0 14.8s
+done frost-pre_t2n2_fixed_c4_routed_r27176 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_routed_r24560 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r25832 failed=0 11.9s
+done frost-pre_t2n2_fixed_c4_routed_r26496 failed=0 12.1s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "front": false, "sustained_rate": 26496, "unsustained_rate": 27176}
+== run2 hedge 02:54:17
+done frost-pre_t3n5_fastest_c1_one_r3328 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r4992 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r7488 failed=0 18.3s
+done frost-pre_t3n5_fastest_c1_one_r6114 failed=0 13.5s
+done frost-pre_t3n5_fastest_c1_one_r5525 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5812 failed=0 12.8s
+done frost-pre_t3n5_fastest_c1_one_r5667 failed=0 12.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 5667, "unsustained_rate": 5812}
+done frost-pre_t3n5_fastest_c2_routed_r6657 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9986 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_r8153 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9023 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9492 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9736 failed=0 14.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 9492, "unsustained_rate": 9736}
+done frost-pre_t3n5_hedge_c1_one_r666 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r999 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1498 failed=0 17.9s
+done frost-pre_t3n5_hedge_c1_one_r1223 failed=0 15.0s
+done frost-pre_t3n5_hedge_c1_one_r1105 failed=0 12.5s
+done frost-pre_t3n5_hedge_c1_one_r1163 failed=0 13.4s
+done frost-pre_t3n5_hedge_c1_one_r1134 failed=0 13.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1105, "unsustained_rate": 1134}
+done frost-pre_t3n5_hedge_c2_routed_r1331 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r1996 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2994 failed=0 19.8s
+done frost-pre_t3n5_hedge_c2_routed_r2445 failed=0 16.8s
+done frost-pre_t3n5_hedge_c2_routed_r2209 failed=0 14.9s
+done frost-pre_t3n5_hedge_c2_routed_r2100 failed=0 14.2s
+done frost-pre_t3n5_hedge_c2_routed_r2154 failed=0 14.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 2154, "unsustained_rate": 2209}
+== run2 front 03:01:09
+done frost-pre_t3n5_fastest_c1_one_front_r1664 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r2496 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r3744 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5616 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r8424 failed=23252 40.5s
+done frost-pre_t3n5_fastest_c1_one_front_r6878 failed=2 40.0s
+done frost-pre_t3n5_fastest_c1_one_front_r6215 failed=0 14.6s
+done frost-pre_t3n5_fastest_c1_one_front_r5908 failed=0 13.7s
+done frost-pre_t3n5_fastest_c1_one_front_r5760 failed=0 13.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 5760, "unsustained_rate": 5908}
+done frost-pre_t3n5_fastest_c2_routed_front_r3328 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r4992 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r7488 failed=1 42.0s
+done frost-pre_t3n5_fastest_c2_routed_front_r6114 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6766 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r6432 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6597 failed=0 14.8s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 6597, "unsustained_rate": 6766}
+done frost-pre_t3n5_hedge_c1_one_front_r666 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r999 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1498 failed=0 14.7s
+done frost-pre_t3n5_hedge_c1_one_front_r1223 failed=0 15.4s
+done frost-pre_t3n5_hedge_c1_one_front_r1105 failed=0 13.0s
+done frost-pre_t3n5_hedge_c1_one_front_r1163 failed=0 14.3s
+done frost-pre_t3n5_hedge_c1_one_front_r1134 failed=0 14.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 1105, "unsustained_rate": 1134}
+done frost-pre_t3n5_hedge_c2_routed_front_r1331 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r1996 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2994 failed=59 42.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2445 failed=0 17.1s
+done frost-pre_t3n5_hedge_c2_routed_front_r2209 failed=0 16.0s
+done frost-pre_t3n5_hedge_c2_routed_front_r2100 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2154 failed=0 14.7s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 2154, "unsustained_rate": 2209}
+done rsa_t2n2_fixed_c1_one_front_r222 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r333 failed=0 14.8s
+done rsa_t2n2_fixed_c1_one_front_r272 failed=0 11.1s
+done rsa_t2n2_fixed_c1_one_front_r246 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r259 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r265 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 265, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_front_r444 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r666 failed=26 39.1s
+done rsa_t2n2_fixed_c2_one_front_r544 failed=0 11.4s
+done rsa_t2n2_fixed_c2_one_front_r491 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r517 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r530 failed=0 11.0s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": true, "sustained_rate": 517, "unsustained_rate": 530}
+done rsa_t2n2_fixed_c4_one_front_r888 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1332 failed=417 40.8s
+done rsa_t2n2_fixed_c4_one_front_r1088 failed=0 11.7s
+done rsa_t2n2_fixed_c4_one_front_r983 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1034 failed=0 11.2s
+done rsa_t2n2_fixed_c4_one_front_r1008 failed=0 10.9s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": true, "sustained_rate": 983, "unsustained_rate": 1008}
+== run2 burst 03:15:15
+done frost-pre_t3n5_fastest_c1_one_pool4096_batch512_burst100 failed=0 7.0s
+done frost-pre_t3n5_hedge_c1_one_pool4096_batch512_burst100 failed=0 9.3s
+done frost-pre_t3n5_fastest_c2_routed_pool4096_batch512_burst100 failed=0 8.6s
+done frost-pre_t3n5_hedge_c2_routed_pool4096_batch512_burst100 failed=0 9.6s
+== run3 base 03:15:53
+done plain-rsa_t1n1_fixed_c1_one_r1408 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r2112 failed=0 11.8s
+done plain-rsa_t1n1_fixed_c1_one_r1728 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1912 failed=0 10.7s
+done plain-rsa_t1n1_fixed_c1_one_r1816 failed=0 10.2s
+done plain-rsa_t1n1_fixed_c1_one_r1768 failed=0 10.1s
+{"scheme": "plain-rsa", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1768, "unsustained_rate": 1816}
+done plain-ed25519_t1n1_fixed_c1_one_r7496 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r11248 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r16872 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r25312 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r37968 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r56952 failed=0 10.2s
+done plain-ed25519_t1n1_fixed_c1_one_r85424 failed=0 15.0s
+done plain-ed25519_t1n1_fixed_c1_one_r69752 failed=0 11.9s
+done plain-ed25519_t1n1_fixed_c1_one_r63024 failed=0 10.8s
+done plain-ed25519_t1n1_fixed_c1_one_r59912 failed=0 10.4s
+done plain-ed25519_t1n1_fixed_c1_one_r58416 failed=0 10.2s
+{"scheme": "plain-ed25519", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 58416, "unsustained_rate": 59912}
+done rsa_t2n2_fixed_c1_one_r184 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r272 failed=0 10.6s
+done rsa_t2n2_fixed_c1_one_r224 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r248 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r256 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r264 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 264, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_r376 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r560 failed=0 11.0s
+done rsa_t2n2_fixed_c2_one_r456 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r504 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r528 failed=0 10.5s
+done rsa_t2n2_fixed_c2_one_r512 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 512, "unsustained_rate": 528}
+done rsa_t2n2_fixed_c4_one_r752 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1128 failed=0 11.4s
+done rsa_t2n2_fixed_c4_one_r920 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1016 failed=0 10.4s
+done rsa_t2n2_fixed_c4_one_r968 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r992 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 992, "unsustained_rate": 1016}
+done frost-pre_t2n2_fixed_c1_one_r5624 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8432 failed=0 13.0s
+done frost-pre_t2n2_fixed_c1_one_r6888 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7624 failed=0 11.7s
+done frost-pre_t2n2_fixed_c1_one_r7248 failed=0 10.9s
+done frost-pre_t2n2_fixed_c1_one_r7064 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 7064, "unsustained_rate": 7248}
+done frost-pre_t2n2_fixed_c2_one_r5624 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r8432 failed=0 12.3s
+done frost-pre_t2n2_fixed_c2_one_r6888 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r7624 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_one_r7248 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r7432 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 7432, "unsustained_rate": 7624}
+done frost-pre_t2n2_fixed_c4_one_r5624 failed=0 10.7s
+done frost-pre_t2n2_fixed_c4_one_r8432 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_one_r6888 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7624 failed=0 11.1s
+done frost-pre_t2n2_fixed_c4_one_r7248 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7432 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 7432, "unsustained_rate": 7624}
+done frost-pre_t2n2_fixed_c2_routed_r9368 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_routed_r14048 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_routed_r21072 failed=0 17.2s
+done frost-pre_t2n2_fixed_c2_routed_r17208 failed=0 14.0s
+done frost-pre_t2n2_fixed_c2_routed_r15544 failed=0 12.5s
+done frost-pre_t2n2_fixed_c2_routed_r14776 failed=0 11.7s
+done frost-pre_t2n2_fixed_c2_routed_r14408 failed=0 11.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 14048, "unsustained_rate": 14408}
+done frost-pre_t2n2_fixed_c4_routed_r18744 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_routed_r28112 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_routed_r22952 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_routed_r25400 failed=0 11.6s
+done frost-pre_t2n2_fixed_c4_routed_r26720 failed=0 11.9s
+done frost-pre_t2n2_fixed_c4_routed_r27408 failed=0 11.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "front": false, "sustained_rate": 26720, "unsustained_rate": 27408}
+== run3 hedge 03:29:12
+done frost-pre_t3n5_fastest_c1_one_r2811 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r4216 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r6324 failed=0 13.9s
+done frost-pre_t3n5_fastest_c1_one_r5164 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5715 failed=0 12.5s
+done frost-pre_t3n5_fastest_c1_one_r5433 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5572 failed=0 12.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 5572, "unsustained_rate": 5715}
+done frost-pre_t3n5_fastest_c2_routed_r5623 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r8434 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r12651 failed=0 17.8s
+done frost-pre_t3n5_fastest_c2_routed_r10329 failed=0 14.9s
+done frost-pre_t3n5_fastest_c2_routed_r9334 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9819 failed=0 14.3s
+done frost-pre_t3n5_fastest_c2_routed_r9573 failed=0 14.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 9573, "unsustained_rate": 9819}
+done frost-pre_t3n5_hedge_c1_one_r562 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r843 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1264 failed=0 15.4s
+done frost-pre_t3n5_hedge_c1_one_r1032 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1142 failed=0 13.4s
+done frost-pre_t3n5_hedge_c1_one_r1086 failed=0 12.5s
+done frost-pre_t3n5_hedge_c1_one_r1114 failed=0 12.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1114, "unsustained_rate": 1142}
+done frost-pre_t3n5_hedge_c2_routed_r1125 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r1688 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2532 failed=0 17.6s
+done frost-pre_t3n5_hedge_c2_routed_r2067 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2288 failed=0 15.7s
+done frost-pre_t3n5_hedge_c2_routed_r2175 failed=0 14.2s
+done frost-pre_t3n5_hedge_c2_routed_r2231 failed=0 15.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 2175, "unsustained_rate": 2231}
+== run3 front 03:36:08
+done frost-pre_t3n5_fastest_c1_one_front_r1406 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r2109 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r3164 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r4746 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r7119 failed=340 42.4s
+done frost-pre_t3n5_fastest_c1_one_front_r5813 failed=0 13.3s
+done frost-pre_t3n5_fastest_c1_one_front_r5252 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5525 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5667 failed=0 13.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 5525, "unsustained_rate": 5667}
+done frost-pre_t3n5_fastest_c2_routed_front_r2811 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r4216 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6324 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r9486 failed=13039 39.3s
+done frost-pre_t3n5_fastest_c2_routed_front_r7745 failed=4 41.3s
+done frost-pre_t3n5_fastest_c2_routed_front_r6999 failed=0 15.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6653 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r6824 failed=0 15.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 6653, "unsustained_rate": 6824}
+done frost-pre_t3n5_hedge_c1_one_front_r562 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r843 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1264 failed=0 15.6s
+done frost-pre_t3n5_hedge_c1_one_front_r1032 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1142 failed=0 13.0s
+done frost-pre_t3n5_hedge_c1_one_front_r1201 failed=0 14.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1171 failed=0 14.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 1142, "unsustained_rate": 1171}
+done frost-pre_t3n5_hedge_c2_routed_front_r1125 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r1688 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2532 failed=0 17.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2067 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2288 failed=0 16.5s
+done frost-pre_t3n5_hedge_c2_routed_front_r2175 failed=0 14.9s
+done frost-pre_t3n5_hedge_c2_routed_front_r2231 failed=0 16.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 2175, "unsustained_rate": 2231}
+done rsa_t2n2_fixed_c1_one_front_r187 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r280 failed=0 11.4s
+done rsa_t2n2_fixed_c1_one_front_r229 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r253 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r266 failed=0 10.9s
+done rsa_t2n2_fixed_c1_one_front_r259 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 259, "unsustained_rate": 266}
+done rsa_t2n2_fixed_c2_one_front_r375 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r562 failed=0 11.6s
+done rsa_t2n2_fixed_c2_one_front_r459 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r508 failed=0 10.9s
+done rsa_t2n2_fixed_c2_one_front_r534 failed=0 11.2s
+done rsa_t2n2_fixed_c2_one_front_r521 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": true, "sustained_rate": 521, "unsustained_rate": 534}
+done rsa_t2n2_fixed_c4_one_front_r750 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1125 failed=0 12.2s
+done rsa_t2n2_fixed_c4_one_front_r919 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1017 failed=0 11.0s
+done rsa_t2n2_fixed_c4_one_front_r967 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r992 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": true, "sustained_rate": 992, "unsustained_rate": 1017}
+== run3 burst 03:49:00
+done frost-pre_t3n5_fastest_c1_one_pool4096_batch512_burst100 failed=0 7.0s
+done frost-pre_t3n5_hedge_c1_one_pool4096_batch512_burst100 failed=0 9.3s
+done frost-pre_t3n5_fastest_c2_routed_pool4096_batch512_burst100 failed=0 8.6s
+done frost-pre_t3n5_hedge_c2_routed_pool4096_batch512_burst100 failed=0 9.6s
+== run4 base 03:49:38
+done plain-rsa_t1n1_fixed_c1_one_r1408 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r2112 failed=0 11.8s
+done plain-rsa_t1n1_fixed_c1_one_r1728 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1912 failed=0 10.7s
+done plain-rsa_t1n1_fixed_c1_one_r1816 failed=0 10.2s
+done plain-rsa_t1n1_fixed_c1_one_r1768 failed=0 10.1s
+{"scheme": "plain-rsa", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1768, "unsustained_rate": 1816}
+done plain-ed25519_t1n1_fixed_c1_one_r7496 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r11248 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r16872 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r25312 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r37968 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r56952 failed=0 10.2s
+done plain-ed25519_t1n1_fixed_c1_one_r85424 failed=0 14.7s
+done plain-ed25519_t1n1_fixed_c1_one_r69752 failed=0 11.9s
+done plain-ed25519_t1n1_fixed_c1_one_r63024 failed=0 10.8s
+done plain-ed25519_t1n1_fixed_c1_one_r59912 failed=0 10.3s
+done plain-ed25519_t1n1_fixed_c1_one_r58416 failed=0 10.2s
+{"scheme": "plain-ed25519", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 56952, "unsustained_rate": 58416}
+done rsa_t2n2_fixed_c1_one_r184 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r272 failed=0 10.6s
+done rsa_t2n2_fixed_c1_one_r224 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r248 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r256 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r264 failed=0 10.3s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 264, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_r376 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r560 failed=0 11.0s
+done rsa_t2n2_fixed_c2_one_r456 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r504 failed=0 10.6s
+done rsa_t2n2_fixed_c2_one_r480 failed=0 10.2s
+done rsa_t2n2_fixed_c2_one_r488 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 488, "unsustained_rate": 504}
+done rsa_t2n2_fixed_c4_one_r752 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1128 failed=0 11.4s
+done rsa_t2n2_fixed_c4_one_r920 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1016 failed=0 10.4s
+done rsa_t2n2_fixed_c4_one_r968 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r992 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 992, "unsustained_rate": 1016}
+done frost-pre_t2n2_fixed_c1_one_r5616 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8424 failed=0 13.0s
+done frost-pre_t2n2_fixed_c1_one_r6880 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7616 failed=0 11.7s
+done frost-pre_t2n2_fixed_c1_one_r7240 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7056 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 7056, "unsustained_rate": 7240}
+done frost-pre_t2n2_fixed_c2_one_r5616 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r8424 failed=0 12.3s
+done frost-pre_t2n2_fixed_c2_one_r6880 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r7616 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_one_r7240 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r7424 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 7424, "unsustained_rate": 7616}
+done frost-pre_t2n2_fixed_c4_one_r5616 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r8424 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_one_r6880 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7616 failed=0 11.0s
+done frost-pre_t2n2_fixed_c4_one_r7240 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r7424 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 7424, "unsustained_rate": 7616}
+done frost-pre_t2n2_fixed_c2_routed_r9368 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_routed_r14048 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_routed_r21072 failed=0 17.1s
+done frost-pre_t2n2_fixed_c2_routed_r17208 failed=0 14.1s
+done frost-pre_t2n2_fixed_c2_routed_r15544 failed=0 12.7s
+done frost-pre_t2n2_fixed_c2_routed_r14776 failed=0 12.0s
+done frost-pre_t2n2_fixed_c2_routed_r14408 failed=0 11.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 14048, "unsustained_rate": 14408}
+done frost-pre_t2n2_fixed_c4_routed_r18736 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_routed_r28104 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_routed_r22944 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_routed_r25392 failed=0 11.6s
+done frost-pre_t2n2_fixed_c4_routed_r26712 failed=0 11.9s
+done frost-pre_t2n2_fixed_c4_routed_r26040 failed=0 11.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "front": false, "sustained_rate": 26040, "unsustained_rate": 26712}
+== run4 hedge 04:02:56
+done frost-pre_t3n5_fastest_c1_one_r2810 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r4215 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r6322 failed=0 13.9s
+done frost-pre_t3n5_fastest_c1_one_r5162 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r5713 failed=0 12.6s
+done frost-pre_t3n5_fastest_c1_one_r6010 failed=0 13.3s
+done frost-pre_t3n5_fastest_c1_one_r5860 failed=0 12.8s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 5713, "unsustained_rate": 5860}
+done frost-pre_t3n5_fastest_c2_routed_r5620 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r8430 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r12645 failed=0 17.8s
+done frost-pre_t3n5_fastest_c2_routed_r10325 failed=0 15.0s
+done frost-pre_t3n5_fastest_c2_routed_r9330 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9815 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_r9569 failed=0 14.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 9569, "unsustained_rate": 9815}
+done frost-pre_t3n5_hedge_c1_one_r562 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r843 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1264 failed=0 15.0s
+done frost-pre_t3n5_hedge_c1_one_r1032 failed=0 12.4s
+done frost-pre_t3n5_hedge_c1_one_r1142 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_r1086 failed=0 12.5s
+done frost-pre_t3n5_hedge_c1_one_r1114 failed=0 12.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1114, "unsustained_rate": 1142}
+done frost-pre_t3n5_hedge_c2_routed_r1124 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r1686 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2529 failed=0 17.5s
+done frost-pre_t3n5_hedge_c2_routed_r2065 failed=0 14.2s
+done frost-pre_t3n5_hedge_c2_routed_r2285 failed=0 15.9s
+done frost-pre_t3n5_hedge_c2_routed_r2172 failed=0 14.3s
+done frost-pre_t3n5_hedge_c2_routed_r2228 failed=0 15.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 2172, "unsustained_rate": 2228}
+== run4 front 04:09:54
+done frost-pre_t3n5_fastest_c1_one_front_r1405 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r2108 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r3162 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r4743 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r7114 failed=165 42.2s
+done frost-pre_t3n5_fastest_c1_one_front_r5809 failed=0 13.5s
+done frost-pre_t3n5_fastest_c1_one_front_r5249 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5522 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5664 failed=0 13.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 5664, "unsustained_rate": 5809}
+done frost-pre_t3n5_fastest_c2_routed_front_r2810 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r4215 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6322 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r9483 failed=14236 39.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r7743 failed=4 41.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r6997 failed=0 15.9s
+done frost-pre_t3n5_fastest_c2_routed_front_r6651 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6822 failed=0 15.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 6651, "unsustained_rate": 6822}
+done frost-pre_t3n5_hedge_c1_one_front_r562 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r843 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1264 failed=0 15.8s
+done frost-pre_t3n5_hedge_c1_one_front_r1032 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1142 failed=0 14.1s
+done frost-pre_t3n5_hedge_c1_one_front_r1086 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1114 failed=0 12.9s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 1114, "unsustained_rate": 1142}
+done frost-pre_t3n5_hedge_c2_routed_front_r1124 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r1686 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2529 failed=0 18.4s
+done frost-pre_t3n5_hedge_c2_routed_front_r2065 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2285 failed=0 16.4s
+done frost-pre_t3n5_hedge_c2_routed_front_r2172 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2228 failed=0 16.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 2172, "unsustained_rate": 2228}
+done rsa_t2n2_fixed_c1_one_front_r187 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r280 failed=0 11.4s
+done rsa_t2n2_fixed_c1_one_front_r229 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r253 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r266 failed=0 10.9s
+done rsa_t2n2_fixed_c1_one_front_r259 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 259, "unsustained_rate": 266}
+done rsa_t2n2_fixed_c2_one_front_r375 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r562 failed=0 11.6s
+done rsa_t2n2_fixed_c2_one_front_r459 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r508 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r534 failed=0 11.1s
+done rsa_t2n2_fixed_c2_one_front_r521 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": true, "sustained_rate": 521, "unsustained_rate": 534}
+done rsa_t2n2_fixed_c4_one_front_r749 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1124 failed=0 12.7s
+done rsa_t2n2_fixed_c4_one_front_r918 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1016 failed=0 11.0s
+done rsa_t2n2_fixed_c4_one_front_r966 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r991 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": true, "sustained_rate": 991, "unsustained_rate": 1016}
+== run4 burst 04:22:45
+done frost-pre_t3n5_fastest_c1_one_pool4096_batch512_burst100 failed=0 7.0s
+done frost-pre_t3n5_hedge_c1_one_pool4096_batch512_burst100 failed=0 9.3s
+done frost-pre_t3n5_fastest_c2_routed_pool4096_batch512_burst100 failed=0 8.6s
+done frost-pre_t3n5_hedge_c2_routed_pool4096_batch512_burst100 failed=0 9.6s
+== run5 base 04:23:24
+done plain-rsa_t1n1_fixed_c1_one_r1544 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r2320 failed=0 13.0s
+done plain-rsa_t1n1_fixed_c1_one_r1896 failed=0 10.6s
+done plain-rsa_t1n1_fixed_c1_one_r1712 failed=0 10.1s
+done plain-rsa_t1n1_fixed_c1_one_r1800 failed=0 10.2s
+done plain-rsa_t1n1_fixed_c1_one_r1752 failed=0 10.1s
+{"scheme": "plain-rsa", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 1752, "unsustained_rate": 1800}
+done plain-ed25519_t1n1_fixed_c1_one_r8232 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r12352 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r18528 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r27792 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r41688 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r62528 failed=0 10.7s
+done plain-ed25519_t1n1_fixed_c1_one_r51056 failed=0 10.1s
+done plain-ed25519_t1n1_fixed_c1_one_r56504 failed=0 10.2s
+done plain-ed25519_t1n1_fixed_c1_one_r59440 failed=0 10.4s
+done plain-ed25519_t1n1_fixed_c1_one_r57952 failed=0 10.2s
+{"scheme": "plain-ed25519", "t": 1, "n": 1, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 57952, "unsustained_rate": 59440}
+done rsa_t2n2_fixed_c1_one_r208 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r312 failed=0 12.1s
+done rsa_t2n2_fixed_c1_one_r256 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r280 failed=0 10.9s
+done rsa_t2n2_fixed_c1_one_r264 failed=0 10.3s
+done rsa_t2n2_fixed_c1_one_r272 failed=0 10.6s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 264, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_r408 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r608 failed=0 11.8s
+done rsa_t2n2_fixed_c2_one_r496 failed=0 10.3s
+done rsa_t2n2_fixed_c2_one_r552 failed=0 10.9s
+done rsa_t2n2_fixed_c2_one_r520 failed=0 10.4s
+done rsa_t2n2_fixed_c2_one_r504 failed=0 10.4s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 496, "unsustained_rate": 504}
+done rsa_t2n2_fixed_c4_one_r824 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r1232 failed=0 12.5s
+done rsa_t2n2_fixed_c4_one_r1008 failed=0 10.3s
+done rsa_t2n2_fixed_c4_one_r912 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r960 failed=0 10.2s
+done rsa_t2n2_fixed_c4_one_r984 failed=0 10.2s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 984, "unsustained_rate": 1008}
+done frost-pre_t2n2_fixed_c1_one_r6176 failed=0 11.3s
+done frost-pre_t2n2_fixed_c1_one_r4120 failed=229 19.2s
+done frost-pre_t2n2_fixed_c1_one_r2744 failed=0 13.2s
+done frost-pre_t2n2_fixed_c1_one_r1832 failed=0 11.6s
+done frost-pre_t2n2_fixed_c1_one_r2240 failed=0 11.2s
+done frost-pre_t2n2_fixed_c1_one_r2480 failed=0 11.4s
+done frost-pre_t2n2_fixed_c1_one_r2608 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r2672 failed=0 10.6s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 2672, "unsustained_rate": 2744}
+done frost-pre_t2n2_fixed_c2_one_r6176 failed=0 11.3s
+done frost-pre_t2n2_fixed_c2_one_r9264 failed=62375 32.4s
+done frost-pre_t2n2_fixed_c2_one_r7568 failed=573 25.7s
+done frost-pre_t2n2_fixed_c2_one_r6840 failed=0 19.3s
+done frost-pre_t2n2_fixed_c2_one_r6496 failed=0 10.9s
+done frost-pre_t2n2_fixed_c2_one_r6664 failed=0 16.1s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": false, "sustained_rate": 6496, "unsustained_rate": 6664}
+done frost-pre_t2n2_fixed_c4_one_r6176 failed=0 19.4s
+done frost-pre_t2n2_fixed_c4_one_r4120 failed=0 12.2s
+done frost-pre_t2n2_fixed_c4_one_r2744 failed=0 11.0s
+done frost-pre_t2n2_fixed_c4_one_r3360 failed=0 11.0s
+done frost-pre_t2n2_fixed_c4_one_r3720 failed=0 11.1s
+done frost-pre_t2n2_fixed_c4_one_r3536 failed=0 11.0s
+done frost-pre_t2n2_fixed_c4_one_r3624 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": false, "sustained_rate": 3536, "unsustained_rate": 3624}
+done frost-pre_t2n2_fixed_c2_routed_r10296 failed=1 23.3s
+done frost-pre_t2n2_fixed_c2_routed_r6864 failed=0 17.0s
+done frost-pre_t2n2_fixed_c2_routed_r4576 failed=0 12.4s
+done frost-pre_t2n2_fixed_c2_routed_r5608 failed=0 13.9s
+done frost-pre_t2n2_fixed_c2_routed_r5064 failed=0 11.6s
+done frost-pre_t2n2_fixed_c2_routed_r5328 failed=0 11.3s
+done frost-pre_t2n2_fixed_c2_routed_r5464 failed=0 11.1s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 5464, "unsustained_rate": 5608}
+done frost-pre_t2n2_fixed_c4_routed_r20592 failed=0 21.7s
+done frost-pre_t2n2_fixed_c4_routed_r13728 failed=0 20.5s
+done frost-pre_t2n2_fixed_c4_routed_r9152 failed=0 14.0s
+done frost-pre_t2n2_fixed_c4_routed_r11208 failed=0 13.8s
+done frost-pre_t2n2_fixed_c4_routed_r12408 failed=0 14.5s
+done frost-pre_t2n2_fixed_c4_routed_r11792 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_routed_r12096 failed=0 11.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "front": false, "sustained_rate": 12096, "unsustained_rate": 12408}
+== run5 hedge 04:39:06
+done frost-pre_t3n5_fastest_c1_one_r3088 failed=0 12.5s
+done frost-pre_t3n5_fastest_c1_one_r4632 failed=0 12.4s
+done frost-pre_t3n5_fastest_c1_one_r6948 failed=0 15.9s
+done frost-pre_t3n5_fastest_c1_one_r5673 failed=0 12.5s
+done frost-pre_t3n5_fastest_c1_one_r6278 failed=0 14.1s
+done frost-pre_t3n5_fastest_c1_one_r5968 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_r5819 failed=0 12.7s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 5673, "unsustained_rate": 5819}
+done frost-pre_t3n5_fastest_c2_routed_r6177 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9266 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r13899 failed=0 19.3s
+done frost-pre_t3n5_fastest_c2_routed_r11348 failed=0 16.2s
+done frost-pre_t3n5_fastest_c2_routed_r10254 failed=0 14.9s
+done frost-pre_t3n5_fastest_c2_routed_r9747 failed=0 14.2s
+done frost-pre_t3n5_fastest_c2_routed_r9503 failed=0 14.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 9503, "unsustained_rate": 9747}
+done frost-pre_t3n5_hedge_c1_one_r618 failed=0 12.8s
+done frost-pre_t3n5_hedge_c1_one_r412 failed=0 13.3s
+done frost-pre_t3n5_hedge_c1_one_r275 failed=0 13.4s
+done frost-pre_t3n5_hedge_c1_one_r337 failed=0 13.3s
+done frost-pre_t3n5_hedge_c1_one_r373 failed=0 12.7s
+done frost-pre_t3n5_hedge_c1_one_r392 failed=0 12.8s
+done frost-pre_t3n5_hedge_c1_one_r402 failed=0 12.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": false, "sustained_rate": 402, "unsustained_rate": 412}
+done frost-pre_t3n5_hedge_c2_routed_r1235 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r1852 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2778 failed=0 19.1s
+done frost-pre_t3n5_hedge_c2_routed_r2268 failed=0 15.6s
+done frost-pre_t3n5_hedge_c2_routed_r2049 failed=0 14.1s
+done frost-pre_t3n5_hedge_c2_routed_r2156 failed=0 14.2s
+done frost-pre_t3n5_hedge_c2_routed_r2211 failed=0 15.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": false, "sustained_rate": 2156, "unsustained_rate": 2211}
+== run5 front 04:46:12
+done frost-pre_t3n5_fastest_c1_one_front_r1544 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r2316 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r3474 failed=0 12.9s
+done frost-pre_t3n5_fastest_c1_one_front_r5211 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r7816 failed=12667 42.2s
+done frost-pre_t3n5_fastest_c1_one_front_r6382 failed=0 15.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5767 failed=0 13.3s
+done frost-pre_t3n5_fastest_c1_one_front_r5482 failed=0 13.0s
+done frost-pre_t3n5_fastest_c1_one_front_r5623 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 5623, "unsustained_rate": 5767}
+done frost-pre_t3n5_fastest_c2_routed_front_r3088 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r4632 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6948 failed=0 15.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r5673 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6278 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_front_r6605 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r6774 failed=0 14.9s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 6605, "unsustained_rate": 6774}
+done frost-pre_t3n5_hedge_c1_one_front_r618 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r927 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1390 failed=0 17.3s
+done frost-pre_t3n5_hedge_c1_one_front_r1135 failed=0 13.2s
+done frost-pre_t3n5_hedge_c1_one_front_r1026 failed=0 12.9s
+done frost-pre_t3n5_hedge_c1_one_front_r1079 failed=0 13.0s
+done frost-pre_t3n5_hedge_c1_one_front_r1107 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 1107, "unsustained_rate": 1135}
+done frost-pre_t3n5_hedge_c2_routed_front_r1235 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r1852 failed=0 14.6s
+done frost-pre_t3n5_hedge_c2_routed_front_r2778 failed=18 43.3s
+done frost-pre_t3n5_hedge_c2_routed_front_r2268 failed=0 16.2s
+done frost-pre_t3n5_hedge_c2_routed_front_r2049 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2156 failed=0 14.7s
+done frost-pre_t3n5_hedge_c2_routed_front_r2211 failed=0 15.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "hedge", "cores_per_signer": 2, "layout": "routed", "front": true, "sustained_rate": 2156, "unsustained_rate": 2211}
+done rsa_t2n2_fixed_c1_one_front_r206 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r309 failed=0 12.6s
+done rsa_t2n2_fixed_c1_one_front_r252 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r279 failed=0 11.4s
+done rsa_t2n2_fixed_c1_one_front_r265 failed=0 10.8s
+done rsa_t2n2_fixed_c1_one_front_r272 failed=0 11.1s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "front": true, "sustained_rate": 265, "unsustained_rate": 272}
+done rsa_t2n2_fixed_c2_one_front_r412 failed=0 10.8s
+done rsa_t2n2_fixed_c2_one_front_r618 failed=0 18.8s
+done rsa_t2n2_fixed_c2_one_front_r505 failed=0 10.9s
+done rsa_t2n2_fixed_c2_one_front_r559 failed=0 11.6s
+done rsa_t2n2_fixed_c2_one_front_r531 failed=0 11.1s
+done rsa_t2n2_fixed_c2_one_front_r518 failed=0 10.9s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "front": true, "sustained_rate": 505, "unsustained_rate": 518}
+done rsa_t2n2_fixed_c4_one_front_r824 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r1236 failed=212 39.5s
+done rsa_t2n2_fixed_c4_one_front_r1009 failed=0 10.9s
+done rsa_t2n2_fixed_c4_one_front_r912 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r959 failed=0 10.8s
+done rsa_t2n2_fixed_c4_one_front_r984 failed=0 10.8s
+{"scheme": "rsa", "t": 2, "n": 2, "precompute": false, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "front": true, "sustained_rate": 984, "unsustained_rate": 1009}
+== run5 burst 04:58:59
+done frost-pre_t3n5_fastest_c1_one_pool4096_batch512_burst100 failed=0 7.0s
+done frost-pre_t3n5_hedge_c1_one_pool4096_batch512_burst100 failed=0 9.3s
+done frost-pre_t3n5_fastest_c2_routed_pool4096_batch512_burst100 failed=0 8.6s
+done frost-pre_t3n5_hedge_c2_routed_pool4096_batch512_burst100 failed=0 9.6s
+== scaling finished 04:59:37

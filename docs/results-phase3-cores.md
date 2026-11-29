@@ -110,6 +110,8 @@ coordinator 8개가 쓴 CPU는 CPU 4개 조건의 한계에서 합쳐 5.6개였�
 
 이 어림을 더하면 서명 하나에 lock을 쥐는 시간은 약 0.13 ms이고, 한계에서의 서명당 CPU 시간 0.145 ms의 약 0.9배다. 식의 값은 CPU 2개에서 1.05, 4개에서 1.08이 된다. lock을 쥔 시간의 역수는 초당 약 7,700개이고 실측 한계는 7,096~7,736개 사이다. 이 계산은 결과를 본 뒤에 한 것이다.
 
+이 값들은 뒤에 signer가 직접 센 값으로 확인했다. 서명 하나에 lock을 쥔 시간은 0.136~0.137 ms, signer CPU 시간에 대한 비는 0.94, CPU 2개와 4개에서의 speedup은 1.05 ± 0.01이었다([results-phase3-scaling.md](results-phase3-scaling.md) 4.2절).
+
 ## 4. commitment pool과 묶음
 
 ### 4.1 pool이 모자란 서명
@@ -143,6 +145,7 @@ coordinator 8개가 쓴 CPU는 CPU 4개 조건의 한계에서 합쳐 5.6개였�
 - fastest는 pool이 모자라면 느려졌다. B = 100에서 pool 64(모자란 서명 52.2%)의 중앙값이 43.0 ms이고 pool 256 이상은 28.1~30.2 ms다.
 - hedge는 pool과 거의 무관했다. B = 100에서 모자란 서명이 92%인 pool 64가 67.2~67.3 ms, 0.0%인 pool 4,096이 69.6~69.9 ms다. fastest와의 차이는 pool 256에서 39.6~39.8 ms, pool 4,096에서 41.6~41.7 ms다.
 - hedge가 느린 원인으로 보는 것은 signer의 계산이다. signer가 보고한 계산 시간의 중앙값은 B = 10에서 hedge 0.80 ms, fastest 0.14 ms였다. hedge의 요청 하나는 signer 집합 6개에 대한 share 6개를 계산한다. 서명 100개가 한꺼번에 오면 signer마다 lock 안의 계산이 hedge에서 약 80 ms, fastest에서 11~14 ms 쌓인다. 서명 하나가 기다리는 시간의 중앙은 그 절반쯤이고, 두 정책의 중앙값 차이 약 40 ms와 크기가 맞는다. 이 설명은 계산 시간으로 추론한 것이며 lock을 기다린 시간을 따로 재지 않았다.
+- 위 설명은 뒤의 측정에서 일부만 맞았다. signer의 CPU가 1개인 이 조건에서 sign 요청이 lock을 기다린 시간의 평균은 13.9~16.8 ms였고, 대기의 대부분은 요청이 처리를 시작하기 전에 생겼다. CPU를 2개 주면 대기가 lock으로 옮겨 가고(45.6~48.0 ms), process를 둘로 나누어야 줄었다([results-phase3-scaling.md](results-phase3-scaling.md) 6절). 뒤의 측정은 pool과 refill 요청, coordinator의 CPU 수가 이 절과 다르다.
 - B = 10에서도 hedge가 fastest보다 1.9~4.6 ms 길었다.
 - fastest, B = 300의 중앙값은 pool 크기와 단조 관계가 없었다(57.9~58.1, 48.1~48.2, 59.5~59.7, 50.3~50.9 ms). pool 1,024가 pool 256보다 느린 원인은 확인하지 않았다.
 

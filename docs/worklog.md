@@ -741,6 +741,22 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 
 결과를 본 뒤에 정한 규칙이다. 조건을 시작하기 전의 1분 load average가 12를 넘은 조건이 하나라도 있으면 그 회차 전체를 뺀다. 이 규칙으로 다섯째 회차가 빠진다. 같은 script로 여섯째 회차(seed 6)를 더해 05:39에 시작했다. 요약은 1~4, 6회차로 낸다. 다섯째 회차의 기록은 저장소에 그대로 둔다. 여섯째 회차도 이 규칙에 걸리면 다시 잰다.
 
+### 처리율 측정: 결과와 판정
+
+여섯째 회차는 05:39~06:20에 끝났고 조건을 시작하기 전의 load average가 11.6 이하였다. 1~4, 6회차로 요약했다. 결과는 [results-phase3-scaling.md](results-phase3-scaling.md)에 적었다.
+
+- plain RSA signer는 서명 하나에 CPU를 0.56 ms, threshold RSA signer는 share 하나에 3.86 ms 썼다. t = 3이면 20.6배다.
+- threshold RSA의 handshake 한계는 CPU 1, 2, 4개에서 초당 261 ± 3, 513 ± 22, 990 ± 6개로 서명 한계와 같았다.
+- FROST signer가 서명 하나에 lock을 쥔 시간은 0.136~0.137 ms(signer CPU 시간의 0.94배)였다. coordinator가 process 전부를 쓰는 배치에서 CPU 2, 4개의 한계가 14,042 ± 92개, 26,432 ± 369개였다.
+- hedge(5)의 handshake 한계는 1,119 ± 18개로 fastest(5,661 ± 108개)의 0.20배였다. CPU 2개에 process 하나이면 0.97 ± 0.01배, process 둘이면 1.94 ± 0.03배였다.
+- 서명 100개 묶음에서 hedge의 중앙값은 CPU 1개 80.4~86.0 ms, CPU 2개에 process 하나 70.7~76.0 ms, process 둘 44.9~46.4 ms였다. CPU가 1개이면 대기가 lock 밖에서, 2개이면 lock에서 생겼다.
+- 예측 15개 가운데 10개가 맞았고 2개(plain Ed25519의 CPU 시간, fastest의 handshake 한계를 정하는 곳)가 틀렸으며 3개는 일부만 맞았다.
+- 11월 29일 문서가 hedge의 묶음 지연을 lock 대기로 설명한 부분에 정정을 달았다. 그 조건의 signer는 CPU가 1개여서 대기의 대부분이 lock에 닿기 전에 생겼다.
+- 탐색이 유지되지 않은 조건 하나로 구간을 정하는 방식은 방해에 약했다. 다섯째 회차가 그 예다. 유지되지 않은 rate를 한 번 더 재서 확인하는 절차를 두는 편이 낫다. 이번에는 회차를 빼고 다시 재는 것으로 대신했다.
+- rate를 정한 조건의 요청 기록은 회차당 약 940 MB여서, 일정한 간격으로 골라 저장소에 두었다(`harness/thin_traces.py`). 판정은 줄이기 전의 기록으로 계산한 값이다.
+- 논문 초안에 4.7절(서명 서버의 계산 비용과 처리율)을 더했다. 부하 인지 정책의 결과(11월 29일, 2회 측정)도 그 절에 넣었다.
+- 측정에 쓴 host의 작업 directory는 결과를 가져온 뒤 지웠다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
@@ -756,6 +772,8 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 - 0-RTT QUIC이 handshake가 몰릴 때 30~42 ms 느린 원인을 분해하지 않았다.
 - nudge의 지연 시간에 signer 계산 시간을 반영하지 않았다. RTT_s의 jitter가 크면 nudge가 서명마다 발동한다.
 - load는 여유 signer를 쓰지 않는다. 걸린 요청 수를 보면서 여유 signer도 고르는 정책을 만들지 않았다. coordinator가 여럿일 때 요청 수를 어떻게 셀지도 정하지 않았다.
-- FROST signer의 process를 나눈 조건은 coordinator를 process에 미리 붙여 쟀다. coordinator 하나가 commitment를 만든 process로 서명 요청을 보내는 routing을 만들지 않았다. hedge와 묶음 조건에서 process를 나누는 것도 재지 않았다.
-- signer가 lock을 쥔 시간과 기다린 시간을 기록하지 않는다. weak scaling과 CPU 4개를 넘는 조건을 재지 않았다.
+- FROST signer의 process를 고를 때 순서만 쓴다. process마다 걸린 요청 수를 보지 않고, process 하나가 멈췄을 때의 동작을 재지 않았다. 같은 share를 process 여러 개가 가질 때의 nonce 관리와 침해 범위를 분석하지 않았다.
+- coordinator process 하나가 fastest의 서명을 초당 약 9,500개에서 더 처리하지 못하는 원인을 재지 않았다. coordinator의 lock을 계측하지 않는다.
+- hedge의 폭과 예산에 따른 처리율, loss가 있을 때 꼬리 지연과 처리율을 함께 잰 값이 없다. weak scaling과 signer의 CPU 4개를 넘는 조건을 재지 않았다.
+- rate 탐색에 유지되지 않은 조건을 다시 확인하는 절차가 없다.
 - 실제 WAN에서 측정하지 않았다.

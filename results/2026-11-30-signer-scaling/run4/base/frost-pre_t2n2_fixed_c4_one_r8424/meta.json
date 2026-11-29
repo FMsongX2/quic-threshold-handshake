@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 84240,
+  "commit": "60e2339",
+  "started_unix": 1795978742.1400664,
+  "loadavg_before": [
+    4.9833984375,
+    4.9384765625,
+    5.34033203125
+  ],
+  "rate": 8424,
+  "rate_per_generator": 1053.0,
+  "seconds": 10,
+  "load_wall_s": 12.200205564498901,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    2.708071,
+    2.712955,
+    2.7183889999999997,
+    2.723474,
+    2.726373,
+    2.737182,
+    2.739877,
+    2.7396439999999997
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    16.053676,
+    16.090338
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 27507,
+        "items": 89982,
+        "wait_ns": 15722856573082,
+        "hold_ns": 5047078245
+      },
+      "sign": {
+        "requests": 84280,
+        "items": 84280,
+        "wait_ns": 37167887296423,
+        "hold_ns": 6642181936
+      }
+    },
+    {
+      "commit": {
+        "requests": 28283,
+        "items": 89993,
+        "wait_ns": 16548580835245,
+        "hold_ns": 5066694268
+      },
+      "sign": {
+        "requests": 84280,
+        "items": 84280,
+        "wait_ns": 38131804664581,
+        "hold_ns": 6651553710
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 12.307096242904663,
+  "loadavg_after": [
+    4.83154296875,
+    4.9072265625,
+    5.32568359375
+  ]
+}

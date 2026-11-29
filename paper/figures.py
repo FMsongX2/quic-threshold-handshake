@@ -414,9 +414,71 @@ def cores() -> None:
     save(fig, "cores")
 
 
+def scaling() -> None:
+    """Rate one signer sustains by its CPUs, and what hedging costs in rate."""
+    path = RESULTS / "2026-11-30-signer-scaling" / "limits-summary.csv"
+    if not path.exists():
+        print(f"skip scaling: {path} is missing")
+        return
+    limits = rows(path)
+
+    def pick(stage: str, scheme: str, policy: str, front: bool, cpus: int, layout: str) -> dict | None:
+        for c in limits:
+            if (c["stage"], c["scheme"], c["policy"], c["front"], int(c["cpus"]), c["layout"]) == (
+                    stage, scheme, policy, str(front), cpus, layout):
+                return c
+        return None
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.3))
+
+    # (a) Mean speedup over the runs; the bar is the 95% confidence interval.
+    series = [
+        ("Threshold RSA, signatures", "base", "rsa", False, "one", "#0072B2", "o"),
+        ("Threshold RSA, handshakes", "front", "rsa", True, "one", "#56B4E9", "D"),
+        ("FROST, one process", "base", "frost", False, "one", "#D55E00", "s"),
+        ("FROST, one process per CPU", "base", "frost", False, "routed", "#009E73", "^"),
+    ]
+    for offset, (label, stage, scheme, front, layout, color, marker) in zip((-0.09, -0.03, 0.03, 0.09), series):
+        points = [(1, pick(stage, scheme, "fixed", front, 1, "one"))]
+        points += [(cpus, pick(stage, scheme, "fixed", front, cpus, layout)) for cpus in (2, 4)]
+        points = [(cpus, c) for cpus, c in points if c]
+        xs = [cpus + offset for cpus, _ in points]
+        ys = [float(c["speedup_mean"]) for _, c in points]
+        errors = [float(c["speedup_ci95"]) for _, c in points]
+        axes[0].errorbar(xs, ys, yerr=errors, color=color, marker=marker, label=label, capsize=1.5, elinewidth=0.8)
+    axes[0].plot([1, 4], [1, 4], color="0.4", linestyle=":", label="linear")
+    axes[0].set_xticks([1, 2, 4])
+    axes[0].set_xlabel("CPUs of a signer")
+    axes[0].set_ylabel("Speedup of the sustained rate")
+    axes[0].set_title("(a) One signer, more CPUs")
+    axes[0].legend(loc="upper left")
+
+    # (b) FROST (3, 5): the arrangement of a signer on a categorical axis.
+    arrangements = [("1 CPU", ("hedge", "front"), 1, "one"), ("2 CPUs,\n1 process", ("control", "control"), 2, "one"),
+                    ("2 CPUs,\n2 processes", ("hedge", "front"), 2, "routed")]
+    for policy, color in (("fastest", "#0072B2"), ("hedge", "#D55E00")):
+        for front, marker, style in ((False, "o", "-"), (True, "D", "--")):
+            xs, ys, errors = [], [], []
+            for x, (_, stages, cpus, layout) in enumerate(arrangements):
+                c = pick(stages[front], "frost", policy, front, cpus, layout)
+                if c:
+                    xs.append(x)
+                    ys.append(float(c["sustained_mean"]))
+                    errors.append(float(c["sustained_ci95"]))
+            axes[1].errorbar(xs, ys, yerr=errors, color=color, marker=marker, linestyle=style, capsize=1.5,
+                             elinewidth=0.8, label=f"{policy}, {'handshakes' if front else 'signatures'}")
+    axes[1].set_yscale("log")
+    axes[1].set_xticks(range(len(arrangements)), [name for name, *_ in arrangements])
+    axes[1].set_xlim(-0.4, len(arrangements) - 0.6)
+    axes[1].set_ylabel("Sustained rate (per second)")
+    axes[1].set_title("(b) FROST (3, 5), fastest and hedge(5)")
+    axes[1].legend(loc="center left", bbox_to_anchor=(0.0, 0.52))
+    save(fig, "scaling")
+
+
 FIGURES = {
     "system": system, "additivity": additivity, "concurrency": concurrency, "clientloss": clientloss,
-    "policies": policies, "events": events, "load": load, "cores": cores,
+    "policies": policies, "events": events, "load": load, "cores": cores, "scaling": scaling,
 }
 
 

@@ -1,0 +1,114 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 2,
+  "layout": "routed",
+  "processes_per_signer": 2,
+  "signer_groups": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "4",
+      "5"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 167520,
+  "commit": "60e2339",
+  "started_unix": 1795972723.6261148,
+  "loadavg_before": [
+    4.8056640625,
+    4.33447265625,
+    2.88330078125
+  ],
+  "rate": 16752,
+  "rate_per_generator": 2094.0,
+  "seconds": 10,
+  "load_wall_s": 13.333540201187134,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    4.940855,
+    4.926067,
+    4.9340399999999995,
+    4.958128,
+    4.9493030000000005,
+    5.034142999999999,
+    5.104194000000001,
+    4.948759
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    25.757721,
+    25.680982999999998
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 77681,
+        "items": 178916,
+        "wait_ns": 64097168995945,
+        "hold_ns": 10834196926
+      },
+      "sign": {
+        "requests": 167560,
+        "items": 167560,
+        "wait_ns": 105034473219734,
+        "hold_ns": 14130427606
+      }
+    },
+    {
+      "commit": {
+        "requests": 86361,
+        "items": 179436,
+        "wait_ns": 42083081844952,
+        "hold_ns": 10531890045
+      },
+      "sign": {
+        "requests": 167560,
+        "items": 167560,
+        "wait_ns": 67445973345175,
+        "hold_ns": 13335282012
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 13.549480676651001,
+  "loadavg_after": [
+    4.81103515625,
+    4.3525390625,
+    2.91259765625
+  ]
+}

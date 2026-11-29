@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 61760,
+  "commit": "60e2339",
+  "started_unix": 1795980827.979304,
+  "loadavg_before": [
+    21.111328125,
+    12.7041015625,
+    8.28369140625
+  ],
+  "rate": 6176,
+  "rate_per_generator": 772.0,
+  "seconds": 10,
+  "load_wall_s": 19.305896043777466,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    9.494882,
+    11.388987,
+    10.993749,
+    11.056187000000001,
+    11.694408000000001,
+    11.461347,
+    10.051884000000001,
+    11.073388000000001
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    44.188069,
+    26.55501
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 40404,
+        "items": 67944,
+        "wait_ns": 105321325105721,
+        "hold_ns": 7142935478
+      },
+      "sign": {
+        "requests": 61800,
+        "items": 61800,
+        "wait_ns": 157063154680210,
+        "hold_ns": 11030869021
+      }
+    },
+    {
+      "commit": {
+        "requests": 5410,
+        "items": 67120,
+        "wait_ns": 2078234488441,
+        "hold_ns": 4909988302
+      },
+      "sign": {
+        "requests": 61800,
+        "items": 61800,
+        "wait_ns": 17429291714674,
+        "hold_ns": 8785405458
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 19.447702169418335,
+  "loadavg_after": [
+    25.505859375,
+    14.2734375,
+    8.8955078125
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 137280,
+  "commit": "60e2339",
+  "started_unix": 1795981053.1639032,
+  "loadavg_before": [
+    22.1611328125,
+    18.50634765625,
+    11.71533203125
+  ],
+  "rate": 13728,
+  "rate_per_generator": 1716.0,
+  "seconds": 10,
+  "load_wall_s": 19.99471163749695,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    13.106068,
+    14.213880999999999,
+    13.810603,
+    14.155783,
+    14.23475,
+    14.54313,
+    13.806051,
+    13.442423000000002
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    61.165077,
+    60.897559
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 40935,
+        "items": 159765,
+        "wait_ns": 94235531549340,
+        "hold_ns": 22456081230
+      },
+      "sign": {
+        "requests": 137320,
+        "items": 137320,
+        "wait_ns": 169216465662290,
+        "hold_ns": 32264888339
+      }
+    },
+    {
+      "commit": {
+        "requests": 49230,
+        "items": 161175,
+        "wait_ns": 89114968703435,
+        "hold_ns": 22926870361
+      },
+      "sign": {
+        "requests": 137320,
+        "items": 137320,
+        "wait_ns": 164506386545618,
+        "hold_ns": 33160171072
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 20.493229389190674,
+  "loadavg_after": [
+    27.23828125,
+    19.900390625,
+    12.31884765625
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "scheme": "rsa",
+  "t": 2,
+  "n": 2,
+  "precompute": false,
+  "policy": "fixed",
+  "cores_per_signer": 1,
+  "layout": "one",
+  "front": true,
+  "sustained_rate": 260,
+  "unsustained_rate": 266
+}

@@ -43,6 +43,7 @@ QUIC handshake에서 서버는 TLS 1.3 CertificateVerify 메시지에 인증서 
 | [docs/results-phase3-repeat.md](docs/results-phase3-repeat.md) | 꼬리 지연의 5회 반복 측정, 쓰지 않았던 배치에서 규칙과 모델을 검증한 결과, client link loss의 2,000회 측정 |
 | [docs/results-phase3-load.md](docs/results-phase3-load.md) | signer에 걸린 요청 수를 보고 고르는 정책과, signer 수를 3, 5, 7개로 늘릴 때 유지되는 handshake rate |
 | [docs/results-phase3-cores.md](docs/results-phase3-cores.md) | signer 하나의 CPU를 1, 2, 4개로 늘릴 때의 speedup, FROST signer의 lock과 process 분할, commitment pool과 refill 요청의 크기 |
+| [docs/results-phase3-scaling.md](docs/results-phase3-scaling.md) | 키를 나눈 signer와 나누지 않은 signer의 서명당 CPU 시간, signer의 CPU 수에 따른 handshake rate, FROST signer의 lock 계측과 process routing, hedge의 처리율 비용(5회 반복) |
 | [paper/paper.md](paper/paper.md) | 논문 초안(국문). 그림은 `paper/figures.py`가 그리고 `paper/build.sh`가 읽기용 PDF를 만든다. |
 | [SCRIPT.md](SCRIPT.md) | 10분 발표의 대본. 절마다 슬라이드에 넣을 내용, 말할 문장, 수치의 측정 조건, 예상 질문과 답 |
 | [results/2026-11-29-browser-check](results/2026-11-29-browser-check/README.md) | threshold RSA와 FROST 인증서의 서버에 브라우저의 TLS 스택이 연결되는지 확인한 결과 |

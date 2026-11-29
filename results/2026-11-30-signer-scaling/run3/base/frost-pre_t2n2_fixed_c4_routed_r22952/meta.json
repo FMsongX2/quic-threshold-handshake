@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 229520,
+  "commit": "60e2339",
+  "started_unix": 1795976900.7149463,
+  "loadavg_before": [
+    6.9775390625,
+    5.4599609375,
+    5.1669921875
+  ],
+  "rate": 22952,
+  "rate_per_generator": 2869.0,
+  "seconds": 10,
+  "load_wall_s": 11.387455940246582,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    5.898853,
+    5.922355,
+    5.904407,
+    5.899461,
+    5.8745650000000005,
+    5.832547,
+    5.867478,
+    5.936928
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    36.425487999999994,
+    36.374477999999996
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 992,
+        "items": 253952,
+        "wait_ns": 913888863,
+        "hold_ns": 14780707175
+      },
+      "sign": {
+        "requests": 229560,
+        "items": 229560,
+        "wait_ns": 370686795683,
+        "hold_ns": 18646129033
+      }
+    },
+    {
+      "commit": {
+        "requests": 992,
+        "items": 253952,
+        "wait_ns": 345966284,
+        "hold_ns": 14803608648
+      },
+      "sign": {
+        "requests": 229560,
+        "items": 229560,
+        "wait_ns": 381211567069,
+        "hold_ns": 18603643095
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.807201385498047,
+  "loadavg_after": [
+    9.06640625,
+    5.9560546875,
+    5.33203125
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "scheme": "plain-rsa",
+  "t": 1,
+  "n": 1,
+  "precompute": false,
+  "policy": "fixed",
+  "cores_per_signer": 1,
+  "layout": "one",
+  "front": false,
+  "sustained_rate": 1776,
+  "unsustained_rate": 1824
+}

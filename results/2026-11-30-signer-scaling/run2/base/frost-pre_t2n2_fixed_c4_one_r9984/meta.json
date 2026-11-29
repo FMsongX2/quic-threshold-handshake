@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 99840,
+  "commit": "60e2339",
+  "started_unix": 1795974636.756534,
+  "loadavg_before": [
+    4.89892578125,
+    4.7783203125,
+    4.81982421875
+  ],
+  "rate": 9984,
+  "rate_per_generator": 1248.0,
+  "seconds": 10,
+  "load_wall_s": 14.45625925064087,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    3.596842,
+    3.595037,
+    3.586189,
+    3.578303,
+    3.628596,
+    3.6124549999999997,
+    3.6061880000000004,
+    3.624618
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    20.185093000000002,
+    20.228222000000002
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 64283,
+        "items": 105848,
+        "wait_ns": 84794185715428,
+        "hold_ns": 6013702245
+      },
+      "sign": {
+        "requests": 99880,
+        "items": 99880,
+        "wait_ns": 118252683356840,
+        "hold_ns": 7924385833
+      }
+    },
+    {
+      "commit": {
+        "requests": 64344,
+        "items": 105909,
+        "wait_ns": 85736073816148,
+        "hold_ns": 6033886845
+      },
+      "sign": {
+        "requests": 99880,
+        "items": 99880,
+        "wait_ns": 119073072180783,
+        "hold_ns": 7928271371
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 14.56822156906128,
+  "loadavg_after": [
+    4.8466796875,
+    4.7724609375,
+    4.81689453125
+  ]
+}

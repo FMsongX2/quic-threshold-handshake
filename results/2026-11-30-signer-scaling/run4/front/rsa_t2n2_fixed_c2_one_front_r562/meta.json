@@ -1,0 +1,91 @@
+{
+  "scheme": "rsa",
+  "t": 2,
+  "n": 2,
+  "precompute": false,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 2,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "signer_groups": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "4",
+      "5"
+    ]
+  ],
+  "front": true,
+  "coord_cpus": [],
+  "server_cpus": "8-11,24-27",
+  "client_cpus": "12-15,28-31",
+  "commit_pool": 0,
+  "commit_batch": 0,
+  "requests": 5620,
+  "commit": "60e2339",
+  "started_unix": 1795980032.2758772,
+  "loadavg_before": [
+    4.68798828125,
+    6.2265625,
+    5.947265625
+  ],
+  "rate": 562,
+  "rate_per_generator": 562.0,
+  "seconds": 10,
+  "load_wall_s": 11.392992973327637,
+  "generator_exit": [
+    0
+  ],
+  "generator_cpu_s": [
+    2.830119
+  ],
+  "server_cpu_s": 3.561016,
+  "signer_cpu_s": [
+    21.548112,
+    21.430136
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      },
+      "sign": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      }
+    },
+    {
+      "commit": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      },
+      "sign": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.559956550598145,
+  "loadavg_after": [
+    4.65625,
+    6.1689453125,
+    5.93115234375
+  ]
+}

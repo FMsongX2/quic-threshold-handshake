@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "limit",
+    "--stage",
+    "front",
+    "--config",
+    "rsa:2:2",
+    "--cores",
+    "1,2,4",
+    "--start-rate",
+    "200",
+    "--signer-groups",
+    "0,1,2,3;4,5,6,7",
+    "--front",
+    "--server-cpus",
+    "8-11,24-27",
+    "--client-cpus",
+    "12-15,28-31",
+    "--seed",
+    "2",
+    "--tolerance",
+    "0.04",
+    "--bin",
+    "bin",
+    "--out",
+    "results/2026-11-30-signer-scaling/run2",
+    "--keys",
+    "keys",
+    "--commit",
+    "60e2339"
+  ]
+}

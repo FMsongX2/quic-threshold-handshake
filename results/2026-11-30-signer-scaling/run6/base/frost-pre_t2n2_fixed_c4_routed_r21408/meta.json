@@ -1,0 +1,118 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 214080,
+  "commit": "60e2339",
+  "started_unix": 1795985438.2024975,
+  "loadavg_before": [
+    5.7080078125,
+    4.619140625,
+    4.47265625
+  ],
+  "rate": 21408,
+  "rate_per_generator": 2676.0,
+  "seconds": 10,
+  "load_wall_s": 11.208760976791382,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    5.5050859999999995,
+    5.473993999999999,
+    5.52655,
+    5.492608000000001,
+    5.496111,
+    5.484796,
+    5.492945,
+    5.463404000000001
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    34.061405,
+    34.083021
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 928,
+        "items": 237568,
+        "wait_ns": 405653828,
+        "hold_ns": 13666455827
+      },
+      "sign": {
+        "requests": 214120,
+        "items": 214120,
+        "wait_ns": 74812001950,
+        "hold_ns": 17273988986
+      }
+    },
+    {
+      "commit": {
+        "requests": 928,
+        "items": 237568,
+        "wait_ns": 18884304,
+        "hold_ns": 13688154286
+      },
+      "sign": {
+        "requests": 214120,
+        "items": 214120,
+        "wait_ns": 83141705078,
+        "hold_ns": 17277296037
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.627069473266602,
+  "loadavg_after": [
+    7.03125,
+    4.943359375,
+    4.580078125
+  ]
+}
