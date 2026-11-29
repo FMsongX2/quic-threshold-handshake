@@ -189,7 +189,7 @@
 
 조건: 동시 측정은 주입한 지연 50 ms, 왕복 지연 20 ms, 중앙값(aioquic 3,228 ms, 나머지 72.3~74.4 ms)이다. aioquic의 처리율은 서명 지연 0, 5, 20 ms에서 초당 약 640, 157, 47개로, 서명 지연에 1.6 ms를 더한 값의 역수였다. aioquic에 lock이 있다는 뜻이 아니다. event loop가 서명을 기다리는 동안 다른 연결을 처리하지 못한다는 점이 lock 하나를 모두가 기다리는 것과 같은 모양이라는 비유다. 손실 측정은 client 링크 손실률 2%, 왕복 지연 20 ms, 조건당 handshake 2,000회다(`paper/figures/clientloss.png`). 150 ms 넘게 늦어진 비율은 quic-go 1.70~2.45%(약 200 ms), s2n-quic 1.80~2.50%(약 1초), quiche 0.25~0.40%다. 약 60 ms는 client가 RTT 표본을 얻은 뒤에 손실이 복구된 경우이며 주로 quiche와 aioquic에서 나타났다.
 
-### 7.3 꼬리 지연: 여유 signer에 함께 요청한다 (1:15)
+### 7.3 꼬리 지연: 여유 signer에 함께 요청한다 (1:20)
 
 슬라이드 1: `paper/figures/policies.png`와 아래 표.
 
@@ -207,7 +207,7 @@
 >
 > 가장 가까운 3대에만 요청하면 서명 지연의 p99가 70.7 ms였습니다. 한 대라도 패킷을 잃으면 복구를 기다려야 하기 때문입니다.
 >
-> 5대 모두에 요청하고 먼저 완성되는 서명을 쓰는 hedge 정책에서는 26.5 ms로, 62% 줄었습니다. 수업의 replication에서 quorum의 응답만 기다리는 것과 같은 원리입니다. 대가는 계산량으로, 부분 서명 계산이 서명당 3개에서 30개로 늘었습니다.
+> 5대 모두에 요청하고 먼저 완성되는 서명을 쓰는 hedge 정책에서는 26.5 ms로, 62% 줄었습니다. 수업의 replication에서 quorum의 응답만 기다리는 것과 같은 원리입니다. 대가로 부분 서명 계산이 서명당 3개에서 30개로 늘고, 버티는 handshake rate는 5분의 1로 줄었습니다.
 >
 > threshold RSA에서도 같은 방법으로 89.6 ms가 26~32 ms로 줄었고, 계산은 5개로만 늘었습니다.
 >
@@ -221,6 +221,7 @@
 - handshake 시간은 quic-go 서버, client 왕복 지연 20 ms, 1,000회씩 5회의 값이다. hedge 4대와 5대는 신뢰구간이 겹쳐 순위를 말할 수 없다. hedge 5대는 host에 다른 부하가 있던 때에 쟀다.
 - threshold RSA는 같은 배치의 5회 반복 값이다. 가까운 3대만 쓰면 89.6 ± 8.8 ms, 5대에 요청해 먼저 온 3개를 쓰면 32.4 ± 10.4 ms, 여기에 응답이 늦은 연결로 ping을 보내는 보조 기법을 더하면 25.7 ± 1.1 ms다. handshake 시간의 p99는 95.8 ms에서 48.6 ms로 줄었다. threshold RSA의 부분 서명은 signer마다 독립이어서 5대에 요청해도 5개만 계산한다. FROST의 부분 서명은 참여하는 signer 집합에 묶여 있어 집합마다 따로 계산한다.
 - 장애 실험은 배치가 다르다. signer의 왕복 지연이 50, 5, 100, 1, 20 ms이고, 초당 20개씩 40초 동안 handshake를 시작하면서 15초에 signer 한 대를 종료했다. 이후의 handshake 500개가 대상이다. 가까운 3대만 쓰는 정책이 실패한 것은 응답이 끊긴 signer를 선택에서 빼는 기능을 구현하지 않았기 때문이다.
+- hedge가 처리율을 낮추는 크기는 다른 host에서 loss 없이 잰 값이다([docs/results-phase3-scaling.md](docs/results-phase3-scaling.md)). 같은 배치에서 버틴 handshake rate가 가까운 3대만 쓰는 정책에서 초당 5,661 ± 108개, hedge 5대에서 1,119 ± 18개였다(다섯 번의 평균과 95% 신뢰구간). signer마다 process를 둘로 나누면 2,172 ± 15개였다. signer에 CPU만 더 주면 1,090 ± 8개로 그대로였다.
 - t = 4에서 정책 네 가지의 p99는 78.0~88.5 ms이고 신뢰구간이 서로 겹친다.
 - 지연 모델은 새 배치의 여섯 경우 모두에서 실제로 가장 좋았던 정책을 1순위 후보에 넣었다. "가장 낮은 p99는 여유 signer의 위치가 정한다"는 규칙은 여섯 가운데 넷만 맞아 미리 정한 기준(다섯)에 못 미쳤다.
 
@@ -252,31 +253,32 @@
 - 이 정책은 signer를 t대만 고르므로 여유 signer로 꼬리 지연을 줄이는 효과는 없다. 두 정책을 합친 것은 만들지 않았다.
 - Mooncake와의 대응은 점수의 꼴이 같다는 뜻이다. Mooncake의 구현을 옮긴 것이 아니다.
 
-### 7.5 동기화: lock 하나를 process로 나눈다 (1:05)
+### 7.5 동기화: lock 하나를 process로 나눈다 (1:00)
 
-슬라이드: `paper/figures/cores.png`의 (a)와 아래 표.
+슬라이드: `paper/figures/scaling.png`의 (a)와 아래 표.
 
 | signer 한 대 | CPU 1개 | CPU 2개 | CPU 4개 | speedup(4개) | efficiency(4개) |
 | --- | --- | --- | --- | --- | --- |
-| threshold RSA | 초당 264개 | 512개 | 976개 | 3.70 | 0.92 |
-| FROST, process 하나 | 초당 7,096개 | 7,352개 | 7,232개 | 1.02 | 0.25 |
-| FROST, CPU마다 process 하나 | (위와 같음) | 13,504개 | 27,000개 | 3.80 | 0.95 |
+| threshold RSA(handshake) | 초당 261개 | 513개 | 990개 | 3.79 | 0.95 |
+| FROST, process 하나(서명) | 초당 7,091개 | 7,422개 | 7,422개 | 1.05 | 0.26 |
+| FROST, CPU마다 process 하나(서명) | (위와 같음) | 14,042개 | 26,432개 | 3.73 | 0.93 |
 
 대본:
 
-> 다섯째로, signer 한 대의 CPU를 1개, 2개, 4개로 늘려 strong scaling을 쟀습니다. threshold RSA는 버티는 rate가 초당 264개, 512개, 976개로, CPU 4개의 speedup이 3.70, efficiency가 0.92입니다.
+> 다섯째로, signer 한 대의 CPU를 1개, 2개, 4개로 늘려 strong scaling을 쟀습니다. threshold RSA는 버티는 handshake rate가 초당 261개, 513개, 990개로, speedup이 3.79, efficiency가 0.95입니다.
 >
-> FROST는 달랐습니다. CPU를 4개 주어도 초당 약 7,200개로 그대로였고, signer는 그중 1.2개만 썼습니다. 저희가 쓴 FROST library가 thread에 안전하지 않아서 호출 전체를 lock 하나로 감쌌기 때문입니다. coarse-grained lock입니다.
+> FROST는 달랐습니다. CPU를 4개 주어도 초당 약 7,400개로 speedup이 1.05에 그쳤습니다. FROST library가 thread에 안전하지 않아서 호출 전체를 coarse-grained lock 하나로 감쌌기 때문입니다.
 >
-> 수업의 GIL 사례처럼 thread 대신 process로 나누자, CPU 4개에서 초당 27,000개, speedup 3.80이 나왔습니다.
+> 수업의 GIL 사례처럼 thread 대신 process로 나누자, CPU 4개에서 초당 약 26,000개, speedup 3.73이 나왔습니다.
 
 조건:
 
-- QUIC 서버와 client 없이 서명 요청만 보낸 측정이다([docs/results-phase3-cores.md](docs/results-phase3-cores.md)). 그래서 rate가 handshake가 아닌 서명의 rate이고, 7.4절의 값과 단위가 다르다. signer 2대, t = 2, signer의 지연 0 ms다.
-- 한계는 구간으로 쟀다. 표의 값은 버틴 가장 큰 rate이고, 그보다 3~6% 높은 rate는 버티지 못했다. FROST의 process가 하나일 때 CPU 수에 따른 차이(7,096, 7,352, 7,232개)는 이 간격 안이다. 두 번 재서 같은 값이 나왔다.
-- threshold RSA의 CPU 1개 한계는 서명 하나에 쓴 CPU 시간 3.78 ms의 역수(초당 265개)와 같았다.
-- process를 나눈 조건은 요청을 보내는 쪽 8개를 signer의 process에 미리 나누어 붙였다. 요청을 보내는 쪽이 하나인 실제 서버에서 쓰려면 값을 만든 process로 서명 요청을 보내는 routing이 필요하고, 이것은 만들지 않았다.
-- lock 구간의 비율로 speedup을 계산한 예측은 틀렸다. 계산 시간만으로 구한 비율 0.45로는 CPU 4개에서 1.69가 나와야 했는데 실측은 1.02였다. lock 안에서 하는 일(서명에 쓸 값의 생성)이 계산에서 빠져 있었다.
+- 다섯 번 잰 평균이다([docs/results-phase3-scaling.md](docs/results-phase3-scaling.md)). 95% 신뢰구간은 threshold RSA가 ± 3, ± 22, ± 6개, FROST의 process 하나가 ± 70, ± 46, ± 46개, process를 나눈 쪽이 ± 92, ± 369개다. speedup은 3.79 ± 0.06, 1.05 ± 0.01, 3.73 ± 0.06이다.
+- threshold RSA는 QUIC 서버와 client를 붙여 handshake로 잰 값이다(signer 2대, t = 2, signer의 지연 0 ms). 서명 요청만 보내서 재면 264, 496, 989개로 같았다. FROST는 서명 요청만 보낸 값이어서 7.4절의 값과 단위가 다르다.
+- 한계는 구간으로 쟀다. 표의 값은 버틴 가장 큰 rate이고, 그보다 1.6~3.3% 높은 rate는 버티지 못했다. 여섯 번 재서, 측정과 무관한 부하가 있던 한 번을 뺐다.
+- lock은 직접 쟀다. signer가 서명 하나에 lock을 쥔 시간이 signer CPU 시간의 0.94배였고, CPU 2개와 4개에서는 lock이 쉬지 않았다(점유율 1.00~1.02). process가 하나일 때 signer는 CPU 4개 가운데 1.27~1.29개만 썼다.
+- process를 나눈 조건에서 요청을 보내는 쪽은 signer의 process 전부를 쓰고, 서명 하나에 필요한 요청을 같은 process로 보낸다. 서명에 쓸 값이 그 값을 만든 process에만 있기 때문이다.
+- 11월 29일의 첫 측정(두 번)에서는 threshold RSA가 264, 512, 976개, FROST가 7,096, 7,352, 7,232개였고, process를 미리 나누어 붙인 조건이 13,504개와 27,000개였다. 그때 lock 구간의 비율로 speedup을 1.69로 계산한 예측은 틀렸다. lock 안에서 하는 일(서명에 쓸 값의 생성)이 계산에서 빠져 있었다.
 
 ### 7.6 미리 계산해 두기: 한 번에 채우는 양 (0:40)
 
@@ -306,7 +308,7 @@
 
 1. 통신: handshake는 서명 지연만큼만 느려진다. 꼬리 지연은 여유 signer에 함께 요청해 62% 감소(계산량 10배).
 2. load imbalance: 밀린 요청을 보고 고르면 signer 수에 비례(3대 약 270개, 7대 590개, efficiency 0.94 이상).
-3. 동기화: lock 하나가 병목인 FROST signer를 process로 나누어 speedup 1.02에서 3.80.
+3. 동기화: lock 하나가 병목인 FROST signer를 process로 나누어 speedup 1.05에서 3.73.
 4. 권하는 구성: signer 5대, 3개 지역, t = 3, 배치 2-2-1. 브라우저가 접속하는 서비스에는 threshold RSA.
 
 한계: host 한 대의 emulation이다.
@@ -319,7 +321,7 @@
 >
 > load imbalance는 밀린 요청을 보고 고르는 정책으로 풀어서, signer를 늘린 만큼 처리율이 늘었습니다.
 >
-> 동기화 overhead는 lock 하나를 process로 나누어 풀었고, CPU 4개의 speedup이 1.02에서 3.80이 됐습니다.
+> 동기화 overhead는 lock 하나를 process로 나누어 풀었고, CPU 4개의 speedup이 1.05에서 3.73이 됐습니다.
 >
 > 권하는 구성은 t가 3인 2-2-1 배치이고, 브라우저가 접속하는 서비스에는 threshold RSA입니다.
 >
@@ -333,7 +335,7 @@
 
 ### 분산해서 무엇이 빨라졌는가
 
-> signer를 나눈 목적은 속도가 아니라 키 보호입니다. 키를 서버 한 대에 두는 것과 비교하면 나눈 쪽이 항상 더 느립니다. 저희가 줄인 것은 나누면서 생긴 overhead입니다. 지연 쪽에서는 여유 signer에 함께 요청해서 p99를 70.7 ms에서 26.5 ms로 줄였습니다. 처리율 쪽에서는 밀린 요청을 보고 고르게 해서 signer를 3대에서 7대로 늘릴 때 버티는 rate를 초당 약 270개에서 590개로 늘렸고, signer 한 대 안에서는 lock을 process로 나누어 CPU 4개의 speedup을 1.02에서 3.80으로 올렸습니다.
+> signer를 나눈 목적은 속도가 아니라 키 보호입니다. 키를 서버 한 대에 두는 것과 비교하면 나눈 쪽이 항상 더 느립니다. 저희가 줄인 것은 나누면서 생긴 overhead입니다. 지연 쪽에서는 여유 signer에 함께 요청해서 p99를 70.7 ms에서 26.5 ms로 줄였습니다. 처리율 쪽에서는 밀린 요청을 보고 고르게 해서 signer를 3대에서 7대로 늘릴 때 버티는 rate를 초당 약 270개에서 590개로 늘렸고, signer 한 대 안에서는 lock을 process로 나누어 CPU 4개의 speedup을 1.05에서 3.73으로 올렸습니다.
 
 ### speedup은 어떻게 쟀는가
 
@@ -341,11 +343,15 @@
 
 ### FROST의 lock을 더 잘게 나눌 수는 없는가
 
-> 저희가 쓴 library는 내부 상태를 thread 사이에 나누어 쓸 수 없게 되어 있어서, lock을 잘게 나누려면 library를 고쳐야 합니다. 그래서 library를 그대로 두고 process를 나누는 쪽을 택했습니다. Python에서 GIL을 피하려고 multiprocessing을 쓰는 것과 같은 선택입니다. 대신 서명에 쓸 값이 그 값을 만든 process에만 있어서, 요청을 같은 process로 보내야 하는 제약이 생깁니다.
+> 저희가 쓴 library는 내부 상태를 thread 사이에 나누어 쓸 수 없게 되어 있어서, lock을 잘게 나누려면 library를 고쳐야 합니다. 그래서 library를 그대로 두고 process를 나누는 쪽을 택했습니다. Python에서 GIL을 피하려고 multiprocessing을 쓰는 것과 같은 선택입니다. 대신 서명에 쓸 값이 그 값을 만든 process에만 있어서, 서명 하나에 필요한 요청을 같은 process로 보내도록 만들었습니다.
 
 ### 서명 연산은 서버 한 대로 충분한데 왜 signer를 나누었는가
 
 > 연산량은 한 대로 충분합니다. RSA 서명 하나가 약 0.55 ms입니다. 나눈 이유는 연결을 받는 서버가 침해되어도 키가 유출되지 않게 하려는 것입니다. 키 서버 한 대에 서명을 맡기는 방식은 그 한 대가 침해되면 키가 유출되지만, threshold signature는 t대가 함께 침해되어야 합니다. signer까지의 왕복이 5 ms일 때 키 서버 한 대를 쓰는 구성과 비교한 서명 지연의 증가는 FROST에서 0.5 ms 미만, threshold RSA에서 5~6 ms였습니다.
+
+### 한 대로 충분한데 왜 처리율을 늘려야 하는가
+
+> 키를 나누면 서명 하나에 드는 계산이 늘기 때문입니다. 같은 host에서 재 보니, 키를 한 대에 두면 서명 하나에 CPU를 0.56 ms 쓰고 core 하나로 초당 약 1,800개를 처리했습니다. threshold RSA는 signer 한 대가 부분 서명 하나에 3.86 ms를 써서 초당 264개에서 막혔고, 세 대가 협력하면 계산이 합쳐 약 20배입니다. 그래서 나눈 구성에서는 signer가 병목이 되고, signer의 CPU나 대수를 늘려서 푼 것이 저희 결과입니다.
 
 ### CA가 서명하면 되지 않는가
 
