@@ -161,8 +161,10 @@ def calibrate(args) -> None:
     begin = min(r["start_unix_ns"] for r in measured)
     end = max(r["start_unix_ns"] + r["t_hs_ms"] * 1e6 for r in measured)
     wall_s = (end - begin) / 1e9
-    # A signer that is the bottleneck computes without pause; one that
-    # waits for the server or the client shows a busy share well below 1.
+    # Compute time the signers reported per second of wall time. Requests
+    # that overlap on a signer each count the time they share its CPU, so a
+    # saturated signer shows more than 1; one that waits for the server or
+    # the client shows well below 1.
     busy: dict[int, float] = {}
     computes = []
     for trace in read_jsonl(cell / "server-trace.jsonl"):

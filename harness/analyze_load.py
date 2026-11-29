@@ -3,9 +3,10 @@
 
 usage: analyze_load.py RUN_DIR [RUN_DIR ...]
 
-Each RUN_DIR holds calibration.json and the stage directories equal and
-regions. The script writes cells.csv and limits.csv next to the first
-RUN_DIR and prints both as Markdown tables.
+Each RUN_DIR holds calibration.json and the stage directories equal, regions
+and, from campaigns/load-fine.sh, fine, whose factors are handshakes per
+second divided by 100. The script writes cells.csv and limits.csv next to
+the first RUN_DIR and prints both as Markdown tables.
 
 A cell is sustained when every handshake succeeded and the median handshake
 time of the handshakes started in the last two seconds exceeds that of the
@@ -43,12 +44,10 @@ def cell_row(run: str, stage: str, cell: Path) -> dict:
     delays = meta["signer_delays_ms"]
     traces = records(cell / "server-trace.jsonl")
     shares: dict[int, int] = defaultdict(int)
-    busy: dict[int, float] = defaultdict(float)
     waits = []
     for trace in traces:
         for call in trace["rounds"][-1]["calls"]:
             shares[call["signer"]] += 1
-            busy[call["signer"]] += call["compute_ns"] / 1e9
             waits.append((call["rtt_ns"] - call["compute_ns"]) / 1e6 - delays[call["signer"] - 1])
     sign_ms = sorted(trace["total_ns"] / 1e6 for trace in traces)
     total_shares = sum(shares.values()) or 1
@@ -70,7 +69,6 @@ def cell_row(run: str, stage: str, cell: Path) -> dict:
         "share_min_pct": 100 * min(shares.get(i, 0) for i in range(1, meta["n"] + 1)) / total_shares,
         "share_max_pct": 100 * max(shares.values(), default=0) / total_shares,
         "farthest_share_pct": 100 * shares.get(farthest, 0) / total_shares,
-        "busiest_signer": max(busy.values(), default=0) / meta["seconds"],
         "load_before": meta["loadavg_before"][0],
     }
 
@@ -84,9 +82,9 @@ def main() -> None:
     for run in args.runs:
         calibration = json.loads((run / "calibration.json").read_text())
         print(f"{run.name}: mu = {calibration['mu_per_s']:.1f} handshakes per second, "
-              f"share compute {calibration['share_compute_ms_median']:.2f} ms, signer busy share "
+              f"share compute {calibration['share_compute_ms_median']:.2f} ms, reported compute time per second "
               + ", ".join(f"{v:.2f}" for v in calibration["signer_busy_share"].values()))
-        for stage in ("equal", "regions"):
+        for stage in ("equal", "regions", "fine"):
             for cell in sorted((run / stage).glob("*/meta.json")):
                 rows.append(cell_row(run.name, stage, cell.parent))
     print()
