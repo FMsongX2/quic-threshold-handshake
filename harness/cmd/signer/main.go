@@ -15,6 +15,7 @@ func main() {
 	listen := flag.String("listen", ":7000", "TCP listen address")
 	tlsListen := flag.String("tls-listen", ":7001", "TCP listen address of the TLS transport; empty disables it")
 	quicListen := flag.String("quic-listen", ":7000", "UDP listen address of the QUIC transport; empty disables it")
+	replyDelay := flag.Duration("reply-delay", 0, "time every response is held back, standing in for the round trip to this signer")
 	flag.Parse()
 
 	share, err := tsig.LoadShare(*sharePath)
@@ -25,6 +26,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	signer.ReplyDelay = *replyDelay
 	tlsConf, err := tsig.NewSignerTLS()
 	if err != nil {
 		log.Fatal(err)

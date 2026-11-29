@@ -35,8 +35,10 @@ SIGNER_PREFIX = "10.89.1."
 COORDINATOR_IP = "10.89.1.2"
 SIGNER_PORT = 7000  # plain TCP, and QUIC over UDP
 SIGNER_TLS_PORT = 7001
-# One core per signer in this order. CPU 9 is left out: an unrelated process
-# on the measurement host keeps it busy.
+# One core per signer in this order, unless --signer-cpu-list replaces it.
+# CPU 9 is left out: until the host restarted on 2026-11-20 an unrelated
+# process kept it busy. Of these, 8, 10 and 11 are the second threads of the
+# cores of 0, 2 and 3.
 SIGNER_CPUS = ["0", "1", "2", "3", "8", "10", "11"]
 COORDINATOR_NAME = "qth-coord"
 CLIENT_NAME = "qth-client"
@@ -134,10 +136,11 @@ def device_for(container: str, prefix: str) -> str:
 
 def start_signers(args, keys: Path, rtts: list[float], loss: float, transport: str) -> str:
     """Starts one signer per RTT entry; returns the coordinator's -signers value for transport."""
-    if len(rtts) * args.signer_cpus > len(SIGNER_CPUS):
-        raise ValueError(f"{len(rtts)} signers with {args.signer_cpus} CPUs each need more than {len(SIGNER_CPUS)} CPUs")
+    available = args.signer_cpu_list.split(",") if args.signer_cpu_list else SIGNER_CPUS
+    if len(rtts) * args.signer_cpus > len(available):
+        raise ValueError(f"{len(rtts)} signers with {args.signer_cpus} CPUs each need more than {len(available)} CPUs")
     for i in range(1, len(rtts) + 1):
-        cpus = ",".join(SIGNER_CPUS[(i - 1) * args.signer_cpus:i * args.signer_cpus])
+        cpus = ",".join(available[(i - 1) * args.signer_cpus:i * args.signer_cpus])
         sh(
             "docker", "run", "-d", "--name", signer_name(i), "--network", SIGNER_NETWORK, "--ip", signer_ip(i),
             "--cap-add", "NET_ADMIN", "--cpuset-cpus", cpus,
@@ -238,7 +241,8 @@ def cell_name(config: dict, policy: str, transport: str, rtt_spec: str, loss: fl
 def base_meta(args, config: dict, policy: str, transport: str, rtts: list[float], loss: float) -> dict:
     return {
         **config, "policy": policy, "transport": transport, "signer_rtts_ms": rtts, "signer_loss_pct": loss,
-        "signer_cpus": args.signer_cpus, "signer_jitter_pct": args.signer_jitter_pct,
+        "signer_cpus": args.signer_cpus, "signer_cpu_list": args.signer_cpu_list or ",".join(SIGNER_CPUS),
+        "signer_jitter_pct": args.signer_jitter_pct,
         "started_unix": time.time(), "loadavg_before": os.getloadavg(),
     }
 
@@ -378,6 +382,7 @@ def main() -> None:
     parser.add_argument("--rate", type=float, default=0, help="handshakes started per second regardless of completions; replaces waves (handshake mode)")
     parser.add_argument("--events", default="", help="signer changes while the client runs; see the module description (handshake mode)")
     parser.add_argument("--signer-cpus", type=int, default=1, help="CPU cores per signer")
+    parser.add_argument("--signer-cpu-list", default="", help="CPUs handed to the signers in order, comma separated; replaces the built-in list")
     parser.add_argument("--signer-jitter-pct", type=float, default=0, help="standard deviation of the signer link delay, in percent of its RTT")
     parser.add_argument("--server-cpus", default="4,5")
     parser.add_argument("--client-cpus", default="6,7")

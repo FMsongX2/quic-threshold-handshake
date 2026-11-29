@@ -31,6 +31,11 @@ const (
 	// PolicyHedge runs a FROST session for every t-subset of the HedgeWidth
 	// nearest signers and uses the first one to finish. FROST only.
 	PolicyHedge = "hedge"
+	// PolicyLoad uses the t signers expected to answer soonest, counting the
+	// share requests each one still has to compute. It reserves signers per
+	// signature and releases them per answer, which the one round of RSA
+	// shares allows; it is RSA only.
+	PolicyLoad = "load"
 )
 
 const (
@@ -142,6 +147,9 @@ type Coordinator struct {
 	hedgeMu sync.Mutex
 	// hedgeTokens is the number of hedges HedgeBudget currently allows.
 	hedgeTokens float64
+
+	// loadMu guards the outstanding count of every peer.
+	loadMu sync.Mutex
 }
 
 // NewCoordinator connects to the signers at addrs, which are listed in signer
@@ -164,6 +172,9 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Policy == PolicyFirst && pub.Scheme != SchemeRSA {
 		return nil, errors.New("tsig: policy first needs the rsa scheme")
+	}
+	if opts.Policy == PolicyLoad && pub.Scheme != SchemeRSA {
+		return nil, errors.New("tsig: policy load needs the rsa scheme")
 	}
 	if opts.Policy == PolicyHedge {
 		if pub.Scheme != SchemeFrost {
@@ -394,6 +405,34 @@ func (c *Coordinator) nearest(count int) []*peer {
 	return peers[:count]
 }
 
+// leastLoaded returns the count signers expected to answer a share request
+// soonest and reserves one request on each; release ends a reservation. The
+// expected time is the RTT estimate plus the signer's compute time for the
+// requests reserved on it and for this one, so idle signers are taken in
+// order of RTT and a busy near signer gives way to an idle far one once its
+// queue outweighs the difference in RTT.
+func (c *Coordinator) leastLoaded(count int) []*peer {
+	c.loadMu.Lock()
+	defer c.loadMu.Unlock()
+	expected := make(map[*peer]float64, len(c.peers))
+	for _, p := range c.peers {
+		rtt, service := p.estimates()
+		expected[p] = rtt + float64(p.outstanding+1)*service
+	}
+	peers := append([]*peer(nil), c.peers...)
+	sort.SliceStable(peers, func(i, j int) bool { return expected[peers[i]] < expected[peers[j]] })
+	for _, p := range peers[:count] {
+		p.outstanding++
+	}
+	return peers[:count]
+}
+
+func (c *Coordinator) release(p *peer) {
+	c.loadMu.Lock()
+	p.outstanding--
+	c.loadMu.Unlock()
+}
+
 // choose returns the signers a signature will use, per the policy.
 func (c *Coordinator) choose() []*peer {
 	switch c.opts.Policy {
@@ -401,6 +440,8 @@ func (c *Coordinator) choose() []*peer {
 		return c.peers
 	case PolicyFastest:
 		return c.nearest(c.pub.Threshold)
+	case PolicyLoad:
+		return c.leastLoaded(c.pub.Threshold)
 	}
 	return c.peers[:c.pub.Threshold]
 }
@@ -431,6 +472,7 @@ func (c *Coordinator) fanOut(
 	ctx context.Context, name string, peers []*peer, need int, op Op, payload func(*peer) []byte, trace *Trace,
 ) ([]callResult, error) {
 	start := time.Now()
+	reserved := c.opts.Policy == PolicyLoad && op == OpRSAShare
 	results := make(chan callResult, len(peers))
 	slots := make(map[*peer]int, len(peers))
 	for _, p := range peers {
@@ -438,6 +480,9 @@ func (c *Coordinator) fanOut(
 		slots[p] = slot
 		go func() {
 			r, elapsed, err := p.callOn(ctx, slot, op, payload(p))
+			if reserved {
+				c.release(p)
+			}
 			results <- callResult{peer: p, reply: r, err: err, call: p.record(r, elapsed)}
 		}()
 	}

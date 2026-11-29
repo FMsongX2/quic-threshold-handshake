@@ -522,6 +522,48 @@ hedge5의 handshake 측정은 24일 02:06~02:18에 했고 5회 모두 정상 종
 - 과목 자료를 다시 보았다. 강의계획서의 프로젝트 안내는 "수업에서 배운 기법으로 성능을 개선하라"이고, 수업은 한 machine의 병렬 처리와 동시성, 여러 서버에서 한 작업을 빠르게 수행하는 방법을 다룬다. 이 연구에서 대응하는 것은 세 가지다. 실행 단위를 공유할 때 한 연결의 대기가 전체를 막는 현상(aioquic), 같은 요청을 여러 signer에 병렬로 보내 먼저 끝난 결과를 쓰는 정책, 부하와 CPU 수를 바꾼 측정이다. data를 처리하는 작업이 아니고, 분산이 처리 시간을 줄이지 않는다는 점은 그대로다.
 - 대본의 분량은 "(생략 가능)" 문장을 뺀 것이 공백을 빼고 약 2,800자다. 발표 시간이 질의응답을 포함한 10분인지는 확인하지 못했다.
 
+### 부하를 보는 signer 선택: 계획과 예측
+
+지금까지의 결과에는 signer 수를 늘려 처리율을 높인 측정이 없다. threshold RSA는 signer 하나의 share 계산(약 4.9 ms)이 handshake rate의 상한을 정했고, signer가 3개인 (2, 3) 구성에서도 초당 250개에서 밀렸다([results-phase2-environment.md](results-phase2-environment.md) 6절). 정책이 signer를 고르는 방식 때문이다. fastest는 RTT 추정만 보고 같은 t개를 계속 고르고, first는 n개 모두에 계산을 시킨다. 어느 쪽이든 signer를 늘려도 한 signer가 받는 요청 수가 줄지 않는다.
+
+cache에서 내보낼 항목을 고르는 알고리즘(SIEVE 등)을 넣는 안도 검토했다. handshake의 서명은 연결마다 서명 대상이 달라 다시 쓸 수 없으므로 cache를 둘 자리가 없다. session resumption은 서명을 건너뛰지만 ticket key가 front server에 남아 이 연구의 전제와 맞지 않는다. 요청을 서버에 나누는 쪽의 기법(power of two choices, C3, Prequal)이 이 구조에 맞는다.
+
+정책 load를 더했다(`harness/internal/tsig/coordinator.go`). signer마다 "RTT 추정 + (그 signer에 보내고 아직 답을 받지 못한 share 요청 수 + 1) × share 계산 시간"을 구하고, 이 값이 작은 t개를 고른다. 고를 때 요청 수를 올리고 답이 오면 내린다. 요청이 없으면 fastest와 같은 순서가 되고, 가까운 signer에 요청이 쌓이면 먼 signer로 넘어간다. share가 signer마다 독립인 threshold RSA에서만 쓴다.
+
+측정 위치는 지금까지의 host가 아니다. 그 host는 다른 작업으로 1분 load average가 15였다. 팀원이 쓰도록 한 다른 host(16 core, 32 thread, load average 0.4)에서 측정한다. 이 host에서는 Docker와 netem을 쓸 권한이 없어 방법을 바꾼다(`harness/run_procs.py`).
+
+- signer, front server(quic-go), client를 process로 띄우고 `taskset`으로 CPU를 고정한다. signer는 물리 core 하나씩을 쓰고 그 core의 다른 thread는 비워 둔다. front server와 client는 물리 core 4개씩이다.
+- RTT_s는 signer가 답을 그만큼 늦게 보내는 것으로 대신한다(`qth-signer -reply-delay`). signer가 보고하는 계산 시간에는 넣지 않는다. client link의 지연과 loss는 없다.
+- 따라서 이 측정의 handshake 시간과 rate는 앞선 문서의 값과 직접 비교하지 않는다. 같은 host에서 잰 정책끼리만 비교한다.
+
+rate는 host마다 다른 share 계산 속도에 묶이지 않게 배수로 정한다. 먼저 (3, 3) 구성에 handshake 8개를 끊임없이 걸어 signer 한 묶음이 처리하는 rate μ를 잰다. 그 뒤 μ의 x배 rate로 handshake를 10초 동안 시작한다. 시작 시각은 앞선 handshake의 완료와 무관하다.
+
+| 단계 | signer의 지연 | 구성 | 정책 | x |
+| --- | --- | --- | --- | --- |
+| equal | 모두 5 ms | (3, 3) | fastest, first, load | 0.5, 0.9, 1.1, 1.3 |
+| equal | 모두 5 ms | (3, 5), (3, 7) | fastest, first | 0.5, 0.9, 1.1, 1.3, 1.5 |
+| equal | 모두 5 ms | (3, 5) | load | 0.5~1.5와 1.8, 2.1 |
+| equal | 모두 5 ms | (3, 7) | load | 0.5~1.5와 1.8, 2.1, 2.5 |
+| regions | 5/5/20/20/80 ms | (3, 5) | fastest, first | 0.5, 0.9, 1.1, 1.3, 1.5 |
+| regions | 5/5/20/20/80 ms | (3, 5) | load | 0.5~1.5와 1.8 |
+
+전체를 두 번 측정한다. 한 번에 63개 조건이다.
+
+판정 기준은 다음과 같이 미리 정한다. 한 조건은 handshake가 모두 성공하고, 마지막 2초에 시작한 handshake의 T_hs 중앙값이 처음 2초의 값보다 50 ms 넘게 길지 않으면 "유지"다. 구성과 정책의 한계는 두 번 모두 유지한 가장 큰 x이며, 그보다 작은 x가 모두 유지여야 한다.
+
+예측은 다음과 같다.
+
+1. (3, 3)에서는 세 정책 모두 x = 0.9를 유지하고 1.1에서 밀린다. 고를 signer가 없기 때문이다. 이 예측이 틀리면 μ를 잘못 잰 것이므로 나머지 판정을 보류한다.
+2. first의 한계는 n과 무관하게 0.9다. signer마다 모든 서명의 share를 계산한다.
+3. fastest의 한계는 (3, 5)와 (3, 7)에서 0.9 또는 1.1이다. 지연이 모두 같으면 RTT 추정의 작은 차이로 고르는 묶음이 가끔 바뀌어 first보다 조금 나을 수 있다.
+4. load의 한계는 (3, 5)에서 1.5, (3, 7)에서 2.1이다. 고르게 나누면 n / t배(1.67, 2.33)까지 가능하고 그 0.9배 근처가 한계다. 1.8과 2.5에서는 밀린다. "signer를 늘린 만큼 는다"의 기준은 한계가 n / t의 0.85배 이상인 것이다.
+5. load가 한계의 rate를 받을 때 signer마다 계산한 share의 몫은 1 / n에서 5%p 안에 든다.
+6. x = 0.5에서 load의 T_hs 중앙값은 fastest와 1 ms 안에서 같다.
+7. regions에서 fastest와 first의 한계는 0.9다. load의 한계는 1.5이고 1.8에서 밀린다.
+8. regions의 load는 rate가 낮으면 가까운 signer만 쓴다. x = 0.5에서 D_sign 중앙값이 fastest와 2 ms 안에서 같고, 80 ms signer가 계산한 share는 1% 미만이다. x = 1.5에서는 80 ms signer가 share의 10~30%를 계산하고 D_sign 중앙값이 70~110 ms다. 처리율을 얻는 대신 지연을 낸다.
+
+load는 signer를 t개만 고르므로 loss가 있을 때의 꼬리 지연은 fastest와 같을 것이다. 이 측정은 loss를 주지 않으며 그 점을 확인하지 않는다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

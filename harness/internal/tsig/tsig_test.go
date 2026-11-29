@@ -152,6 +152,7 @@ func TestSignaturesVerifyWithStandardLibrary(t *testing.T) {
 		{SchemeRSA, 2, 3, Options{}},
 		{SchemeRSA, 2, 3, Options{NudgeDelayFactor: 0.001}},
 		{SchemeRSA, 3, 5, Options{Policy: PolicyFirst, Conns: 4}},
+		{SchemeRSA, 3, 5, Options{Policy: PolicyLoad, Transport: TransportQUIC, Conns: 4}},
 		{SchemeFrost, 2, 3, Options{Policy: PolicyFastest, NudgeDelayFactor: 0.001, Conns: 4, Precompute: true}},
 		{SchemeFrost, 2, 3, Options{Policy: PolicyFastest, NudgeDelayFactor: 0.001}},
 		{SchemeRSA, 3, 5, Options{Policy: PolicyFirst}},
@@ -225,6 +226,47 @@ func TestSignaturesVerifyWithStandardLibrary(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// PolicyLoad must spread overlapping signatures over the signers and give
+// every reservation back. Piling onto one set would leave the others idle,
+// and a reservation that leaks would shut a signer out for good.
+func TestLoadPolicySpreadsOverlappingSignatures(t *testing.T) {
+	pub, addrs := startSigners(t, SchemeRSA, 2, 4)
+	coordinator, err := NewCoordinator(pub, addrs, Options{Policy: PolicyLoad})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const parallel = 40
+	traces := make(chan *Trace, parallel)
+	errs := make(chan error, parallel)
+	for i := range parallel {
+		go func() {
+			digest := sha256.Sum256([]byte{byte(i)})
+			_, trace, err := coordinator.SignTraced(context.Background(), digest[:])
+			traces <- trace
+			errs <- err
+		}()
+	}
+	shares := make(map[int]int)
+	for range parallel {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+		for _, round := range (<-traces).Rounds {
+			for _, call := range round.Calls {
+				shares[call.Signer]++
+			}
+		}
+	}
+	for _, p := range coordinator.peers {
+		if shares[p.id] < parallel*pub.Threshold/len(coordinator.peers)/2 {
+			t.Errorf("signer %d computed %d of %d shares", p.id, shares[p.id], parallel*pub.Threshold)
+		}
+		if p.outstanding != 0 {
+			t.Errorf("signer %d keeps %d reservations", p.id, p.outstanding)
+		}
 	}
 }
 

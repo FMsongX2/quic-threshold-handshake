@@ -58,6 +58,10 @@ const (
 	dialTimeout = 5 * time.Second
 	// rttWindow is the length of one RTT estimation window.
 	rttWindow = 5 * time.Second
+	// defaultService stands in for the compute time of an RSA share on a
+	// signer that has not reported one yet. Any positive value makes the
+	// first concurrent requests spread instead of piling onto one set.
+	defaultService = float64(time.Millisecond)
 	// signerALPN is the protocol name of the TLS and QUIC transports.
 	signerALPN = "qth-sign"
 )
@@ -100,6 +104,13 @@ type peer struct {
 	// compute time, in nanoseconds, in the current and the previous window.
 	cur, prev float64
 	curStart  time.Time
+	// service and servicePrev are the smallest compute times the signer
+	// reported for an RSA share in the current window and in the last
+	// window that had one; zero means none.
+	service, servicePrev float64
+	// outstanding is the number of share requests PolicyLoad reserved on
+	// the signer and has not seen answered. Coordinator.loadMu guards it.
+	outstanding int
 }
 
 // newPeer describes signer id at addr. A non-empty qlogDir makes every QUIC
@@ -155,7 +166,27 @@ func (p *peer) estimate() float64 {
 	return min(p.cur, p.prev)
 }
 
-func (p *peer) observe(sampleNs float64) {
+// estimates returns estimate and the compute time of one RSA share on the
+// signer, in nanoseconds: the smallest the signer reported in the windows
+// kept, or defaultService before the first report.
+func (p *peer) estimates() (rtt, service float64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	switch {
+	case p.service > 0 && p.servicePrev > 0:
+		service = min(p.service, p.servicePrev)
+	case p.service > 0 || p.servicePrev > 0:
+		service = max(p.service, p.servicePrev)
+	default:
+		service = defaultService
+	}
+	return min(p.cur, p.prev), service
+}
+
+// observe records the round-trip sample of one answered request and, for an
+// RSA share, the compute time the signer reported; shareNs is zero for other
+// requests.
+func (p *peer) observe(sampleNs, shareNs float64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	now := time.Now()
@@ -164,8 +195,14 @@ func (p *peer) observe(sampleNs float64) {
 		p.cur, p.prev, p.curStart = sampleNs, sampleNs, now
 	case now.Sub(p.curStart) > rttWindow:
 		p.prev, p.cur, p.curStart = p.cur, sampleNs, now
+		if p.service > 0 {
+			p.servicePrev, p.service = p.service, 0
+		}
 	default:
 		p.cur = min(p.cur, sampleNs)
+	}
+	if shareNs > 0 && (p.service == 0 || shareNs < p.service) {
+		p.service = shareNs
 	}
 }
 
@@ -201,7 +238,11 @@ func (p *peer) callOn(ctx context.Context, slot int, op Op, payload []byte) (rep
 	}
 	elapsed := time.Since(start)
 	if err == nil {
-		p.observe(float64(elapsed.Nanoseconds() - r.computeNs))
+		var shareNs float64
+		if op == OpRSAShare {
+			shareNs = float64(r.computeNs)
+		}
+		p.observe(float64(elapsed.Nanoseconds()-r.computeNs), shareNs)
 	}
 	return r, elapsed, err
 }

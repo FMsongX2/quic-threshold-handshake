@@ -38,6 +38,11 @@ var frostMu sync.Mutex
 // Signer answers signing requests with one key share.
 type Signer struct {
 	handle func(op Op, payload []byte) ([]byte, error)
+	// ReplyDelay holds back every response by this long after it was
+	// computed. It stands in for the round trip to the signer on hosts
+	// where the link delay cannot be shaped; the delay is not part of the
+	// compute time the signer reports. Set it before serving.
+	ReplyDelay time.Duration
 }
 
 // NewSigner builds the request handler for the scheme of share.
@@ -234,7 +239,9 @@ func (s *Signer) answer(op Op, payload []byte) (out []byte, computeNs int64, fai
 	if op != OpPing {
 		out, failure = s.handle(op, payload)
 	}
-	return out, time.Since(start).Nanoseconds(), failure
+	computeNs = time.Since(start).Nanoseconds()
+	time.Sleep(s.ReplyDelay)
+	return out, computeNs, failure
 }
 
 // Serve accepts coordinator connections on ln, which is a TCP or a TLS

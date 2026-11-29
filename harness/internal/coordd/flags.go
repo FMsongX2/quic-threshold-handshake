@@ -33,7 +33,7 @@ func RegisterCoordinatorFlags(fs *flag.FlagSet) *CoordinatorFlags {
 	o := &f.Options
 	fs.StringVar(&f.PublicPath, "threshold-public", "", "public.json written by qth-dealer (remote signer mode)")
 	fs.StringVar(&f.Signers, "signers", "", "comma-separated signer addresses in ID order")
-	fs.StringVar(&o.Policy, "policy", tsig.PolicyFixed, "fixed, fastest, first or hedge")
+	fs.StringVar(&o.Policy, "policy", tsig.PolicyFixed, "fixed, fastest, first, load or hedge")
 	fs.IntVar(&o.HedgeWidth, "hedge-width", 0, "signers engaged by the hedge policy; 0 means all")
 	fs.Float64Var(&o.HedgeDelayFactor, "hedge-delay-factor", 0, "start with t signers and widen after this multiple of their expected response time; 0 widens at once")
 	fs.Float64Var(&o.HedgeBudget, "hedge-budget", 0, "largest share of signatures that may widen after the delay; 0 means no limit")
