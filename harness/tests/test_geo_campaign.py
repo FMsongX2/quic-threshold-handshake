@@ -20,7 +20,7 @@ def make_args(out: Path, experiment="E1", **overrides) -> Namespace:
         experiment=experiment, rtt_csv=geo_campaign.DEFAULT_CSV, out=out, locations=None, impls="quic-go", configs=None,
         ts=None, replicas=None, key=None, n=None, repeats=None, losses=None, spares=None, concs=None, l=20.0, same=2.0,
         client="quic-go", server_cpus="4,5", client_cpus="6,7", signer_cpu_list="0,1,2,3", signer_cpus=1,
-        python="python3", dry_run=True,
+        python="python3", dry_run=True, runner="docker", cert_kinds="ed25519,rsa", rate=None, stop_at=None,
     )
     values.update(overrides)
     return Namespace(**values)
@@ -153,6 +153,146 @@ class Plan(unittest.TestCase):
         for job in self.jobs():
             if job.config == "split":
                 self.assertAlmostEqual(job.rows[0]["predicted_ms"], model.split(3)[model.index(job.location)])
+
+
+LOCAL = dict(runner="local", server_cpus=None, client_cpus=None, signer_cpu_list=None, signer_cpus=None)
+
+
+class LocalRunner(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def jobs(self, experiment="E1", **kw):
+        return geo_campaign.build_plan(make_args(self.out, experiment, **{**LOCAL, **kw}))
+
+    def test_commands_use_run_local(self):
+        for job in self.jobs():
+            if job.config in ("plain", "replicated"):
+                self.assertEqual(job.argv[1:3], ["harness/run_local.py", "inject"])
+            else:
+                self.assertEqual(job.argv[1:4], ["harness/run_local.py", "sign", "handshake"])
+
+    def test_cpu_options_only_when_given(self):
+        for job in self.jobs(locations="East US"):
+            for flag in ("--server-cpus", "--client-cpus", "--signer-cpu-list", "--signer-cpus"):
+                self.assertNotIn(flag, job.argv)
+        job = next(j for j in self.jobs(locations="East US", server_cpus="0,1", signer_cpu_list="2,3", signer_cpus=1)
+                   if j.config == "split")
+        self.assertEqual(option(job.argv, "--server-cpus"), "0,1")
+        self.assertEqual(option(job.argv, "--signer-cpu-list"), "2,3,2,3,2,3,2,3,2")
+        self.assertEqual(option(job.argv, "--signer-cpus"), "1")
+        self.assertNotIn("--client-cpus", job.argv)
+
+    def test_plain_is_measured_once_per_cert_kind(self):
+        jobs = [j for j in self.jobs(locations="East US") if j.config == "plain"]
+        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "rsa"])
+        self.assertEqual(sorted(j.directory.parent.parent.name for j in jobs), ["plain_ed25519", "plain_rsa"])
+        self.assertEqual(sorted(j.rows[0]["scheme"] for j in jobs), ["ed25519", "rsa"])
+        # 인증서 폴더도 종류별로 나뉜다. 한 폴더에 두 종류가 섞이면 먼저 만든 것을 다시 쓴다.
+        self.assertEqual(len({option(j.argv, "--certs") for j in jobs}), 2)
+
+    def test_replicated_is_measured_once_per_cert_kind(self):
+        jobs = [j for j in self.jobs(locations="East US") if j.config == "replicated"]
+        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "rsa"])
+
+    def test_cert_kinds_option(self):
+        jobs = [j for j in self.jobs(locations="East US", cert_kinds="rsa") if j.config == "plain"]
+        self.assertEqual([option(j.argv, "--cert-kind") for j in jobs], ["rsa"])
+
+    def test_docker_plain_is_p256_and_has_no_cert_kind(self):
+        jobs = [j for j in geo_campaign.build_plan(make_args(self.out, locations="East US")) if j.config == "plain"]
+        self.assertEqual(len(jobs), 1)
+        self.assertNotIn("--cert-kind", jobs[0].argv)
+        self.assertEqual(jobs[0].rows[0]["scheme"], "p256")
+        self.assertEqual(jobs[0].directory.parent.parent.name, "plain")
+
+    def test_docker_gets_cpu_defaults_when_missing(self):
+        args = make_args(self.out, locations="East US", server_cpus=None, client_cpus=None, signer_cpu_list=None,
+                         signer_cpus=None)
+        job = next(j for j in geo_campaign.build_plan(args) if j.config == "split")
+        self.assertEqual(option(job.argv, "--server-cpus"), "4,5")
+        self.assertEqual(option(job.argv, "--signer-cpu-list"), "0,1,2,3,0,1,2,3,0")
+
+    def test_default_out(self):
+        import os
+        old = os.environ.pop("QTH_GEO_OUT", None)
+        try:
+            os.environ["QTH_GEO_OUT"] = "/x/y"
+            self.assertEqual(geo_campaign.default_out(), Path("/x/y"))
+            del os.environ["QTH_GEO_OUT"]
+            got = geo_campaign.default_out()
+            self.assertTrue(got == geo_campaign.SERVER_OUT or got == geo_campaign.REPO.parent / "qth-geo-results")
+            self.assertFalse(str(got).startswith(str(geo_campaign.REPO) + "/"))
+        finally:
+            if old is not None:
+                os.environ["QTH_GEO_OUT"] = old
+
+
+class E5(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        self.jobs = geo_campaign.build_plan(make_args(self.out, "E5"))
+
+    def test_defaults(self):
+        self.assertEqual({j.location for j in self.jobs}, {"Southeast Asia", "Germany West Central"})
+        self.assertEqual({j.config for j in self.jobs}, {"near", "split"})
+
+    def test_split_stops_the_nearest_signer(self):
+        job = next(j for j in self.jobs if j.config == "split" and j.location == "Germany West Central")
+        self.assertEqual(option(job.argv, "--events"), "15:stop:5")  # 같은 지역의 signer는 5번
+        self.assertEqual(option(job.argv, "--rate"), "20")
+        self.assertEqual(option(job.argv, "--n"), "800")
+        self.assertEqual(option(job.argv, "--configs"), "frost:3:9:pre,rsa:3:9")
+        self.assertEqual(option(job.argv, "--policies"), "fastest,hedge4,first")
+        rtts = [float(v) for v in option(job.argv, "--rtts").split("/")]
+        self.assertEqual(rtts.index(min(rtts)) + 1, 5)
+
+    def test_split_prediction_after_stop(self):
+        model = placement.Model(*placement.load_rtt(geo_campaign.DEFAULT_CSV))
+        job = next(j for j in self.jobs if j.config == "split" and j.location == "Germany West Central")
+        rows = {(r["scheme"], r["policy"]): r for r in job.rows}
+        self.assertEqual(set(rows), {("frost-pre", "fastest"), ("frost-pre", "hedge4"), ("rsa", "fastest"), ("rsa", "first")})
+        i = model.index("Germany West Central")
+        counts = [1] * 9
+        counts[i] = 0
+        expected = model.split(3, counts)[i]
+        self.assertEqual(expected, 20 + sorted(model.distance(i, j) for j in range(9) if j != i)[2])
+        hedge = rows[("frost-pre", "hedge4")]
+        self.assertAlmostEqual(float(hedge["predicted_after_ms"]), expected)
+        self.assertAlmostEqual(hedge["predicted_ms"], 46.5)
+        self.assertEqual(hedge["expect_after"], "성공")
+        self.assertEqual(hedge["stop_at_s"], 15)
+        self.assertEqual(hedge["stopped"], i + 1)
+        # fastest는 멈춘 signer를 계속 골라 실패한다.
+        self.assertEqual(rows[("frost-pre", "fastest")]["expect_after"], "실패")
+        self.assertEqual(rows[("frost-pre", "fastest")]["predicted_after_ms"], "")
+
+    def test_near_stops_the_key_server(self):
+        job = next(j for j in self.jobs if j.config == "near" and j.location == "Southeast Asia")
+        self.assertEqual(option(job.argv, "--events"), "15:stop:1")
+        self.assertEqual(option(job.argv, "--configs"), "plain-ed25519:1:1,plain-rsa:1:1")
+        self.assertTrue(all(r["expect_after"] == "실패" for r in job.rows))
+
+    def test_stop_at_and_rate_options(self):
+        jobs = geo_campaign.build_plan(make_args(self.out, "E5", stop_at=30.0, rate=10.0, locations="East US"))
+        job = next(j for j in jobs if j.config == "split")
+        self.assertEqual(option(job.argv, "--events"), "30:stop:1")
+        self.assertEqual(option(job.argv, "--rate"), "10")
+
+    def test_other_experiments_have_no_events(self):
+        jobs = geo_campaign.build_plan(make_args(self.out, "E1", locations="East US"))
+        self.assertTrue(all("--events" not in j.argv and "--rate" not in j.argv for j in jobs))
+
+    def test_cell_names_match_the_runner(self):
+        from run_sign import cell_name, parse_config
+        job = next(j for j in self.jobs if j.config == "split")
+        first = next(r for r in job.rows if r["policy"] == "first")
+        expected = cell_name(parse_config("rsa:3:9"), "first", "quic4", option(job.argv, "--rtts"), 0.0)
+        self.assertEqual(Path(first["cell"]).name, expected)
 
 
 class Cli(unittest.TestCase):

@@ -18,6 +18,17 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
   E2  plain, split(t=2~5), replicated(k=2,3). E1과 같은 방법에 t와 복사 곳 수를 바꾼다.
   E3  split의 frost만. 링크 손실 --losses, 여유 signer 0대(fastest)와 1대(hedge t+1)
   E4  plain, split. 동시 연결 --concs
+  E5  near, split. 측정 도중 signer를 멈춘다. 쪼갬은 사용자에게 가장 가까운 signer를,
+      근처 서버 + 키 서버는 키 서버를 멈춘다. --stop-at초 뒤, --rate로 연결을 시작한다.
+      정책은 fastest와 여유 signer를 쓰는 정책(frost는 hedge t+1, rsa는 first)이다.
+
+--runner로 실행기를 고른다.
+
+  docker  run.py와 run_sign.py handshake. CPU 옵션의 기본값은 코어 8개 장비에 맞춘다.
+  local   run_local.py inject와 run_local.py sign handshake. Docker가 필요 없다.
+          CPU 옵션은 사용자가 준 것만 명령에 넣고, 나머지는 실행기의 기본값에 맡긴다.
+          일반 서버(plain, replicated)는 인증서 종류별로(--cert-kinds) 따로 측정한다.
+          docker의 run.py는 P-256 인증서만 만들므로 서명 방식이 p256이다.
 
 --dry-run이면 실행하지 않고 명령만 출력한다. predictions.csv와 commands.sh는 쓴다.
 결과 폴더 구조는 OUT/<실험>/<구성>/<구현체>/<사용자 위치>/(run<r>/)이고, 그 안에
@@ -42,22 +53,36 @@ from run_sign import cell_name, parse_config  # noqa: E402
 REPO = HARNESS.parent
 DEFAULT_CSV = REPO / "data" / "geo" / "rtt_azure.csv"
 # 기본 결과 폴더는 저장소 밖이다. 환경 변수 QTH_GEO_OUT으로 바꿀 수 있다.
-DEFAULT_OUT = Path(os.environ.get("QTH_GEO_OUT", REPO.parent / "qth-geo-results"))
+SERVER_OUT = Path("/mnt/data8tb/jypark/qth/results/geo")
+
+
+def default_out() -> Path:
+    """QTH_GEO_OUT, 없으면 이 서버의 결과 폴더(있을 때), 없으면 저장소 옆 폴더. 저장소 안은 쓰지 않는다."""
+    if os.environ.get("QTH_GEO_OUT"):
+        return Path(os.environ["QTH_GEO_OUT"])
+    return SERVER_OUT if SERVER_OUT.is_dir() else REPO.parent / "qth-geo-results"
+
+
+DEFAULT_OUT = default_out()
 IMPLS = "quic-go,quiche,s2n-quic,aioquic"
 SIGNERS = 9
-# 서명 방식 이름은 결과 표에 그대로 나온다. run.py의 일반 서버는 P-256 인증서를 쓴다.
+# 서명 방식 이름은 결과 표에 그대로 나온다. run.py의 일반 서버는 P-256 인증서만 쓴다.
 PLAIN_SCHEME = "p256"
+DOCKER_CPU_DEFAULTS = dict(server_cpus="4,5", client_cpus="6,7", signer_cpu_list="0,1,2,3", signer_cpus=1)
 
 # 실험별 기본값. 명령줄에서 바꿀 수 있다.
 EXPERIMENTS = {
     "E1": dict(configs="plain,near,split,replicated", ts="3", replicas="3", locations="all", n=200, repeats=1,
-               losses="0", spares="0", concs="1"),
+               losses="0", spares="0", concs="1", rate=0, stop_at=15),
     "E2": dict(configs="plain,split,replicated", ts="2,3,4,5", replicas="2,3", locations="all", n=200, repeats=1,
-               losses="0", spares="0", concs="1"),
+               losses="0", spares="0", concs="1", rate=0, stop_at=15),
     "E3": dict(configs="split", ts="3", replicas="3", locations="Southeast Asia,Germany West Central", n=1000,
-               repeats=5, losses="0,1,2", spares="0,1", concs="1"),
+               repeats=5, losses="0,1,2", spares="0,1", concs="1", rate=0, stop_at=15),
     "E4": dict(configs="plain,split", ts="3", replicas="3", locations="Southeast Asia,Germany West Central", n=200,
-               repeats=1, losses="0", spares="0", concs="1,10,100"),
+               repeats=1, losses="0", spares="0", concs="1,10,100", rate=0, stop_at=15),
+    # 이전 단계의 signer 사건 실험과 같이 초당 20개, 15초에 멈춘다. 연결 800개면 40초 걸린다.
+    "E5": dict(configs="near,split", ts="3", replicas="3", locations="Southeast Asia,Germany West Central", n=800,
+               repeats=1, losses="0", spares="0,1", concs="1", rate=20, stop_at=15),
 }
 
 
@@ -106,62 +131,113 @@ def pick_locations(model: placement.Model, spec: str) -> list[int]:
     return [model.index(v.strip()) for v in spec.split(",") if v.strip()]
 
 
-def common_cpu_flags(args) -> list[str]:
-    return ["--server-cpus", args.server_cpus, "--client-cpus", args.client_cpus]
+def runner(args) -> str:
+    return getattr(args, "runner", "docker")
 
 
-def plain_job(args, model, exp, config, impl, i, rtt, concs, rep, directory, times, key_places, k):
-    """run.py로 일반 서버를 띄운다. rtt는 client와 서버 사이 왕복이다."""
-    argv = [
-        args.python, "harness/run.py", "--out", str(directory), "--servers", impl, "--delays", "0",
-        "--rtts", g(rtt), "--n", str(args.n), "--client", args.client, "--certs", str(args.out / "certs"),
-        *common_cpu_flags(args),
-    ]
+def plain_command(args) -> list[str]:
+    if runner(args) == "local":
+        return [args.python, "harness/run_local.py", "inject"]
+    return [args.python, "harness/run.py"]
+
+
+def sign_command(args) -> list[str]:
+    if runner(args) == "local":
+        return [args.python, "harness/run_local.py", "sign", "handshake"]
+    return [args.python, "harness/run_sign.py", "handshake"]
+
+
+def cpu_flags(args, signers: int = 0) -> list[str]:
+    """CPU 옵션. docker는 항상 넣고, local은 사용자가 준 것만 넣는다.
+
+    signers가 0이 아니면 signer 옵션도 넣는다. signer 목록이 signer 수보다 짧으면 되풀이한다."""
+    flags = []
+    if args.server_cpus:
+        flags += ["--server-cpus", args.server_cpus]
+    if args.client_cpus:
+        flags += ["--client-cpus", args.client_cpus]
+    if signers:
+        if args.signer_cpu_list:
+            flags += ["--signer-cpu-list", expand_cpus(args.signer_cpu_list, signers * (args.signer_cpus or 1))]
+        if args.signer_cpus:
+            flags += ["--signer-cpus", str(args.signer_cpus)]
+    return flags
+
+
+def cert_kinds(args) -> list[str | None]:
+    """일반 서버의 인증서 종류. docker는 P-256 하나(None)이고, local은 --cert-kinds 목록이다."""
+    if runner(args) == "docker":
+        return [None]
+    return [k for k in args.cert_kinds.split(",") if k]
+
+
+def plain_job(args, model, exp, config, impl, i, rtt, concs, rep, directory, times, key_places, k, kind=None):
+    """일반 서버를 띄운다. rtt는 client와 서버 사이 왕복이다. kind는 local의 인증서 종류다."""
+    certs = args.out / "certs" / (kind or "")
+    argv = [*plain_command(args), "--out", str(directory), "--servers", impl, "--delays", "0",
+            "--rtts", g(rtt), "--n", str(args.n), "--client", args.client, "--certs", str(certs)]
+    if kind:
+        argv += ["--cert-kind", kind]
+    argv += cpu_flags(args)
     if concs != [1]:
         argv += ["--concs", ",".join(str(c) for c in concs)]
     job = Job(exp, config, impl, model.names[i], directory, argv)
     for conc in concs:
         job.rows.append(dict(
             exp=exp, cell=str((directory / plain_cell(impl, rtt, conc)).relative_to(args.out / exp)), config=config,
-            impl=impl, location=model.names[i], scheme=PLAIN_SCHEME, t="", k=k, key_places=key_places, policy="",
-            loss_pct=0, conc=conc, rep=rep, client_rtt_ms=rtt, signer_rtts_ms="", predicted_ms=times[i],
+            impl=impl, location=model.names[i], scheme=kind or PLAIN_SCHEME, t="", k=k, key_places=key_places,
+            policy="", loss_pct=0, conc=conc, rep=rep, client_rtt_ms=rtt, signer_rtts_ms="", predicted_ms=times[i],
         ))
     return job
 
 
+def policy_applies(policy: str, scheme: str) -> bool:
+    """run_sign.py와 같은 규칙. hedge는 frost에만, first는 rsa에만 쓴다."""
+    return not (policy.startswith("hedge") and scheme != "frost" or policy.startswith("first") and scheme != "rsa")
+
+
 def signer_job(args, model, exp, config, impl, i, configs, policies, rtt_spec, losses, conc, rep, directory,
-               predicted, key_places, t, n_signers):
-    """run_sign.py handshake. configs는 (표시 이름, 설정 문자열, 정책 허용 여부) 목록이다."""
+               predicted, key_places, t, n_signers, stop=None):
+    """run_sign.py handshake. configs는 (표시 이름, 설정 문자열) 목록이다.
+
+    stop은 E5에서 쓰는 (멈출 signer 번호, 멈춘 뒤 예측값)이다. 예측값이 None이면 연결이 실패해야 한다."""
     n = effective_n(args, conc)
     argv = [
-        args.python, "harness/run_sign.py", "handshake", "--out", str(directory),
+        *sign_command(args), "--out", str(directory),
         "--server", impl, "--client", args.client, "--n", str(n),
-        "--configs", ",".join(token for _, token, _ in configs),
+        "--configs", ",".join(token for _, token in configs),
         "--policies", ",".join(policies), "--transports", "quic4",
         "--rtts", rtt_spec, "--client-rtt", g(model.l),
-        "--keys", str(args.out / "keys"),
-        "--signer-cpu-list", expand_cpus(args.signer_cpu_list, n_signers * args.signer_cpus),
-        "--signer-cpus", str(args.signer_cpus), *common_cpu_flags(args),
+        "--keys", str(args.out / "keys"), *cpu_flags(args, n_signers),
     ]
     if losses != [0.0]:
         argv += ["--losses", ",".join(g(v) for v in losses)]
     if conc != 1:
         argv += ["--conc", str(conc)]
+    if args.rate_used:
+        argv += ["--rate", g(args.rate_used)]
+    if stop:
+        argv += ["--events", f"{g(args.stop_at_used)}:stop:{stop[0]}"]
     job = Job(exp, config, impl, model.names[i], directory, argv)
-    for scheme, token, hedge_ok in configs:
+    for scheme, token in configs:
         parsed = parse_config(token)
         for policy in policies:
-            # run_sign.py는 hedge 정책을 frost에만 적용한다.
-            if policy.startswith("hedge") and not hedge_ok:
+            if not policy_applies(policy, parsed["scheme"]):
                 continue
             for loss in losses:
                 name = cell_name(parsed, policy, "quic4", rtt_spec, loss)
-                job.rows.append(dict(
+                row = dict(
                     exp=exp, cell=str((directory / name).relative_to(args.out / exp)), config=config, impl=impl,
                     location=model.names[i], scheme=scheme, t=t, k="", key_places=key_places, policy=policy,
                     loss_pct=loss, conc=conc, rep=rep, client_rtt_ms=model.l, signer_rtts_ms=rtt_spec,
                     predicted_ms=predicted,
-                ))
+                )
+                if stop:
+                    after = stop[1] if policy != "fastest" else None
+                    row.update(stop_at_s=args.stop_at_used, stopped=stop[0],
+                               predicted_after_ms="" if after is None else f"{after:.3f}",
+                               expect_after="성공" if after is not None else "실패")
+                job.rows.append(row)
     return job
 
 
@@ -174,6 +250,10 @@ def build_plan(args) -> list[Job]:
     model = placement.Model(*placement.load_rtt(args.rtt_csv), l_ms=args.l, same_ms=args.same)
     defaults = EXPERIMENTS[args.experiment]
     pick = lambda name: getattr(args, name) if getattr(args, name) is not None else defaults[name]  # noqa: E731
+    if runner(args) == "docker":
+        for name, value in DOCKER_CPU_DEFAULTS.items():
+            if getattr(args, name) is None:
+                setattr(args, name, value)
     configs = pick("configs").split(",")
     ts = [int(v) for v in pick("ts").split(",")]
     replicas = [int(v) for v in pick("replicas").split(",")]
@@ -182,6 +262,8 @@ def build_plan(args) -> list[Job]:
     spares = [int(v) for v in pick("spares").split(",")]
     concs = [int(v) for v in pick("concs").split(",")]
     args.n = pick("n")
+    args.rate_used = pick("rate")
+    args.stop_at_used = pick("stop_at")
     repeats = pick("repeats")
     key = model.best_key() if args.key is None else model.index(args.key)
     exp = args.experiment
@@ -194,55 +276,74 @@ def build_plan(args) -> list[Job]:
     for config in configs:
         # 구성마다 변하는 값: split은 t, replicated는 복사 곳 수.
         variants = ts if config == "split" else replicas if config == "replicated" else [None]
+        # local의 일반 서버는 인증서 종류마다 따로 측정한다.
+        kinds = cert_kinds(args) if config in ("plain", "replicated") else [None]
         for variant in variants:
-            for impl in impls:
-                for i in locations:
-                    for rep in range(1, repeats + 1):
-                        label = {"plain": "plain", "near": "near", "split": f"split_t{variant}",
-                                 "replicated": f"replicated_k{variant}"}[config]
-                        directory = args.out / exp / label / impl / slug(model.names[i])
-                        if repeats > 1:
-                            directory = directory / f"run{rep}"
-                        if config == "plain":
-                            times = model.plain(key)
-                            jobs.append(plain_job(args, model, exp, config, impl, i, times[i], concs, rep, directory,
-                                                  times, model.names[key], ""))
-                        elif config == "replicated":
-                            keys = model.best_replicas(variant)
-                            times = model.replicate(keys)
-                            jobs.append(plain_job(args, model, exp, config, impl, i, times[i], concs, rep, directory,
-                                                  times, "+".join(model.names[k] for k in keys), variant))
-                        elif config == "near":
-                            d = model.distance(i, key)
-                            for conc in concs:
-                                dirc = directory / f"conc{conc}" if len(concs) > 1 else directory
-                                jobs.append(signer_job(
-                                    args, model, exp, config, impl, i,
-                                    [("plain-ed25519", "plain-ed25519:1:1", False), ("plain-rsa", "plain-rsa:1:1", False)],
-                                    ["fastest"], g(d), [0.0], conc, rep, dirc, model.near(key)[i],
-                                    model.names[key], "", 1,
-                                ))
-                        else:
-                            rtt_spec = "/".join(g(model.distance(i, j)) for j in range(SIGNERS))
-                            predicted = model.split(variant)[i]
-                            # E3는 frost만 쓴다. 여유 signer 수마다 정책이 다르다.
-                            policies = ["fastest" if s == 0 else f"hedge{variant + s}" for s in spares]
-                            kinds = [("frost-pre", f"frost:{variant}:{SIGNERS}:pre", True)]
-                            if exp != "E3":
-                                kinds.append(("rsa", f"rsa:{variant}:{SIGNERS}", False))
-                                policies = ["fastest"]
-                            for conc in concs:
-                                dirc = directory / f"conc{conc}" if len(concs) > 1 else directory
-                                jobs.append(signer_job(
-                                    args, model, exp, config, impl, i, kinds, policies, rtt_spec, losses, conc, rep,
-                                    dirc, predicted, f"{SIGNERS}곳", variant, SIGNERS,
-                                ))
+            for kind in kinds:
+                for impl in impls:
+                    for i in locations:
+                        for rep in range(1, repeats + 1):
+                            label = {"plain": "plain", "near": "near", "split": f"split_t{variant}",
+                                     "replicated": f"replicated_k{variant}"}[config]
+                            if kind:
+                                label += f"_{kind}"
+                            directory = args.out / exp / label / impl / slug(model.names[i])
+                            if repeats > 1:
+                                directory = directory / f"run{rep}"
+                            if config == "plain":
+                                times = model.plain(key)
+                                jobs.append(plain_job(args, model, exp, config, impl, i, times[i], concs, rep,
+                                                      directory, times, model.names[key], "", kind))
+                            elif config == "replicated":
+                                keys = model.best_replicas(variant)
+                                times = model.replicate(keys)
+                                jobs.append(plain_job(args, model, exp, config, impl, i, times[i], concs, rep,
+                                                      directory, times, "+".join(model.names[k] for k in keys), variant,
+                                                      kind))
+                            elif config == "near":
+                                d = model.distance(i, key)
+                                # E5는 키 서버(signer 1)를 멈춘다. 멈춘 뒤에는 연결이 실패해야 한다.
+                                stop = (1, None) if exp == "E5" else None
+                                for conc in concs:
+                                    dirc = directory / f"conc{conc}" if len(concs) > 1 else directory
+                                    jobs.append(signer_job(
+                                        args, model, exp, config, impl, i,
+                                        [("plain-ed25519", "plain-ed25519:1:1"), ("plain-rsa", "plain-rsa:1:1")],
+                                        ["fastest"], g(d), [0.0], conc, rep, dirc, model.near(key)[i],
+                                        model.names[key], "", 1, stop,
+                                    ))
+                            else:
+                                rtt_spec = "/".join(g(model.distance(i, j)) for j in range(SIGNERS))
+                                predicted = model.split(variant)[i]
+                                # 여유 signer 수마다 정책이 다르다. 0대는 fastest, s대는 frost hedge(t+s), rsa first.
+                                policies = ["fastest" if s == 0 else f"hedge{variant + s}" for s in spares]
+                                tokens = [("frost-pre", f"frost:{variant}:{SIGNERS}:pre")]
+                                if exp == "E5":
+                                    tokens.append(("rsa", f"rsa:{variant}:{SIGNERS}"))
+                                    if any(s for s in spares):
+                                        policies.append("first")
+                                elif exp != "E3":
+                                    tokens.append(("rsa", f"rsa:{variant}:{SIGNERS}"))
+                                    policies = ["fastest"]
+                                stop = None
+                                if exp == "E5":
+                                    # 사용자에게 가장 가까운 signer는 같은 지역의 signer다. 멈춘 뒤 t번째로 가까운 곳을 예측한다.
+                                    counts = [1] * SIGNERS
+                                    counts[i] = 0
+                                    stop = (i + 1, model.split(variant, counts)[i])
+                                for conc in concs:
+                                    dirc = directory / f"conc{conc}" if len(concs) > 1 else directory
+                                    jobs.append(signer_job(
+                                        args, model, exp, config, impl, i, tokens, policies, rtt_spec, losses, conc,
+                                        rep, dirc, predicted, f"{SIGNERS}곳", variant, SIGNERS, stop,
+                                    ))
     # plain과 replicated는 conc 목록을 한 명령에 담으므로, concs가 여러 개여도 명령은 하나다.
     return jobs
 
 
 FIELDS = ["exp", "cell", "config", "impl", "location", "scheme", "t", "k", "key_places", "policy", "loss_pct", "conc",
-          "rep", "client_rtt_ms", "signer_rtts_ms", "predicted_ms"]
+          "rep", "client_rtt_ms", "signer_rtts_ms", "predicted_ms", "stop_at_s", "stopped", "predicted_after_ms",
+          "expect_after"]
 
 
 def write_files(args, jobs: list[Job]) -> tuple[Path, Path]:
@@ -283,11 +384,17 @@ def main() -> None:
     parser.add_argument("--l", type=float, default=placement.DEFAULT_L, help="사용자에서 가장 가까운 지역까지의 왕복(ms)")
     parser.add_argument("--same", type=float, default=placement.DEFAULT_SAME, help="같은 지역 signer까지의 왕복(ms)")
     parser.add_argument("--client", default="quic-go", help="client 구현체(run.py의 --client)")
-    parser.add_argument("--server-cpus", default="4,5", help="서버(coordinator)에 줄 CPU")
-    parser.add_argument("--client-cpus", default="6,7", help="client에 줄 CPU. 동시 연결이 많으면 늘린다")
-    parser.add_argument("--signer-cpu-list", default="0,1,2,3",
-                        help="signer에 줄 CPU 목록. signer보다 짧으면 되풀이해 CPU를 나눠 쓴다")
-    parser.add_argument("--signer-cpus", type=int, default=1, help="signer 한 대가 쓰는 CPU 수")
+    parser.add_argument("--runner", choices=["docker", "local"], default="docker",
+                        help="docker는 run.py와 run_sign.py, local은 run_local.py")
+    parser.add_argument("--cert-kinds", default="ed25519,rsa",
+                        help="local에서 일반 서버를 측정할 인증서 종류 목록. docker는 P-256 하나다")
+    parser.add_argument("--rate", type=float, help="초당 시작하는 연결 수. E5의 기본값은 20이다")
+    parser.add_argument("--stop-at", type=float, dest="stop_at", help="E5에서 signer를 멈추는 시각(측정 시작 뒤 초). 기본값 15")
+    parser.add_argument("--server-cpus", help="서버(coordinator)에 줄 CPU. docker 기본값 4,5. local은 주지 않으면 실행기에 맡긴다")
+    parser.add_argument("--client-cpus", help="client에 줄 CPU. docker 기본값 6,7. 동시 연결이 많으면 늘린다")
+    parser.add_argument("--signer-cpu-list",
+                        help="signer에 줄 CPU 목록. signer보다 짧으면 되풀이해 CPU를 나눠 쓴다. docker 기본값 0,1,2,3")
+    parser.add_argument("--signer-cpus", type=int, help="signer 한 대가 쓰는 CPU 수. docker 기본값 1")
     parser.add_argument("--python", default="python3", help="실행기를 부를 인터프리터")
     parser.add_argument("--dry-run", action="store_true", help="실행하지 않고 명령만 출력한다")
     args = parser.parse_args()
