@@ -97,15 +97,60 @@ $$
 | `docs/experiment-plan.md` | 실험 계획서. 상황, 문제, 예측, 판정 기준 |
 | `data/geo/` | 지역 간 왕복 시간 자료와 출처 |
 | `harness/` | QUIC 서버 4개, client, signer, coordinator, 실행·집계 스크립트 |
+| `harness/placement.py`, `geo_campaign.py`, `analyze_geo.py` | 예측값 계산, 측정 명령 생성, 결과 집계. 시험은 `harness/tests/` |
 | `results/` | 측정 결과 |
-| `docs/` | 이전 단계의 문제 정의, 실험 설계, 결과 문서, 작업 일지 |
+| `docs/` | 이전 단계의 문제 정의, 실험 설계, 결과 문서, 작업 일지, 이전 README(`legacy-readme.md`) |
 | `paper/`, `slides/` | 이전 단계의 논문 초안과 발표 자료 |
 
 ## 실행
 
 측정에는 Linux, Docker, Python 3.10 이상이 필요하다. 지연과 손실은 컨테이너 안에서 `tc netem`으로 넣는다.
 
-<!-- 작업 에이전트: 아래 명령은 실제로 만든 도구의 이름과 옵션에 맞춰 채우고, 실행해서 확인한 것만 남긴다. -->
+아래 명령은 저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더다. 저장소 밖에 둔다.
+
+```sh
+OUT=/path/to/qth-geo-results
+```
+
+Docker가 필요 없는 명령이다. 직접 실행해 확인했다.
+
+```sh
+# 예측값 계산: 네 구성의 사용자 위치별 연결 시간
+python3 harness/placement.py data/geo/rtt_azure.csv configs
+
+# 조각 배치 전수 탐색: t별로 평균이 가장 작은 배치 (CSV와 Markdown을 OUT에도 쓴다)
+python3 harness/placement.py data/geo/rtt_azure.csv --out "$OUT/placement" sweep
+
+# 측정 명령 확인: 실행하지 않고 명령과 예측값(predictions.csv)만 만든다
+python3 harness/geo_campaign.py E1 --out "$OUT" --dry-run
+
+# 단위 시험
+python3 -m unittest discover -s harness/tests
+```
+
+Docker가 필요한 명령이다. 이 저장소의 작업 서버에서는 Docker 권한이 없어 돌려 보지 못했다.
+
+```sh
+# E1 측정. 명령을 만들어 실행기를 차례로 부른다. 끝난 조건은 건너뛰므로 다시 실행해도 된다.
+python3 harness/geo_campaign.py E1 --out "$OUT"
+
+# 한 구현체, 한 사용자 위치만
+python3 harness/geo_campaign.py E1 --out "$OUT" --impls quic-go --locations "Southeast Asia"
+
+# CPU 코어가 8개인 장비. signer 9대가 CPU 0~3을 나눠 쓴다(기본값).
+python3 harness/geo_campaign.py E1 --out "$OUT" --server-cpus 4,5 --client-cpus 6,7 --signer-cpu-list 0,1,2,3
+
+# E2(t와 복사 곳 수), E3(손실과 여유 signer), E4(동시 연결)
+python3 harness/geo_campaign.py E2 --out "$OUT"
+python3 harness/geo_campaign.py E3 --out "$OUT"
+python3 harness/geo_campaign.py E4 --out "$OUT" --client-cpus 6,7,14,15
+```
+
+측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 가짜 결과 폴더로 단위 시험을 했고, 실제 측정 결과로는 아직 돌려 보지 않았다.
+
+```sh
+python3 harness/analyze_geo.py "$OUT/E1"   # table.csv와 report.md를 "$OUT/E1"에 쓴다
+```
 
 ## 한계
 
