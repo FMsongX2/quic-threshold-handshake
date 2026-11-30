@@ -199,6 +199,73 @@ class Verdicts(Fixture):
         self.assertIn("성립하지 않는다", text)
 
 
+class Decomposition(Fixture):
+    def test_parts_add_up_to_the_connection_time(self):
+        folder = self.make("E1", {("plain", "p256"): 0.5, ("near", "plain-ed25519"): 0.5, ("near", "plain-rsa"): 0.5,
+                                  ("split", "frost-pre"): 1.0, ("split", "rsa"): 1.0, ("replicated", "p256"): 0.5})
+        groups = analyze_geo.summarize_groups(analyze_geo.load_rows([folder]), 9)
+        for g in groups:
+            self.assertAlmostEqual(g["client_mean"] + g["sign_mean"] + g["rest_mean"], g["mean"], places=6)
+        plain = analyze_geo.pick(groups, config="plain")
+        self.assertFalse(plain["has_sign"])
+        self.assertEqual(plain["sign_mean"], 0.0)
+        self.assertAlmostEqual(plain["client_mean"], plain["pred_mean"])  # client 왕복이 L + d
+        self.assertAlmostEqual(plain["rest_mean"], 0.4, places=6)
+        split = analyze_geo.pick(groups, label="쪼갬 t=3", scheme="frost-pre")
+        self.assertAlmostEqual(split["client_mean"], 20.0)
+        self.assertAlmostEqual(split["sign_mean"], 1.0)
+        # 가짜 서명 지연이 1 ms라서 나머지가 크고 c는 음수다. c = 서명 지연 - (예측 - L)
+        self.assertAlmostEqual(split["c_mean"], 1.0 - (split["pred_mean"] - 20.0), places=6)
+        near = analyze_geo.pick(groups, config="near", scheme="plain-rsa")
+        self.assertIsNone(near["c_mean"])
+
+    def test_rest_can_be_negative(self):
+        # 서명 지연 중앙값이 연결 시간 중앙값에서 client 왕복을 뺀 값보다 크면 나머지가 음수다.
+        member = {"client_rtt_ms": "20", "d_sign_p50": 60.0, "p50": 75.0, "predicted": 70.0, "period": "",
+                  "config": "split"}
+        parts = analyze_geo.decompose([member])
+        self.assertAlmostEqual(parts["rest_mean"], -5.0)
+        self.assertAlmostEqual(parts["c_mean"], 60.0 - (70.0 - 20.0))
+        group = {"measured": 1, "locations": 1, "period": "", "exp": "E1", "label": "쪼갬 t=3", "impl": "quic-go",
+                 "scheme": "frost-pre", "policy": "fastest", "loss": 0.0, "conc": 1, "mean": 75.0, **parts}
+        self.assertIn("-5.0", "\n".join(analyze_geo.decomposition_table([group])))
+        self.assertIn("음수가 될 수 있다", "\n".join(analyze_geo.decomposition_table([group])))
+
+    def test_report_has_the_table(self):
+        folder = self.make("E1", {})
+        text = analyze_geo.report([folder], analyze_geo.load_rows([folder]), 9)
+        self.assertIn("## 시간 분해", text)
+        self.assertIn("| 실험 | 구성 | 구현체 | 서명 방식 | 정책 | 손실(%) | 동시 연결 | 측정한 위치 | client 왕복 |", text)
+
+
+class SignerCounts(Fixture):
+    def test_label_names_n_unless_full(self):
+        self.assertEqual(analyze_geo.config_label({"config": "split", "t": "3", "n": "9"}), "쪼갬 t=3")
+        self.assertEqual(analyze_geo.config_label({"config": "split", "t": "3", "n": "5"}), "쪼갬 t=3 n=5")
+        self.assertEqual(analyze_geo.config_label({"config": "split", "t": "3"}), "쪼갬 t=3")
+
+    def test_table_by_n(self):
+        folder = self.make("E2", lambda row: 0.5 if row["config"] != "split" else 1.0)
+        rows = analyze_geo.load_rows([folder])
+        groups = analyze_geo.summarize_groups(rows, 9)
+        lines = analyze_geo.signer_count_table(groups)
+        frost = [l for l in lines if l.startswith("| quic-go | frost-pre |")]
+        self.assertEqual(len(frost), 10)  # n=9는 t=2~5, n=3,5,7은 t=2,3
+        cells = [[c.strip() for c in l.strip("|").split("|")] for l in frost]
+        self.assertEqual([(c[2], c[3]) for c in cells][:3], [("2", "3"), ("2", "5"), ("2", "7")])
+        n3 = next(c for c in cells if (c[2], c[3]) == ("2", "3"))
+        self.assertEqual(n3[7], "123.1")  # 계산 평균
+        self.assertEqual(n3[6], "243.4")  # 측정 최댓값: 242.5 + 1 - 0.1(중앙값이 한 칸 아래)
+        self.assertEqual(n3[4], "9/9")
+
+    def test_other_n_do_not_mix_with_full_n(self):
+        folder = self.make("E2", {}, signer_counts="5,9", locations="East US,Southeast Asia")
+        groups = analyze_geo.summarize_groups(analyze_geo.load_rows([folder]))
+        labels = {g["label"] for g in groups if g["config"] == "split"}
+        self.assertIn("쪼갬 t=3", labels)
+        self.assertIn("쪼갬 t=3 n=5", labels)
+
+
 LOCAL = dict(runner="local", server_cpus=None, client_cpus=None, signer_cpu_list=None, signer_cpus=None)
 
 

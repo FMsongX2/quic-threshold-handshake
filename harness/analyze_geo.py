@@ -34,6 +34,8 @@ COLUMNS = [
     "연결 시간 중앙값(ms)", "연결 시간 p95(ms)", "연결 시간 p99(ms)", "서명 지연 중앙값(ms)", "계산 예측값(ms)",
     "측정-예측(ms)",
 ]
+# 모든 지역에 signer를 둔 구성의 signer 수. geo_campaign.SIGNERS와 같다.
+FULL_SIGNERS = 9
 # E5에서 멈춘 시각을 기준으로 나누는 구간 이름.
 BEFORE, AFTER = "멈추기 전", "멈춘 뒤"
 # 서명 방식이 같은 일반 서버와 비교한다. 같은 쪽: Ed25519 일반 서버 대 FROST, RSA 일반 서버 대 threshold RSA.
@@ -49,7 +51,9 @@ def config_label(row: dict) -> str:
     """구성 이름. 쪼갬은 t를, 복사는 곳 수를 붙인다."""
     name = CONFIG_NAMES[row["config"]]
     if row["config"] == "split":
-        return f"{name} t={row['t']}"
+        n = row.get("n", "")
+        # 모든 지역(9곳)에 signer를 둔 구성은 n을 적지 않는다.
+        return f"{name} t={row['t']}" + (f" n={n}" if n not in ("", None, str(FULL_SIGNERS)) else "")
     if row["config"] == "replicated":
         return f"{name} {row['k']}곳"
     return name
@@ -126,7 +130,7 @@ def load_rows(folders: list[Path]) -> list[dict]:
         for p in predictions:
             samples = read_samples(find_cell(folder, p))
             for period in periods(p):
-                key = (p["exp"], p["config"], p["impl"], p["location"], p["scheme"], p["t"], p["k"], p["policy"],
+                key = (p["exp"], p["config"], p["impl"], p["location"], p["scheme"], p["t"], p.get("n", ""), p["k"], p["policy"],
                        float(p["loss_pct"]), int(p["conc"]), period)
                 entry = pooled.setdefault(key, {"p": p, "n": 0, "ok": [], "d_sign": [], "cells": 0, "done": 0})
                 entry["cells"] += 1
@@ -146,6 +150,7 @@ def load_rows(folders: list[Path]) -> list[dict]:
         rows.append({
             **p,
             "label": config_label(p),
+            "signers": p.get("n", ""),
             "loss": float(p["loss_pct"]),
             "conc": int(p["conc"]),
             "period": period,
@@ -179,6 +184,27 @@ def group_key(r: dict) -> tuple:
     return (r["exp"], r["config"], r["label"], r["impl"], r["scheme"], r["policy"], r["loss"], r["conc"], r["period"])
 
 
+def decompose(done: list[dict]) -> dict:
+    """연결 시간 중앙값을 client 왕복, 서명 지연 중앙값, 나머지로 나눈다. 사용자 위치별 값의 평균이다.
+
+    client 왕복은 predictions.csv의 client_rtt_ms다. 쪼갬과 근처 서버는 L이고 일반 서버는 L + d다.
+    서명 지연은 서버 추적의 total_ns 중앙값이고, 일반 서버는 서명 지연이 없어 0으로 둔다.
+    나머지는 측정 연결 시간 - client 왕복 - 서명 지연이다. 음수가 될 수 있다. 서명 지연의 중앙값과 연결 시간의
+    중앙값은 서로 다른 표본의 중앙값이고, 서명 지연에는 예열 연결의 서명이 들어 있기 때문이다.
+    c는 쪼갬의 서명 지연에서 t번째로 가까운 signer까지의 왕복(계산)을 뺀 값이다. 조각 서명과 합치기에 드는 추가 시간이다."""
+    if not done:
+        return {"client_mean": None, "sign_mean": None, "rest_mean": None, "c_mean": None, "has_sign": False}
+    client = [float(m["client_rtt_ms"]) for m in done]
+    sign = [m["d_sign_p50"] or 0.0 for m in done]
+    rest = [m["p50"] - c - d for m, c, d in zip(done, client, sign)]
+    has_sign = all(m["d_sign_p50"] is not None for m in done)
+    c_mean = None
+    if has_sign and done[0]["config"] == "split" and all(m["predicted"] is not None and not m["period"] for m in done):
+        c_mean = statistics.fmean(d - (m["predicted"] - c) for m, c, d in zip(done, client, sign))
+    return {"client_mean": statistics.fmean(client), "sign_mean": statistics.fmean(sign), "rest_mean": statistics.fmean(rest),
+            "c_mean": c_mean, "has_sign": has_sign}
+
+
 def summarize_groups(rows: list[dict], total_locations: int | None = None) -> list[dict]:
     """구성별 평균과 최댓값. 사용자 위치별 중앙값에서 구한다.
 
@@ -200,6 +226,7 @@ def summarize_groups(rows: list[dict], total_locations: int | None = None) -> li
             if any(m["predicted"] is not None for m in members) else None,
             "pred_max": max((m["predicted"] for m in members if m["predicted"] is not None), default=None),
             "p99_mean": statistics.fmean(m["p99"] for m in done) if done else None,
+            **decompose(done),
             "fail": sum(m["n"] - m["ok_count"] for m in members),
             "n": sum(m["n"] for m in members),
         })
@@ -374,6 +401,53 @@ def success_note(rows: list[dict]) -> list[str]:
             f"E5를 뺀 모든 조건에서 연결 {total}회 중 {fail}회가 실패했다." if total else "측정한 연결이 없다.", ""]
 
 
+def signer_count_table(groups: list[dict]) -> list[str]:
+    lines = ["## signer를 둔 지역 수", "",
+             "E2에서 signer를 둔 지역 수 n을 바꾼 결과다. 평균과 최댓값은 사용자 위치별 중앙값에서 구했다. 계산값은 "
+             "`placement.py signers`와 같은 모델이다. 일반 서버는 쪼갬과 서명 방식이 같은 것과 비교한다.", ""]
+    body = []
+    for g in sorted([g for g in groups if g["exp"] == "E2" and g["config"] == "split" and not g["period"]],
+                    key=lambda g: (g["impl"], g["scheme"], g["label"])):
+        n = g["label"].split("n=")[1] if "n=" in g["label"] else str(FULL_SIGNERS)
+        t = g["label"].split("t=")[1].split()[0]
+        base, _ = baseline(groups, "E2", g["impl"], g["scheme"])
+        gain = None if not (base and base["mean"] and g["mean"] is not None) else 1 - g["mean"] / base["mean"]
+        body.append([
+            g["impl"], g["scheme"], t, n, f"{g['measured']}/{g['locations']}", r1(g["mean"]), r1(g["max"]),
+            r1(g["pred_mean"]), r1(g["pred_max"]), r1(base["mean"]) if base else "",
+            "" if gain is None else f"{gain:+.1%}",
+        ])
+    if not body:
+        return lines + ["E2 결과가 없다.", ""]
+    body.sort(key=lambda r: (r[0], r[1], int(r[2]), int(r[3])))
+    return lines + md_table(["구현체", "서명 방식", "t", "n", "측정한 위치", "측정 평균(ms)", "측정 최댓값(ms)", "계산 평균(ms)",
+                             "계산 최댓값(ms)", "일반 서버 평균(ms)", "일반 서버보다 짧아진 비율"], body) + [""]
+
+
+def decomposition_table(groups: list[dict]) -> list[str]:
+    lines = ["## 시간 분해", "",
+             "연결 시간 중앙값을 client 왕복, 서명 지연 중앙값, 나머지로 나눴다. 사용자 위치별 값의 평균이다. 단위는 ms다.",
+             "- client 왕복은 쪼갬과 근처 서버는 `L`, 일반 서버는 `L + d`다.",
+             "- 일반 서버는 서명 지연이 없다. 0으로 둔다.",
+             "- 나머지는 연결 시간 - client 왕복 - 서명 지연이다. 음수가 될 수 있다. 서명 지연 중앙값과 연결 시간 중앙값은 "
+             "서로 다른 표본의 중앙값이고, 서명 지연에는 예열 연결의 서명이 들어 있기 때문이다. 서명이 client 왕복과 겹쳐 "
+             "진행되는 부분이 있으면 나머지가 작아진다.",
+             "- c는 쪼갬의 서명 지연에서 t번째로 가까운 signer까지의 왕복(계산)을 뺀 값이다. 조각 서명과 합치기에 드는 "
+             "추가 시간이다. 이기는 조건 `d_(t)(i) + c < d(i, K)`의 c다.", ""]
+    body = []
+    for g in sorted([g for g in groups if g["measured"] and not g["period"]],
+                    key=lambda g: (g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], g["loss"], g["conc"])):
+        body.append([
+            g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], f"{g['loss']:g}", str(g["conc"]),
+            f"{g['measured']}/{g['locations']}", r1(g["client_mean"]), r1(g["sign_mean"]) if g["has_sign"] else "없음",
+            r1(g["rest_mean"]), r1(g["mean"]), r1(g["c_mean"]),
+        ])
+    if not body:
+        return lines + ["측정한 조건이 없다.", ""]
+    return lines + md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "측정한 위치", "client 왕복",
+                             "서명 지연", "나머지", "연결 시간 (합)", "c"], body) + [""]
+
+
 def report(folders: list[Path], rows: list[dict], total_locations: int | None = None) -> str:
     groups = summarize_groups(rows, total_locations)
     done = sum(1 for r in rows if r["p50"] is not None)
@@ -393,7 +467,9 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
         ])
     out += md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "구간", "측정한 위치", "측정 평균",
                      "측정 최댓값", "계산 평균", "계산 최댓값", "평균 차이"], body)
-    out += ["", "# 판정", ""]
+    out += [""]
+    out += decomposition_table(groups) + signer_count_table(groups)
+    out += ["# 판정", ""]
     out += judge_e1(groups, rows) + [""] + judge_e2(groups) + [""] + judge_e3(rows) + [""] + judge_e5(rows) + success_note(rows)
     out += ["## 전체 표", "", "표는 `table.csv`와 같다.", ""]
     out += md_table(COLUMNS, table_rows(rows))
