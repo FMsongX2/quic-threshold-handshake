@@ -78,6 +78,15 @@ INJECT_SERVERS = {
     "quiche": ("qth-server-quiche", "--", "--sign-delay-ms"),
     "s2n-quic": ("qth-server-s2n", "--", "--sign-delay-ms"),
 }
+# Servers that cannot hold a certificate key of this kind in local key mode
+# (checked on 2026-12-01 with the sources in harness/servers).
+UNSUPPORTED_CERTS = {
+    ("aioquic", "ed25519"): "server.py accepts only EC private keys",
+    ("aioquic", "rsa"): "server.py accepts only EC private keys",
+    ("quiche", "ed25519"): "the key method signs only ECDSA_SECP256R1_SHA256; every handshake ends with INTERNAL_ERROR",
+    ("quiche", "rsa"): "the key method signs only ECDSA_SECP256R1_SHA256; every handshake ends with INTERNAL_ERROR",
+    ("s2n-quic", "ed25519"): "the server loads only P-256 and RSA keys",
+}
 CLIENT_PROGRAMS = {"quic-go": "qth-client", "s2n-quic": "qth-client-s2n"}
 
 
@@ -418,6 +427,13 @@ def inject(args) -> None:
     for server in servers:
         if server not in INJECT_SERVERS:
             raise SystemExit(f"unknown server {server}")
+    if not args.allow_unsupported_cert:
+        for server in servers:
+            if reason := UNSUPPORTED_CERTS.get((server, args.cert_kind)):
+                raise SystemExit(
+                    f"{server} cannot serve a {args.cert_kind} key: {reason}. "
+                    "Remove it from --servers, or give --allow-unsupported-cert to record the failure."
+                )
     ensure_certs(args.certs, args.cert_kind)
     programs = ["qth-netproxy", CLIENT_PROGRAMS[args.client], *(INJECT_SERVERS[s][0] for s in servers)]
     require_binaries(programs)
@@ -688,6 +704,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--client-cpus", default="", help=f"default {CLIENT_CPUS}; with --concs of {CLIENT_WIDE_CONC} or more every core the other roles leave free")
     p.add_argument("--certs", type=Path, default=None, help="directory of cert.pem and key.pem, made if missing; one directory per kind, default $QTH_ROOT/certs/<kind>")
     p.add_argument("--cert-kind", default="p256", choices=sorted(CERT_KINDS), help="certificate key: p256 (as run.py), ed25519 or rsa (2048 bits)")
+    p.add_argument("--allow-unsupported-cert", action="store_true", help="run server and certificate kind combinations that are known not to work")
     add_local_options(p)
     p.set_defaults(func=inject)
 
