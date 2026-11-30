@@ -174,7 +174,7 @@ signer를 둔 지역 수 n을 바꾼 계산이다(`placement.py signers`). 평�
 - 구현체: quic-go, quiche, s2n-quic, aioquic
 - 서명 방식: FROST(Ed25519)와 threshold RSA. 일반 서버와 키 서버는 보통의 Ed25519와 RSA를 쓴다.
 - 반복: 중앙값 실험은 조건마다 200회, 꼬리 실험은 1,000회씩 5회
-- 정확성: 모든 서명이 표준 검증을 통과하고 연결이 전부 성공해야 한다.
+- 정확성: 모든 서명이 표준 검증을 통과하고 연결이 전부 성공해야 한다. coordinator가 서명마다 표준 라이브러리로 검증하고(`harness/internal/tsig/coordinator.go`의 `verify`), 통과하지 못하면 오류로 센다. FROST의 nonce를 두 번 쓰지 않는 것은 아래 "nonce를 한 번만 쓴다"에서 코드를 읽어 확인한 것만 적는다.
 - 계산에 쓴 왕복 시간을 그대로 넣는다. client와 서버 사이는 `L`이고, 서버와 signer 사이는 지역 간 왕복 시간이다. 지연은 컨테이너 안에서 `tc netem`으로 넣는다.
 
 ### 측정 방법
@@ -256,6 +256,17 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 7. E2, E3, E4, E5를 같은 도구로 측정하고 판정한다.
 8. E6은 도구를 더한 뒤에 측정한다.
 
+### nonce를 한 번만 쓴다
+
+FROST에서 같은 nonce로 서명을 두 번 만들면 키 조각이 드러난다. 코드를 읽어 확인한 것은 다음과 같다. 사전 계산 풀을 쓰는 FROST(`frost:t:n:pre`)가 대상이다.
+
+- signer는 요청마다 FROST library(`bytemare/frost`)의 `Commit`으로 nonce를 새로 만든다(`harness/internal/tsig/signer.go` 151행). 이 저장소의 코드는 nonce를 정하는 `HidingRandom`과 `BindingRandom`을 쓰지 않는다. library가 난수로 만든다.
+- 서명 share를 만드는 `Sign`은 share를 만든 뒤 그 nonce를 0으로 지우고 기록에서 뺀다(library의 `signer.go` 147행과 70~77행). 같은 commitment로 두 번째 `Sign`을 부르면 "알 수 없는 commitment"라는 오류가 난다(같은 파일 210~214행, 107행의 설명). signer의 `Commit`과 `Sign`은 같은 lock(`frostMu`) 안에서 돌아서 두 요청이 동시에 같은 nonce를 쓰지 못한다(`signer.go` 137행).
+- coordinator는 풀에서 commitment를 꺼내면 그것을 풀에 되돌려 놓지 않는다. 채널에서 꺼내는 것이 한 번뿐이다(`coordinator.go` 624행, `hedge.go` 41행). 서명이 실패해도 같은 commitment로 sign 요청을 다시 보내는 코드는 없다. 다시 보내는 곳은 0-RTT를 서버가 거절한 뒤의 재전송뿐이고(`transport.go` 358행), 거절된 요청은 처리되지 않은 것이다.
+- 여유 요청(hedge)에서는 한 signer가 세션마다 다른 commitment를 받는다. 세션마다 쓴 개수 `used[i]`를 올려 가며 하나씩 나눠 주고 세션은 한 번만 시작한다(`hedge.go` 174~184행).
+- 시험은 이 저장소의 `harness/internal/tsig/tsig_test.go`에 있는 것 가운데 두 가지다. `TestSignaturesVerifyWithStandardLibrary`는 사전 계산 풀과 여유 요청을 포함한 FROST 서명 모두를 표준 라이브러리로 검증한다. 이 서버에서 통과했다(200초). `TestFrostKeepsCommitmentAndSignOnOneShard`는 풀보다 많은 서명 40개를 process 여럿인 signer에 보내 오류가 없는지 본다. 이 서버에서 통과했다.
+- 같은 commitment로 두 번째 서명 요청을 거절하는지는 저장소의 시험에 없다. 일회성 시험으로 확인했다. 두 번째 요청이 같은 메시지든 다른 메시지든 signer가 거절했다. 이 시험은 저장소에 넣지 않았다.
+
 ## 수업 개념과의 대응
 
 | 이 프로젝트에서 한 것 | 수업 개념 | 실험 |
@@ -263,10 +274,13 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 | 서명을 signer에게 맡김 | Offloading / distributed computing (W1) | E1 |
 | 연결 시간 모델과 이기는 조건 | Communication overhead (W2) | E1, E2 |
 | signer 고르기와 signer별 요청 몫 | Load balancing (W2) | E1의 계산, E4 |
-| signer 수와 부하를 바꾼 측정 | Strong / weak scaling (W2) | E2, E4 |
+| signer 수와 부하를 바꾼 측정 | 프로젝트 안내의 "vary data size and workers". 수업 정의의 strong / weak scaling은 아니다. n을 바꾸면 처리량이 아니라 거리가 바뀐다 | E2, E4 |
+| 코어 수를 바꾼 처리율 측정 | Speed-up과 efficiency, strong scaling (W2). 처리율의 비로 계산한다 | 이전 단계 |
 | 여유 요청. 기다리는 시간을 줄이고 계산을 더 쓴다 | 강의 2의 시간 분해 (COMPUTATION + COORDINATION + IDLE) | E3, E6 |
 | signer 안의 락 병목과 코어당 프로세스 | Shared data와 lock (W4–5), Threads (W3) | 이전 단계 |
 | 문턱 규칙 | 강의 12의 majority protocol과 닮았다. 같은 것은 아니다 | E5 |
+
+이전 단계의 코어 수 측정(`docs/results-phase3-cores.md`, `results-phase3-scaling.md`)은 이런 조건이었다. rate를 찾은 단계에서 signer는 2대, t=2이고 서명 하나의 일은 같다. signer의 CPU만 1, 2, 4개로 바꿨다. 값은 유지된 가장 큰 rate(초당 서명 수)이고, 고정된 일이 끝나는 시간이 아니다. 그래서 speedup은 처리율의 비다. FROST에서 "CPU마다 process 하나"로 나눈 조건은 process 수도 함께 바뀐다. coordinator는 process 8개로 고정했다.
 
 쓰는 낱말에서 주의할 것은 셋이다.
 
@@ -283,6 +297,7 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 - 사용자가 아홉 지역에 고르게 퍼져 있다고 가정한다.
 - `L`을 20 ms로 고정했다. 사용자마다 다른 값은 다루지 않는다.
 - 요청은 고르게 나뉘지 않는다. 지역마다 signer 한 대이고 사용자가 아홉 지역에 한 명씩일 때, 가까운 t곳에 요청하면 signer마다 받는 몫이 다르다. t=2에서는 가장 많이 받는 signer(33%)가 가장 적게 받는 signer(11%)의 3.0배다. t=3은 모두 33%로 고르다. t=4와 t=5는 2.0배와 2.7배다. 계산이다(`placement.py load`). 측정은 하지 않았다.
+- nonce를 한 번만 쓰는 것은 코드를 읽어 확인한 부분까지만 확인했다. nonce를 지우는 것은 이 저장소의 코드가 아니라 FROST library의 동작이다. 저장소의 시험은 재사용 거절을 직접 확인하지 않는다. nonce를 만드는 난수가 좋은지, library 자체가 맞는지는 보지 않았다. 0-RTT 전송(`quic-0rtt`)에서 서버가 요청을 다시 받는 경우는 확인하지 않았다. 이 실험은 그 전송을 쓰지 않는다.
 - 조각 계산은 보통 서명보다 무겁다. 속도 이득은 거리에서 나오고, CPU는 더 쓴다.
 - coordinator와 signer 사이 인증이 아직 없다.
 - FROST가 만드는 Ed25519 인증서는 브라우저가 받지 않는다. 공개 웹에 쓸 수 있는 쪽은 threshold RSA다.
