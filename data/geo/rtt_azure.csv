@@ -1,0 +1,10 @@
+region,East US,West US 2,Canada Central,North Europe,Germany West Central,France Central,Japan East,Korea Central,Southeast Asia
+East US,0,72,18,72,94,87.5,162,184.5,224
+West US 2,72,0,64,129.5,154.5,149,100.5,124,162.5
+Canada Central,18,64,0,76.5,97,89,160.5,182,222.5
+North Europe,72,129.5,76.5,0,26.5,19.5,226,239,176
+Germany West Central,94,154.5,97,26.5,0,12,235.5,239.5,166.5
+France Central,87.5,149,89,19.5,12,0,230,236.5,162
+Japan East,162,100.5,160.5,226,235.5,230,0,29.5,72
+Korea Central,184.5,124,182,239,239.5,236.5,29.5,0,68
+Southeast Asia,224,162.5,222.5,176,166.5,162,72,68,0
