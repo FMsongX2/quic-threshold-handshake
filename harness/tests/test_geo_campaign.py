@@ -20,7 +20,7 @@ def make_args(out: Path, experiment="E1", **overrides) -> Namespace:
         experiment=experiment, rtt_csv=geo_campaign.DEFAULT_CSV, out=out, locations=None, impls="quic-go", configs=None,
         ts=None, replicas=None, key=None, n=None, repeats=None, losses=None, spares=None, concs=None, l=20.0, same=2.0,
         client="quic-go", server_cpus="4,5", client_cpus="6,7", signer_cpu_list="0,1,2,3", signer_cpus=1,
-        python="python3", dry_run=True, runner="docker", cert_kinds="ed25519,rsa", rate=None, stop_at=None, signer_counts=None, subset_ts="2,3",
+        python="python3", dry_run=True, no_quiet=True, keep_qlog=False, runner="docker", cert_kinds="p256,ed25519,rsa", rate=None, stop_at=None, signer_counts=None, subset_ts="2,3",
     )
     values.update(overrides)
     return Namespace(**values)
@@ -228,19 +228,39 @@ class LocalRunner(unittest.TestCase):
 
     def test_plain_is_measured_once_per_cert_kind(self):
         jobs = [j for j in self.jobs(locations="East US") if j.config == "plain"]
-        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "rsa"])
-        self.assertEqual(sorted(j.directory.parent.parent.name for j in jobs), ["plain_ed25519", "plain_rsa"])
-        self.assertEqual(sorted(j.rows[0]["scheme"] for j in jobs), ["ed25519", "rsa"])
+        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "p256", "rsa"])
+        self.assertEqual(sorted(j.directory.parent.parent.name for j in jobs), ["plain_ed25519", "plain_p256", "plain_rsa"])
+        self.assertEqual(sorted(j.rows[0]["scheme"] for j in jobs), ["ed25519", "p256", "rsa"])
         # 인증서 폴더도 종류별로 나뉜다. 한 폴더에 두 종류가 섞이면 먼저 만든 것을 다시 쓴다.
-        self.assertEqual(len({option(j.argv, "--certs") for j in jobs}), 2)
+        self.assertEqual(len({option(j.argv, "--certs") for j in jobs}), 3)
 
     def test_replicated_is_measured_once_per_cert_kind(self):
         jobs = [j for j in self.jobs(locations="East US") if j.config == "replicated"]
-        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "rsa"])
+        self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), ["ed25519", "p256", "rsa"])
+
+    def test_only_certificate_kinds_the_server_accepts(self):
+        expected = {"quic-go": ["ed25519", "p256", "rsa"], "s2n-quic": ["p256", "rsa"], "aioquic": ["p256"],
+                    "quiche": ["p256"]}
+        for config in ("plain", "replicated"):
+            for impl, kinds in expected.items():
+                jobs = [j for j in self.jobs(locations="East US", impls=impl) if j.config == config]
+                self.assertEqual(sorted(option(j.argv, "--cert-kind") for j in jobs), kinds, (config, impl))
+        # 쪼갬과 근처 서버는 구현체와 상관없이 같다. 서명은 signer가 한다.
+        for impl in expected:
+            self.assertEqual(len([j for j in self.jobs(locations="East US", impls=impl) if j.config in ("near", "split")]), 2)
+
+    def test_e1_condition_count_per_implementation(self):
+        counts = {}
+        for job in self.jobs(impls="quic-go,s2n-quic,aioquic,quiche"):
+            counts[job.impl] = counts.get(job.impl, 0) + len(job.rows)
+        # 일반 서버와 복사는 종류마다, 근처 서버와 쪼갬은 둘씩이다. 사용자 위치 9곳.
+        self.assertEqual(counts, {"quic-go": 10 * 9, "s2n-quic": 8 * 9, "aioquic": 6 * 9, "quiche": 6 * 9})
 
     def test_cert_kinds_option(self):
         jobs = [j for j in self.jobs(locations="East US", cert_kinds="rsa") if j.config == "plain"]
         self.assertEqual([option(j.argv, "--cert-kind") for j in jobs], ["rsa"])
+        jobs = [j for j in self.jobs(locations="East US", cert_kinds="ed25519", impls="aioquic") if j.config == "plain"]
+        self.assertEqual(jobs, [])  # aioquic은 ed25519 인증서를 쓰지 못한다
 
     def test_docker_plain_is_p256_and_has_no_cert_kind(self):
         jobs = [j for j in geo_campaign.build_plan(make_args(self.out, locations="East US")) if j.config == "plain"]

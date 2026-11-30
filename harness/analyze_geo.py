@@ -36,6 +36,9 @@ COLUMNS = [
 ]
 # 모든 지역에 signer를 둔 구성의 signer 수. geo_campaign.SIGNERS와 같다.
 FULL_SIGNERS = 9
+# E5에서 멈춘 시각 직전에 시작한 연결은 서명 도중에 signer가 죽을 수 있다. 멈추기 GRACE_S초 전부터
+# 멈출 때까지 시작한 연결은 어느 구간에도 넣지 않는다. 연결 하나가 0.3초 안에 끝나는 조건이다.
+GRACE_S = 1.0
 # E5에서 멈춘 시각을 기준으로 나누는 구간 이름.
 BEFORE, AFTER = "멈추기 전", "멈춘 뒤"
 # 서명 방식이 같은 일반 서버와 비교한다. 같은 쪽: Ed25519 일반 서버 대 FROST, RSA 일반 서버 대 threshold RSA.
@@ -113,11 +116,12 @@ def periods(p: dict) -> list[str]:
 
 
 def split_samples(samples: dict, period: str) -> tuple[list, list]:
-    """구간에 드는 연결 기록과 서명 기록. 멈춘 시각 이후에 시작한 것이 '멈춘 뒤'다."""
+    """구간에 드는 연결 기록과 서명 기록. 멈춘 시각 이후에 시작한 것이 '멈춘 뒤'다.
+    멈추기 GRACE_S초 전부터 멈출 때까지 시작한 연결은 어느 구간에도 넣지 않는다."""
     stop = samples["stop_ns"]
     if not period or stop is None:
         return (samples["records"], samples["traces"]) if not period else ([], [])
-    keep = (lambda t: t < stop) if period == BEFORE else (lambda t: t >= stop)
+    keep = (lambda t: t < stop - GRACE_S * 1e9) if period == BEFORE else (lambda t: t >= stop)
     return [r for r in samples["records"] if keep(r[0])], [t for t in samples["traces"] if keep(t[0])]
 
 
@@ -362,7 +366,7 @@ def pct(ok: int, n: int) -> str:
 def judge_e5(rows: list[dict]) -> list[str]:
     lines = ["## E5", "",
              "기준: signer 한 대를 멈춘 뒤에도 성공률이 100%다. 쪼갬은 사용자에게 가장 가까운 signer를, 근처 서버 + 키 서버는 "
-             "키 서버를 멈춘다. 멈춘 시각 이후에 시작한 연결이 '멈춘 뒤'다. 판정은 여유 signer를 쓰는 정책"
+             "키 서버를 멈춘다. 멈춘 시각 이후에 시작한 연결이 '멈춘 뒤'다. 멈추기 1초 전부터 멈출 때까지 시작한 연결은 서명 도중에 signer가 죽을 수 있어 두 구간에서 뺐다. 판정은 여유 signer를 쓰는 정책"
              "(FROST는 hedge, threshold RSA는 first)의 쪼갬에만 한다. fastest는 멈춘 signer를 계속 골라 실패하는 것이 "
              "이전 단계의 결과다. 근처 서버 + 키 서버는 실패가 예상이다.", ""]
     e5 = [r for r in rows if r["exp"] == "E5"]

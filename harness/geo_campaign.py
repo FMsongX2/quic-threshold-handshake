@@ -29,7 +29,8 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
   docker  run.py와 run_sign.py handshake. CPU 옵션의 기본값은 코어 8개 장비에 맞춘다.
   local   run_local.py inject와 run_local.py sign handshake. Docker가 필요 없다.
           CPU 옵션은 사용자가 준 것만 명령에 넣고, 나머지는 실행기의 기본값에 맡긴다.
-          일반 서버(plain, replicated)는 인증서 종류별로(--cert-kinds) 따로 측정한다.
+          일반 서버(plain, replicated)는 인증서 종류별로(--cert-kinds) 따로 측정한다. 구현체가 받는
+          종류만 만든다(CERT_SUPPORT).
           docker의 run.py는 P-256 인증서만 만들므로 서명 방식이 p256이다.
 
 --dry-run이면 실행하지 않고 명령만 출력한다. predictions.csv와 commands.sh는 쓴다.
@@ -39,16 +40,21 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
 
 import argparse
 import csv
+import gzip
+import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 HARNESS = Path(__file__).resolve().parent
 sys.path.insert(0, str(HARNESS))
 
+import geo_quiet  # noqa: E402
 import placement  # noqa: E402
 from run_sign import cell_name, parse_config  # noqa: E402
 
@@ -166,11 +172,22 @@ def cpu_flags(args, signers: int = 0) -> list[str]:
     return flags
 
 
-def cert_kinds(args) -> list[str | None]:
-    """일반 서버의 인증서 종류. docker는 P-256 하나(None)이고, local은 --cert-kinds 목록이다."""
+# 키를 가진 서버가 쓸 수 있는 인증서 종류. 서버 코드의 제약이다(docs/local-environment.md 8절).
+CERT_SUPPORT = {
+    "quic-go": ["p256", "ed25519", "rsa"],
+    "s2n-quic": ["p256", "rsa"],
+    "aioquic": ["p256"],
+    "quiche": ["p256"],
+}
+
+
+def cert_kinds(args, impl: str) -> list[str | None]:
+    """일반 서버의 인증서 종류. docker는 P-256 하나(None)다. local은 --cert-kinds 가운데
+    구현체가 받는 종류만 쓴다. 안 되는 조합은 만들지 않는다."""
     if runner(args) == "docker":
         return [None]
-    return [k for k in args.cert_kinds.split(",") if k]
+    wanted = [k for k in args.cert_kinds.split(",") if k]
+    return [k for k in CERT_SUPPORT.get(impl, ["p256"]) if k in wanted]
 
 
 def plain_job(args, model, exp, config, impl, i, rtt, concs, rep, directory, times, key_places, k, kind=None):
@@ -285,11 +302,11 @@ def build_plan(args) -> list[Job]:
             variants = [(t, n) for n in signer_counts for t in ts if t <= n and (n == SIGNERS or t in subset_ts)]
         else:
             variants = replicas if config == "replicated" else [None]
-        # local의 일반 서버는 인증서 종류마다 따로 측정한다.
-        kinds = cert_kinds(args) if config in ("plain", "replicated") else [None]
+        # local의 일반 서버는 구현체가 받는 인증서 종류마다 따로 측정한다.
         for variant in variants:
-            for kind in kinds:
-                for impl in impls:
+            for impl in impls:
+                kinds = cert_kinds(args, impl) if config in ("plain", "replicated") else [None]
+                for kind in kinds:
                     for i in locations:
                         for rep in range(1, repeats + 1):
                             label = {"plain": "plain", "near": "near",
@@ -361,15 +378,22 @@ FIELDS = ["exp", "cell", "config", "impl", "location", "scheme", "t", "n", "k", 
 
 
 def write_files(args, jobs: list[Job]) -> tuple[Path, Path]:
+    """predictions.csv와 commands.sh를 쓴다. 같은 폴더에 구현체나 위치를 나눠 여러 번 돌리므로
+    predictions.csv는 이미 있는 조건을 지우지 않고 합친다(조건 폴더 경로 cell이 열쇠다)."""
     folder = args.out / args.experiment
     folder.mkdir(parents=True, exist_ok=True)
     predictions = folder / "predictions.csv"
+    merged: dict[str, dict] = {}
+    if predictions.exists():
+        with predictions.open(newline="") as f:
+            merged = {row["cell"]: row for row in csv.DictReader(f)}
+    for job in jobs:
+        for row in job.rows:
+            merged[row["cell"]] = {**row, "predicted_ms": f"{row['predicted_ms']:.3f}"}
     with predictions.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
         writer.writeheader()
-        for job in jobs:
-            for row in job.rows:
-                writer.writerow({**row, "predicted_ms": f"{row['predicted_ms']:.3f}"})
+        writer.writerows(merged.values())
     commands = folder / "commands.sh"
     lines = ["#!/usr/bin/env bash", "# geo_campaign.py가 만든 명령이다. 저장소 루트에서 실행한다.", "set -u"]
     for job in jobs:
@@ -403,8 +427,10 @@ def main() -> None:
     parser.add_argument("--client", default="quic-go", help="client 구현체(run.py의 --client)")
     parser.add_argument("--runner", choices=["docker", "local"], default="docker",
                         help="docker는 run.py와 run_sign.py, local은 run_local.py")
-    parser.add_argument("--cert-kinds", default="ed25519,rsa",
-                        help="local에서 일반 서버를 측정할 인증서 종류 목록. docker는 P-256 하나다")
+    parser.add_argument("--cert-kinds", default="p256,ed25519,rsa",
+                        help="local에서 일반 서버를 측정할 인증서 종류 목록. 구현체가 받는 종류만 쓴다. "
+                             "quic-go는 p256·ed25519·rsa, s2n-quic은 p256·rsa, aioquic과 quiche는 p256이다. "
+                             "docker는 P-256 하나다")
     parser.add_argument("--rate", type=float, help="초당 시작하는 연결 수. E5의 기본값은 20이다")
     parser.add_argument("--stop-at", type=float, dest="stop_at", help="E5에서 signer를 멈추는 시각(측정 시작 뒤 초). 기본값 15")
     parser.add_argument("--server-cpus", help="서버(coordinator)에 줄 CPU. docker 기본값 4,5. local은 주지 않으면 실행기에 맡긴다")
@@ -414,6 +440,9 @@ def main() -> None:
     parser.add_argument("--signer-cpus", type=int, help="signer 한 대가 쓰는 CPU 수. docker 기본값 1")
     parser.add_argument("--python", default="python3", help="실행기를 부를 인터프리터")
     parser.add_argument("--dry-run", action="store_true", help="실행하지 않고 명령만 출력한다")
+    parser.add_argument("--no-quiet", action="store_true",
+                        help="한가한지 기다리지 않고 방해도 세지 않는다. 시험용이다")
+    parser.add_argument("--keep-qlog", action="store_true", help="qlog를 지우지 않는다")
     args = parser.parse_args()
     args.out = args.out.resolve()
 
@@ -427,15 +456,90 @@ def main() -> None:
     if args.dry_run:
         return
 
-    failed = []
-    for job in jobs:
-        # 실행기가 끝난 조건(meta.json이 있는 폴더)은 건너뛰므로 다시 실행해도 된다.
-        job.directory.mkdir(parents=True, exist_ok=True)
-        if subprocess.run(job.argv, cwd=REPO).returncode:
-            failed.append(job)
+    failed = run_all(args, jobs)
     for job in failed:
         print(f"실패: {job.config} {job.impl} {job.location}", file=sys.stderr)
     sys.exit(1 if failed else 0)
+
+
+MAX_ATTEMPTS = 6
+
+
+def job_done(args, job: Job) -> bool:
+    """이 명령이 만들 조건이 모두 끝났는지(meta.json이 있는지)."""
+    return all((args.out / job.exp / row["cell"] / "meta.json").exists() for row in job.rows)
+
+
+def cell_dirs(job: Job) -> list[Path]:
+    """명령이 만든 조건 폴더. 방해받아 옮긴 폴더(disturbed*)는 뺀다."""
+    if not job.directory.is_dir():
+        return []
+    return sorted(d for d in job.directory.iterdir() if (d / "meta.json").exists())
+
+
+def shrink(cell: Path, keep_qlog: bool) -> None:
+    """큰 파일을 줄인다. qlog는 연결마다 파일이 하나씩 생기고 분석에 쓰지 않으므로 지운다.
+    연결 기록과 서명 기록은 gzip으로 압축한다(analyze.py의 read_lines가 .gz를 읽는다)."""
+    if not keep_qlog:
+        for name in ("qlog", "signer-qlog"):
+            shutil.rmtree(cell / name, ignore_errors=True)
+    for name in ("client.jsonl", "server-trace.jsonl", "sign.jsonl"):
+        path = cell / name
+        if path.exists():
+            with path.open("rb") as src, gzip.open(str(path) + ".gz", "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            path.unlink()
+
+
+def run_job(args, job: Job, log_path: Path) -> bool:
+    """명령 하나를 돌린다. local에서는 한가한 때까지 기다리고, 방해받았으면 결과를 따로 두고 다시 돌린다.
+
+    돌려놓은 횟수와 방해받은 횟수를 log_path(jsonl)에 적는다. 성공하면 True."""
+    job.directory.mkdir(parents=True, exist_ok=True)
+    quiet = not args.no_quiet
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True)) if quiet else 0.0
+        started = time.time()
+        with (job.directory / "run.log").open("ab") as log:
+            log.write(f"# 시도 {attempt}, {time.ctime(started)}\n".encode())
+            log.flush()
+            proc = subprocess.Popen(job.argv, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+            with geo_quiet.Monitor({proc.pid}) as monitor:
+                code = proc.wait()
+        report = monitor.report()
+        cells = cell_dirs(job)
+        for cell in cells:
+            shrink(cell, args.keep_qlog)
+        entry = {"exp": job.exp, "config": job.config, "impl": job.impl, "location": job.location, "attempt": attempt,
+                 "returncode": code, "waited_s": round(waited, 1), "started": started, "seconds": round(time.time() - started, 1),
+                 **report.as_dict(), "cells": [c.name for c in cells]}
+        with log_path.open("a") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        flag = " 방해받음" if report.disturbed and quiet else ""
+        print(f"# {job.config} {job.impl} {job.location} 시도 {attempt} 종료 {code}, {entry['seconds']}초, "
+              f"남의 CPU 평균 {report.mean_cores:.2f}코어 최대 5초 평균 {report.worst_window:.2f}{flag}", flush=True)
+        if code:
+            return False
+        if not (quiet and report.disturbed):
+            return True
+        # 방해받은 결과는 지우지 않는다. disturbed<시도>/ 아래로 옮기고 다시 돌린다.
+        spare = job.directory / f"disturbed{attempt}"
+        spare.mkdir(exist_ok=True)
+        for cell in cells:
+            shutil.move(str(cell), str(spare / cell.name))
+    return False
+
+
+def run_all(args, jobs: list[Job]) -> list[Job]:
+    log_path = args.out / args.experiment / "campaign-log.jsonl"
+    failed = []
+    for job in jobs:
+        if job_done(args, job):
+            continue
+        # 실행기가 끝난 조건(meta.json이 있는 폴더)은 건너뛰므로 다시 실행해도 된다.
+        if not run_job(args, job, log_path):
+            failed.append(job)
+    return failed
 
 
 if __name__ == "__main__":

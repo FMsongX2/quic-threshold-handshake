@@ -276,7 +276,7 @@ class LocalSchemes(Fixture):
                                   ("replicated", "ed25519"): 0.5, ("replicated", "rsa"): 3.0}, **LOCAL)
         rows = analyze_geo.load_rows([folder])
         schemes = {r["scheme"] for r in rows if r["config"] == "plain"}
-        self.assertEqual(schemes, {"ed25519", "rsa"})
+        self.assertEqual(schemes, {"ed25519", "p256", "rsa"})
         groups = analyze_geo.summarize_groups(rows, 9)
         frost = analyze_geo.pick(groups, label="쪼갬 t=3", scheme="frost-pre")
         base, name = analyze_geo.baseline(groups, "E1", "quic-go", "frost-pre")
@@ -320,8 +320,9 @@ class E5Rows(Fixture):
         _, rows = self.e5(lambda row: 15.0 if row["policy"] == "fastest" or row["config"] == "near" else None)
         before = self.by(rows, "split", "frost-pre", "hedge4", analyze_geo.BEFORE)
         after = self.by(rows, "split", "frost-pre", "hedge4", analyze_geo.AFTER)
-        self.assertEqual((before["n"], after["n"]), (150, 50))
-        self.assertEqual((before["ok_count"], after["ok_count"]), (150, 50))
+        # 0.1초 간격 200개, 15초에 멈춘다. 14~15초에 시작한 10개는 경계라서 뺀다.
+        self.assertEqual((before["n"], after["n"]), (140, 50))
+        self.assertEqual((before["ok_count"], after["ok_count"]), (140, 50))
         self.assertAlmostEqual(before["p50"], 46.5)
         self.assertAlmostEqual(after["p50"], after["predicted"])
         self.assertAlmostEqual(after["diff"], 0.0)
