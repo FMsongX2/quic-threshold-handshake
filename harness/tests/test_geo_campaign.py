@@ -20,7 +20,7 @@ def make_args(out: Path, experiment="E1", **overrides) -> Namespace:
         experiment=experiment, rtt_csv=geo_campaign.DEFAULT_CSV, out=out, locations=None, impls="quic-go", configs=None,
         ts=None, replicas=None, key=None, n=None, repeats=None, losses=None, spares=None, concs=None, l=20.0, same=2.0,
         client="quic-go", server_cpus="4,5", client_cpus="6,7", signer_cpu_list="0,1,2,3", signer_cpus=1,
-        python="python3", dry_run=True, runner="docker", cert_kinds="ed25519,rsa", rate=None, stop_at=None,
+        python="python3", dry_run=True, runner="docker", cert_kinds="ed25519,rsa", rate=None, stop_at=None, signer_counts=None, subset_ts="2,3",
     )
     values.update(overrides)
     return Namespace(**values)
@@ -109,12 +109,53 @@ class Plan(unittest.TestCase):
         self.assertEqual(Path(plain["cell"]).name, "quic-go_rtt38_loss0_d0_c1")
 
     def test_e2_sweeps_t_and_copies(self):
-        jobs = self.jobs("E2", locations="East US")
+        jobs = self.jobs("E2", locations="East US", signer_counts="9")
         splits = sorted(option(j.argv, "--configs") for j in jobs if j.config == "split")
         self.assertEqual(splits, ["frost:2:9:pre,rsa:2:9", "frost:3:9:pre,rsa:3:9", "frost:4:9:pre,rsa:4:9",
                                   "frost:5:9:pre,rsa:5:9"])
         copies = sorted(option(j.argv, "--rtts") for j in jobs if j.config == "replicated")
         self.assertEqual(len(copies), 2)
+
+    def test_e2_varies_the_number_of_signer_regions(self):
+        jobs = [j for j in self.jobs("E2", locations="Southeast Asia") if j.config == "split"]
+        configs = sorted(option(j.argv, "--configs").split(",")[0] for j in jobs)
+        # n = 9는 t = 2~5, n = 3, 5, 7은 t = 2, 3만
+        self.assertEqual(configs, sorted([f"frost:{t}:9:pre" for t in (2, 3, 4, 5)] +
+                                         [f"frost:{t}:{n}:pre" for n in (3, 5, 7) for t in (2, 3)]))
+
+    def test_subset_command_places_signers_in_the_chosen_regions(self):
+        model = placement.Model(*placement.load_rtt(geo_campaign.DEFAULT_CSV))
+        job = next(j for j in self.jobs("E2", locations="Southeast Asia", signer_counts="5")
+                   if j.config == "split" and option(j.argv, "--configs").startswith("frost:3:5"))
+        regions = model.best_subset(5, 3)
+        rtts = [float(v) for v in option(job.argv, "--rtts").split("/")]
+        self.assertEqual(len(rtts), 5)
+        i = model.index("Southeast Asia")
+        self.assertEqual(rtts, [model.distance(i, r) for r in regions])
+        self.assertNotIn(2.0, rtts)  # Southeast Asia에는 signer가 없어 2 ms 항목이 없다
+        self.assertEqual(option(job.argv, "--configs"), "frost:3:5:pre,rsa:3:5")
+        self.assertEqual(option(job.argv, "--signer-cpu-list"), "0,1,2,3,0")
+        row = job.rows[0]
+        self.assertEqual(row["n"], 5)
+        self.assertAlmostEqual(row["predicted_ms"], model.split_subset(3, regions)[i])
+        self.assertTrue(job.directory.parent.parent.name.endswith("_n5"))
+        self.assertTrue(row["key_places"].startswith("5곳: "))
+
+    def test_n9_keeps_the_old_folder_name(self):
+        job = next(j for j in self.jobs("E1", locations="East US") if j.config == "split")
+        self.assertEqual(job.directory.parent.parent.name, "split_t3")
+        self.assertEqual(job.rows[0]["n"], 9)
+
+    def test_signer_counts_option_for_e1(self):
+        jobs = [j for j in self.jobs("E1", locations="East US", signer_counts="5,9") if j.config == "split"]
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(sorted(option(j.argv, "--configs") for j in jobs),
+                         ["frost:3:5:pre,rsa:3:5", "frost:3:9:pre,rsa:3:9"])
+
+    def test_subset_ts_option(self):
+        jobs = [j for j in self.jobs("E2", locations="East US", signer_counts="5", subset_ts="4")
+                if j.config == "split"]
+        self.assertEqual(sorted(option(j.argv, "--configs") for j in jobs), ["frost:4:5:pre,rsa:4:5"])
 
     def test_e3_losses_and_spare_signer(self):
         jobs = self.jobs("E3", repeats=1)

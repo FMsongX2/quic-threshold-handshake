@@ -16,6 +16,8 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
 
   E1  plain, near, split(t=3), replicated(k=3)
   E2  plain, split(t=2~5), replicated(k=2,3). E1과 같은 방법에 t와 복사 곳 수를 바꾼다.
+      signer를 둔 지역 수 n도 바꾼다(--signer-counts, 기본값 3,5,7,9). n이 9보다 작으면 placement.py가
+      고른 지역(크기 n인 부분집합 중 평균이 가장 작은 것)에만 signer를 두고, t는 --subset-ts(기본값 2,3)만 쓴다.
   E3  split의 frost만. 링크 손실 --losses, 여유 signer 0대(fastest)와 1대(hedge t+1)
   E4  plain, split. 동시 연결 --concs
   E5  near, split. 측정 도중 signer를 멈춘다. 쪼갬은 사용자에게 가장 가까운 signer를,
@@ -75,7 +77,7 @@ EXPERIMENTS = {
     "E1": dict(configs="plain,near,split,replicated", ts="3", replicas="3", locations="all", n=200, repeats=1,
                losses="0", spares="0", concs="1", rate=0, stop_at=15),
     "E2": dict(configs="plain,split,replicated", ts="2,3,4,5", replicas="2,3", locations="all", n=200, repeats=1,
-               losses="0", spares="0", concs="1", rate=0, stop_at=15),
+               losses="0", spares="0", concs="1", rate=0, stop_at=15, signer_counts="3,5,7,9"),
     "E3": dict(configs="split", ts="3", replicas="3", locations="Southeast Asia,Germany West Central", n=1000,
                repeats=5, losses="0,1,2", spares="0,1", concs="1", rate=0, stop_at=15),
     "E4": dict(configs="plain,split", ts="3", replicas="3", locations="Southeast Asia,Germany West Central", n=200,
@@ -228,7 +230,8 @@ def signer_job(args, model, exp, config, impl, i, configs, policies, rtt_spec, l
                 name = cell_name(parsed, policy, "quic4", rtt_spec, loss)
                 row = dict(
                     exp=exp, cell=str((directory / name).relative_to(args.out / exp)), config=config, impl=impl,
-                    location=model.names[i], scheme=scheme, t=t, k="", key_places=key_places, policy=policy,
+                    location=model.names[i], scheme=scheme, t=t, n=n_signers if config == "split" else "", k="",
+                    key_places=key_places, policy=policy,
                     loss_pct=loss, conc=conc, rep=rep, client_rtt_ms=model.l, signer_rtts_ms=rtt_spec,
                     predicted_ms=predicted,
                 )
@@ -265,6 +268,8 @@ def build_plan(args) -> list[Job]:
     args.rate_used = pick("rate")
     args.stop_at_used = pick("stop_at")
     repeats = pick("repeats")
+    signer_counts = [int(v) for v in (args.signer_counts or defaults.get("signer_counts", str(SIGNERS))).split(",")]
+    subset_ts = [int(v) for v in args.subset_ts.split(",")]
     key = model.best_key() if args.key is None else model.index(args.key)
     exp = args.experiment
     impls = args.impls.split(",")
@@ -275,7 +280,11 @@ def build_plan(args) -> list[Job]:
             raise ValueError(f"알 수 없는 구성: {config}")
     for config in configs:
         # 구성마다 변하는 값: split은 t, replicated는 복사 곳 수.
-        variants = ts if config == "split" else replicas if config == "replicated" else [None]
+        if config == "split":
+            # n = SIGNERS는 모든 t에, 그보다 작은 n은 subset_ts의 t에만 쓴다(t <= n일 때).
+            variants = [(t, n) for n in signer_counts for t in ts if t <= n and (n == SIGNERS or t in subset_ts)]
+        else:
+            variants = replicas if config == "replicated" else [None]
         # local의 일반 서버는 인증서 종류마다 따로 측정한다.
         kinds = cert_kinds(args) if config in ("plain", "replicated") else [None]
         for variant in variants:
@@ -283,7 +292,9 @@ def build_plan(args) -> list[Job]:
                 for impl in impls:
                     for i in locations:
                         for rep in range(1, repeats + 1):
-                            label = {"plain": "plain", "near": "near", "split": f"split_t{variant}",
+                            label = {"plain": "plain", "near": "near",
+                                     "split": f"split_t{variant[0]}" + (f"_n{variant[1]}" if variant[1] != SIGNERS else "")
+                                     if config == "split" else "",
                                      "replicated": f"replicated_k{variant}"}[config]
                             if kind:
                                 label += f"_{kind}"
@@ -313,35 +324,38 @@ def build_plan(args) -> list[Job]:
                                         model.names[key], "", 1, stop,
                                     ))
                             else:
-                                rtt_spec = "/".join(g(model.distance(i, j)) for j in range(SIGNERS))
-                                predicted = model.split(variant)[i]
+                                t, n_sig = variant
+                                regions = tuple(range(SIGNERS)) if n_sig == SIGNERS else model.best_subset(n_sig, t)
+                                rtt_spec = "/".join(g(model.distance(i, j)) for j in regions)
+                                predicted = model.split_subset(t, regions)[i]
                                 # 여유 signer 수마다 정책이 다르다. 0대는 fastest, s대는 frost hedge(t+s), rsa first.
-                                policies = ["fastest" if s == 0 else f"hedge{variant + s}" for s in spares]
-                                tokens = [("frost-pre", f"frost:{variant}:{SIGNERS}:pre")]
+                                policies = ["fastest" if s == 0 else f"hedge{t + s}" for s in spares]
+                                tokens = [("frost-pre", f"frost:{t}:{n_sig}:pre")]
                                 if exp == "E5":
-                                    tokens.append(("rsa", f"rsa:{variant}:{SIGNERS}"))
+                                    tokens.append(("rsa", f"rsa:{t}:{n_sig}"))
                                     if any(s for s in spares):
                                         policies.append("first")
                                 elif exp != "E3":
-                                    tokens.append(("rsa", f"rsa:{variant}:{SIGNERS}"))
+                                    tokens.append(("rsa", f"rsa:{t}:{n_sig}"))
                                     policies = ["fastest"]
                                 stop = None
                                 if exp == "E5":
-                                    # 사용자에게 가장 가까운 signer는 같은 지역의 signer다. 멈춘 뒤 t번째로 가까운 곳을 예측한다.
-                                    counts = [1] * SIGNERS
-                                    counts[i] = 0
-                                    stop = (i + 1, model.split(variant, counts)[i])
+                                    # 사용자에게 가장 가까운 signer를 멈춘다. 멈춘 뒤 t번째로 가까운 곳을 예측한다.
+                                    near_k = min(range(len(regions)), key=lambda k: (model.distance(i, regions[k]), k))
+                                    left = tuple(r for k, r in enumerate(regions) if k != near_k)
+                                    stop = (near_k + 1, model.split_subset(t, left)[i])
+                                places = f"{n_sig}곳" if n_sig == SIGNERS else f"{n_sig}곳: " + "+".join(model.names[r] for r in regions)
                                 for conc in concs:
                                     dirc = directory / f"conc{conc}" if len(concs) > 1 else directory
                                     jobs.append(signer_job(
                                         args, model, exp, config, impl, i, tokens, policies, rtt_spec, losses, conc,
-                                        rep, dirc, predicted, f"{SIGNERS}곳", variant, SIGNERS, stop,
+                                        rep, dirc, predicted, places, t, n_sig, stop,
                                     ))
     # plain과 replicated는 conc 목록을 한 명령에 담으므로, concs가 여러 개여도 명령은 하나다.
     return jobs
 
 
-FIELDS = ["exp", "cell", "config", "impl", "location", "scheme", "t", "k", "key_places", "policy", "loss_pct", "conc",
+FIELDS = ["exp", "cell", "config", "impl", "location", "scheme", "t", "n", "k", "key_places", "policy", "loss_pct", "conc",
           "rep", "client_rtt_ms", "signer_rtts_ms", "predicted_ms", "stop_at_s", "stopped", "predicted_after_ms",
           "expect_after"]
 
@@ -374,6 +388,9 @@ def main() -> None:
     parser.add_argument("--impls", default=IMPLS, help="구현체 목록")
     parser.add_argument("--configs", help="plain, near, split, replicated 중에서 쉼표로 구분")
     parser.add_argument("--ts", help="쪼갬의 t 목록")
+    parser.add_argument("--signer-counts", dest="signer_counts",
+                        help="signer를 둔 지역 수 목록(예: 3,5,7,9). E2의 기본값은 3,5,7,9, 나머지는 9")
+    parser.add_argument("--subset-ts", dest="subset_ts", default="2,3", help="n이 9보다 작을 때 쓰는 t 목록")
     parser.add_argument("--replicas", help="일반 서버를 복사할 곳 수 목록(대륙마다 하나씩)")
     parser.add_argument("--key", help="키 위치. 없으면 평균이 가장 작은 곳")
     parser.add_argument("--n", type=int, help="조건마다 측정할 연결 수")
