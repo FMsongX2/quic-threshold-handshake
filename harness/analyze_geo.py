@@ -7,6 +7,7 @@
 - 연결 시간은 client.jsonl(또는 .gz)의 t_hs_ms다. 예열 연결은 뺀다.
 - 서명 지연은 server-trace.jsonl(또는 .gz)의 total_ns다. 일반 서버는 없다.
 - 되풀이(run1, run2, ...)는 표본을 합쳐 한 조건으로 본다.
+- E5는 meta.json의 events와 client_started_unix로 멈춘 시각을 구하고, 연결의 start_unix_ns로 앞뒤를 나눈다.
 - 조건 폴더에 meta.json이 없으면 아직 끝나지 않은 조건이다. 횟수 0으로 적는다.
 
 출력은 표(table.csv)와 보고서(report.md)다. 보고서에는 구성별 평균과 최댓값,
@@ -29,10 +30,15 @@ DEFAULT_CSV = Path(__file__).resolve().parent.parent / "data" / "geo" / "rtt_azu
 
 CONFIG_NAMES = {"plain": "일반 서버", "near": "근처 서버 + 키 서버", "split": "쪼갬", "replicated": "일반 서버 복사"}
 COLUMNS = [
-    "실험", "구성", "구현체", "사용자 위치", "서명 방식", "t", "정책", "손실(%)", "동시 연결", "횟수", "성공 수",
+    "실험", "구성", "구현체", "사용자 위치", "서명 방식", "t", "정책", "손실(%)", "동시 연결", "구간", "횟수", "성공 수",
     "연결 시간 중앙값(ms)", "연결 시간 p95(ms)", "연결 시간 p99(ms)", "서명 지연 중앙값(ms)", "계산 예측값(ms)",
     "측정-예측(ms)",
 ]
+# E5에서 멈춘 시각을 기준으로 나누는 구간 이름.
+BEFORE, AFTER = "멈추기 전", "멈춘 뒤"
+# 서명 방식이 같은 일반 서버와 비교한다. 같은 쪽: Ed25519 일반 서버 대 FROST, RSA 일반 서버 대 threshold RSA.
+FAMILY = {"p256": "p256", "ed25519": "ed25519", "rsa": "rsa", "frost-pre": "ed25519", "frost": "ed25519",
+          "plain-ed25519": "ed25519", "plain-rsa": "rsa"}
 # 판정 기준. 계획서와 같다.
 E1_MIN_GAIN = 0.30
 E1_MATCH_MS = 5.0
@@ -49,27 +55,66 @@ def config_label(row: dict) -> str:
     return name
 
 
+def stop_time_ns(meta: dict) -> float | None:
+    """meta.json의 events와 client_started_unix에서 첫 번째 정지·멈춤 사건의 시각(ns). 없으면 None."""
+    started = meta.get("client_started_unix")
+    for item in filter(None, str(meta.get("events", "")).split(";")):
+        fields = item.split(":")
+        if started and fields[1] in ("stop", "pause"):
+            return (started + float(fields[0])) * 1e9
+    return None
+
+
 def read_samples(cell: Path) -> dict | None:
-    """조건 폴더 하나의 표본. 끝나지 않았으면 None."""
+    """조건 폴더 하나의 표본. 끝나지 않았으면 None.
+
+    records는 (시작 시각 ns, 성공 여부, 연결 시간 ms), traces는 (시작 시각 ns, 서명 지연 ms)이다."""
     if not (cell / "meta.json").exists():
         return None
     try:
         records = [json.loads(line) for line in read_lines(cell / "client.jsonl")]
     except FileNotFoundError:
         return None
-    measured = [r for r in records if not r["warmup"]]
-    ok = [r["t_hs_ms"] for r in measured if r["ok"]]
-    d_sign = []
+    meta = json.loads((cell / "meta.json").read_text())
+    measured = [(r["start_unix_ns"], r["ok"], r["t_hs_ms"]) for r in records if not r["warmup"]]
+    traces = []
     try:
-        traces = [json.loads(line) for line in read_lines(cell / "server-trace.jsonl")]
-        d_sign = [t["total_ns"] / 1e6 for t in traces if "error" not in t]
+        for line in read_lines(cell / "server-trace.jsonl"):
+            t = json.loads(line)
+            if "error" not in t:
+                traces.append((t.get("start_unix_ns", 0), t["total_ns"] / 1e6))
     except FileNotFoundError:
         pass
-    return {"n": len(measured), "ok": ok, "d_sign": d_sign}
+    return {"records": measured, "traces": traces, "stop_ns": stop_time_ns(meta)}
+
+
+def find_cell(folder: Path, p: dict) -> Path:
+    """predictions.csv가 가리키는 조건 폴더. 일반 서버는 실행기가 이름을 조금 다르게 지었어도 찾는다."""
+    cell = folder / p["cell"]
+    if (cell / "meta.json").exists() or p["config"] not in ("plain", "replicated"):
+        return cell
+    prefix, conc = f"{p['impl']}_rtt{float(p['client_rtt_ms']):g}_", f"_c{p['conc']}"
+    found = [d for d in cell.parent.glob("*") if d.name.startswith(prefix) and (conc + "_") in d.name + "_"
+             and (d / "meta.json").exists()]
+    return found[0] if len(found) == 1 else cell
 
 
 def r1(value) -> str:
     return "" if value is None else f"{value:.1f}"
+
+
+def periods(p: dict) -> list[str]:
+    """E5의 조건은 멈춘 시각 앞뒤 두 구간으로 나눈다. 나머지는 구간이 없다."""
+    return [BEFORE, AFTER] if p.get("stop_at_s") not in (None, "") else [""]
+
+
+def split_samples(samples: dict, period: str) -> tuple[list, list]:
+    """구간에 드는 연결 기록과 서명 기록. 멈춘 시각 이후에 시작한 것이 '멈춘 뒤'다."""
+    stop = samples["stop_ns"]
+    if not period or stop is None:
+        return (samples["records"], samples["traces"]) if not period else ([], [])
+    keep = (lambda t: t < stop) if period == BEFORE else (lambda t: t >= stop)
+    return [r for r in samples["records"] if keep(r[0])], [t for t in samples["traces"] if keep(t[0])]
 
 
 def load_rows(folders: list[Path]) -> list[dict]:
@@ -79,37 +124,43 @@ def load_rows(folders: list[Path]) -> list[dict]:
         with (folder / "predictions.csv").open(newline="") as f:
             predictions = list(csv.DictReader(f))
         for p in predictions:
-            key = (p["exp"], p["config"], p["impl"], p["location"], p["scheme"], p["t"], p["k"], p["policy"],
-                   float(p["loss_pct"]), int(p["conc"]))
-            entry = pooled.setdefault(key, {"p": p, "n": 0, "ok": [], "d_sign": [], "cells": 0, "done": 0})
-            entry["cells"] += 1
-            samples = read_samples(folder / p["cell"])
-            if samples:
-                entry["done"] += 1
-                entry["n"] += samples["n"]
-                entry["ok"] += samples["ok"]
-                entry["d_sign"] += samples["d_sign"]
+            samples = read_samples(find_cell(folder, p))
+            for period in periods(p):
+                key = (p["exp"], p["config"], p["impl"], p["location"], p["scheme"], p["t"], p["k"], p["policy"],
+                       float(p["loss_pct"]), int(p["conc"]), period)
+                entry = pooled.setdefault(key, {"p": p, "n": 0, "ok": [], "d_sign": [], "cells": 0, "done": 0})
+                entry["cells"] += 1
+                if samples:
+                    records, traces = split_samples(samples, period)
+                    entry["done"] += 1
+                    entry["n"] += len(records)
+                    entry["ok"] += [t for _, ok, t in records if ok]
+                    entry["d_sign"] += [d for _, d in traces]
     rows = []
-    for entry in pooled.values():
-        p, ok = entry["p"], entry["ok"]
-        predicted = float(p["predicted_ms"])
+    for key, entry in pooled.items():
+        p, ok, period = entry["p"], entry["ok"], key[-1]
+        after = period == AFTER
+        raw = p.get("predicted_after_ms", "") if after else p["predicted_ms"]
+        predicted = float(raw) if raw not in ("", None) else None
         median = percentile(ok, 50) if ok else None
         rows.append({
             **p,
             "label": config_label(p),
             "loss": float(p["loss_pct"]),
             "conc": int(p["conc"]),
+            "period": period,
             "predicted": predicted,
+            "expect_after": p.get("expect_after", "") if after else "",
             "n": entry["n"], "ok_count": len(ok), "cells": entry["cells"], "done": entry["done"],
             "p50": median,
             "p95": percentile(ok, 95) if ok else None,
             "p99": percentile(ok, 99) if ok else None,
             "d_sign_p50": percentile(entry["d_sign"], 50) if entry["d_sign"] else None,
-            "diff": None if median is None else median - predicted,
+            "diff": None if median is None or predicted is None else median - predicted,
         })
     order = {"plain": 0, "near": 1, "split": 2, "replicated": 3}
     rows.sort(key=lambda r: (r["exp"], order[r["config"]], r["label"], r["impl"], r["scheme"], r["policy"], r["loss"],
-                             r["conc"], r["location"]))
+                             r["conc"], r["location"], r["period"] != AFTER))
     return rows
 
 
@@ -118,14 +169,14 @@ def table_rows(rows: list[dict]) -> list[list[str]]:
     for r in rows:
         out.append([
             r["exp"], r["label"], r["impl"], r["location"], r["scheme"], r["t"], r["policy"], f"{r['loss']:g}",
-            str(r["conc"]), str(r["n"]), str(r["ok_count"]), r1(r["p50"]), r1(r["p95"]), r1(r["p99"]),
+            str(r["conc"]), r["period"], str(r["n"]), str(r["ok_count"]), r1(r["p50"]), r1(r["p95"]), r1(r["p99"]),
             r1(r["d_sign_p50"]), r1(r["predicted"]), "" if r["diff"] is None else f"{r['diff']:+.1f}",
         ])
     return out
 
 
 def group_key(r: dict) -> tuple:
-    return (r["exp"], r["config"], r["label"], r["impl"], r["scheme"], r["policy"], r["loss"], r["conc"])
+    return (r["exp"], r["config"], r["label"], r["impl"], r["scheme"], r["policy"], r["loss"], r["conc"], r["period"])
 
 
 def summarize_groups(rows: list[dict], total_locations: int | None = None) -> list[dict]:
@@ -141,12 +192,13 @@ def summarize_groups(rows: list[dict], total_locations: int | None = None) -> li
         complete = len(done) == len(members) and len(members) >= (total_locations or 0)
         out.append({
             "key": key, "exp": key[0], "config": key[1], "label": key[2], "impl": key[3], "scheme": key[4],
-            "policy": key[5], "loss": key[6], "conc": key[7],
+            "policy": key[5], "loss": key[6], "conc": key[7], "period": key[8],
             "locations": len(members), "measured": len(done), "complete": complete,
             "mean": statistics.fmean(m["p50"] for m in done) if done else None,
             "max": max(m["p50"] for m in done) if done else None,
-            "pred_mean": statistics.fmean(m["predicted"] for m in members),
-            "pred_max": max(m["predicted"] for m in members),
+            "pred_mean": statistics.fmean(m["predicted"] for m in members if m["predicted"] is not None)
+            if any(m["predicted"] is not None for m in members) else None,
+            "pred_max": max((m["predicted"] for m in members if m["predicted"] is not None), default=None),
             "p99_mean": statistics.fmean(m["p99"] for m in done) if done else None,
             "fail": sum(m["n"] - m["ok_count"] for m in members),
             "n": sum(m["n"] for m in members),
@@ -171,12 +223,21 @@ def pick(groups: list[dict], **conds) -> dict | None:
     return None
 
 
+def baseline(groups: list[dict], exp: str, impl: str, scheme: str) -> tuple[dict | None, str]:
+    """쪼갬의 서명 방식과 같은 방식의 일반 서버 구성. 없으면 P-256 일반 서버(서명 방식이 다르다)."""
+    same = pick(groups, exp=exp, config="plain", impl=impl, scheme=FAMILY[scheme])
+    if same:
+        return same, same["scheme"]
+    other = pick(groups, exp=exp, config="plain", impl=impl, scheme="p256")
+    return other, "p256 (서명 방식이 다르다)" if other else ""
+
+
 def judge_e1(groups: list[dict], rows: list[dict]) -> list[str]:
     lines = ["## E1", "", f"기준: 쪼갬(t=3)의 평균이 일반 서버(키 한 곳)의 평균보다 {E1_MIN_GAIN:.0%} 이상 짧다. "
              f"측정 중앙값이 계산값과 {E1_MATCH_MS:g} ms 안에서 맞는지도 본다.", ""]
     body, passed_all = [], []
     for g in [g for g in groups if g["exp"] == "E1" and g["label"] == "쪼갬 t=3"]:
-        base = pick(groups, exp="E1", config="plain", impl=g["impl"])
+        base, base_scheme = baseline(groups, "E1", g["impl"], g["scheme"])
         ok = base and base["complete"] and g["complete"] and base["mean"] and g["mean"] is not None
         gain = 1 - g["mean"] / base["mean"] if ok else None
         passed = None if gain is None else gain >= E1_MIN_GAIN
@@ -184,12 +245,12 @@ def judge_e1(groups: list[dict], rows: list[dict]) -> list[str]:
         cells = [r for r in rows if r["exp"] == "E1" and group_key(r) == g["key"] and r["diff"] is not None]
         near = sum(1 for r in cells if abs(r["diff"]) <= E1_MATCH_MS)
         body.append([
-            g["impl"], g["scheme"], r1(base["mean"]) if base else "", r1(g["mean"]),
+            g["impl"], g["scheme"], base_scheme, r1(base["mean"]) if base else "", r1(g["mean"]),
             "" if gain is None else f"{gain:.1%}", f"{near}/{len(g_rows(rows, g))}", verdict_word(passed),
         ])
     if not body:
         return lines + ["E1 결과가 없다.", ""]
-    lines += md_table(["구현체", "쪼갬의 서명 방식", "일반 서버 평균(ms)", "쪼갬 평균(ms)", "짧아진 비율",
+    lines += md_table(["구현체", "쪼갬의 서명 방식", "비교한 일반 서버", "일반 서버 평균(ms)", "쪼갬 평균(ms)", "짧아진 비율",
                        f"계산값과 {E1_MATCH_MS:g} ms 안인 위치", "판정"], body)
     lines += ["", conclusion("E1", passed_all)]
     return lines
@@ -212,7 +273,7 @@ def judge_e2(groups: list[dict]) -> list[str]:
              "5곳 협력(t=5)에서는 일반 서버가 더 빠르다(역전).", ""]
     body, passed_all = [], []
     for g4 in [g for g in groups if g["exp"] == "E2" and g["label"] == "쪼갬 t=4"]:
-        base = pick(groups, exp="E2", config="plain", impl=g4["impl"])
+        base, base_scheme = baseline(groups, "E2", g4["impl"], g4["scheme"])
         g5 = pick(groups, exp="E2", label="쪼갬 t=5", impl=g4["impl"], scheme=g4["scheme"])
         ready = base and g5 and all(x["complete"] and x["mean"] is not None for x in (base, g4, g5))
         near = abs(g4["mean"] / base["mean"] - 1) <= E2_NEAR if ready else None
@@ -220,13 +281,14 @@ def judge_e2(groups: list[dict]) -> list[str]:
         passed = None if not ready else near and flip
         passed_all.append(passed)
         body.append([
-            g4["impl"], g4["scheme"], r1(base["mean"]) if base else "", r1(g4["mean"]), r1(g5["mean"]) if g5 else "",
+            g4["impl"], g4["scheme"], base_scheme, r1(base["mean"]) if base else "", r1(g4["mean"]),
+            r1(g5["mean"]) if g5 else "",
             "" if not ready else f"{g4['mean'] / base['mean'] - 1:+.1%}", "" if near is None else "예" if near else "아니오",
             "" if flip is None else "예" if flip else "아니오", verdict_word(passed),
         ])
     if not body:
         return lines + ["E2 결과가 없다.", ""]
-    lines += md_table(["구현체", "서명 방식", "일반 서버 평균(ms)", "t=4 평균(ms)", "t=5 평균(ms)", "t=4와 일반 서버의 차이",
+    lines += md_table(["구현체", "서명 방식", "비교한 일반 서버", "일반 서버 평균(ms)", "t=4 평균(ms)", "t=5 평균(ms)", "t=4와 일반 서버의 차이",
                        "t=4가 10% 안", "t=5에서 역전", "판정"], body)
     lines += ["", conclusion("E2", passed_all)]
     return lines
@@ -266,13 +328,50 @@ def judge_e3(rows: list[dict]) -> list[str]:
     return lines
 
 
-def e5_note(rows: list[dict]) -> list[str]:
-    total = sum(r["n"] for r in rows)
-    fail = sum(r["n"] - r["ok_count"] for r in rows)
-    lines = ["## 성공률과 E5", "",
-             f"모든 조건에서 연결 {total}회 중 {fail}회가 실패했다." if total else "측정한 연결이 없다.",
-             "E5(signer 한 대 정지)는 geo_campaign.py가 아직 만들지 않는다. 위 성공률은 정지 없이 측정한 값이다.", ""]
+def pct(ok: int, n: int) -> str:
+    return "" if not n else f"{ok / n:.1%}"
+
+
+def judge_e5(rows: list[dict]) -> list[str]:
+    lines = ["## E5", "",
+             "기준: signer 한 대를 멈춘 뒤에도 성공률이 100%다. 쪼갬은 사용자에게 가장 가까운 signer를, 근처 서버 + 키 서버는 "
+             "키 서버를 멈춘다. 멈춘 시각 이후에 시작한 연결이 '멈춘 뒤'다. 판정은 여유 signer를 쓰는 정책"
+             "(FROST는 hedge, threshold RSA는 first)의 쪼갬에만 한다. fastest는 멈춘 signer를 계속 골라 실패하는 것이 "
+             "이전 단계의 결과다. 근처 서버 + 키 서버는 실패가 예상이다.", ""]
+    e5 = [r for r in rows if r["exp"] == "E5"]
+    if not e5:
+        return lines + ["E5 결과가 없다.", ""]
+    by = defaultdict(dict)
+    for r in e5:
+        by[(r["config"], r["impl"], r["location"], r["scheme"], r["policy"])][r["period"]] = r
+    body, passed_all = [], []
+    for (config, impl, loc, scheme, policy), parts in sorted(by.items()):
+        b, a = parts.get(BEFORE), parts.get(AFTER)
+        judged = config == "split" and policy != "fastest"
+        ready = bool(a and a["n"])
+        passed = (a["ok_count"] == a["n"]) if ready else None
+        if judged:
+            passed_all.append(passed)
+        expect = a["expect_after"] if a else ""
+        body.append([
+            CONFIG_NAMES[config], impl, loc, scheme, policy,
+            f"{b['ok_count']}/{b['n']}" if b else "", r1(b["p50"]) if b else "", r1(b["predicted"]) if b else "",
+            f"{a['ok_count']}/{a['n']}" if a else "", pct(a["ok_count"], a["n"]) if a else "",
+            r1(a["p50"]) if a else "", r1(a["predicted"]) if a else "", expect,
+            verdict_word(passed) if judged else "판정 대상이 아니다",
+        ])
+    lines += md_table(["구성", "구현체", "사용자 위치", "서명 방식", "정책", "전: 성공/횟수", "전: 중앙값(ms)", "전: 계산(ms)",
+                       "후: 성공/횟수", "후: 성공률", "후: 중앙값(ms)", "후: 계산(ms)", "후: 예상", "판정"], body)
+    lines += ["", conclusion("E5", passed_all) if passed_all else "여유 signer를 쓰는 쪼갬 조건이 없어 판정할 수 없다.", ""]
     return lines
+
+
+def success_note(rows: list[dict]) -> list[str]:
+    plain = [r for r in rows if r["exp"] != "E5"]
+    total = sum(r["n"] for r in plain)
+    fail = sum(r["n"] - r["ok_count"] for r in plain)
+    return ["## 성공률", "",
+            f"E5를 뺀 모든 조건에서 연결 {total}회 중 {fail}회가 실패했다." if total else "측정한 연결이 없다.", ""]
 
 
 def report(folders: list[Path], rows: list[dict], total_locations: int | None = None) -> str:
@@ -285,16 +384,17 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
            "## 구성별 평균과 최댓값", "",
            "평균과 최댓값은 사용자 위치별 중앙값에서 구했다. 판정은 사용자 위치가 모두 측정된 구성에만 한다.", ""]
     body = []
-    for g in sorted(groups, key=lambda g: (g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], g["loss"], g["conc"])):
+    for g in sorted(groups, key=lambda g: (g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], g["loss"], g["conc"],
+                                          g["period"] != BEFORE)):
         body.append([
-            g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], f"{g['loss']:g}", str(g["conc"]),
+            g["exp"], g["label"], g["impl"], g["scheme"], g["policy"], f"{g['loss']:g}", str(g["conc"]), g["period"],
             f"{g['measured']}/{g['locations']}", r1(g["mean"]), r1(g["max"]), r1(g["pred_mean"]), r1(g["pred_max"]),
-            "" if g["mean"] is None else f"{g['mean'] - g['pred_mean']:+.1f}",
+            "" if g["mean"] is None or g["pred_mean"] is None else f"{g['mean'] - g['pred_mean']:+.1f}",
         ])
-    out += md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "측정한 위치", "측정 평균",
+    out += md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "구간", "측정한 위치", "측정 평균",
                      "측정 최댓값", "계산 평균", "계산 최댓값", "평균 차이"], body)
     out += ["", "# 판정", ""]
-    out += judge_e1(groups, rows) + [""] + judge_e2(groups) + [""] + judge_e3(rows) + [""] + e5_note(rows)
+    out += judge_e1(groups, rows) + [""] + judge_e2(groups) + [""] + judge_e3(rows) + [""] + judge_e5(rows) + success_note(rows)
     out += ["## 전체 표", "", "표는 `table.csv`와 같다.", ""]
     out += md_table(COLUMNS, table_rows(rows))
     return "\n".join(out) + "\n"

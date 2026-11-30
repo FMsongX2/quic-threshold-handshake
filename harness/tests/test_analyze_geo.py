@@ -18,20 +18,30 @@ import geo_campaign  # noqa: E402
 from test_geo_campaign import make_args  # noqa: E402
 
 
-def write_cell(cell: Path, times: list[float], failures: int = 0, d_sign: float | None = None, gz: bool = False) -> None:
-    """실행기가 만드는 파일을 흉내 낸다. 예열 연결 하나와 측정 연결 len(times)+failures개."""
+BASE = 1_800_000_000.0  # 가짜 client 시작 시각(초)
+
+
+def write_cell(cell: Path, times: list[float], failures: int = 0, d_sign: float | None = None, gz: bool = False,
+               events: str = "", interval: float = 0.1, fail_after: float | None = None) -> None:
+    """실행기가 만드는 파일을 흉내 낸다. 예열 연결 하나와 측정 연결 len(times)+failures개.
+
+    연결 i는 BASE + i * interval초에 시작한다. fail_after초 이후에 시작한 연결은 실패한다."""
     cell.mkdir(parents=True, exist_ok=True)
-    (cell / "meta.json").write_text(json.dumps({"exit_code": 0}))
-    records = [{"i": 0, "warmup": True, "ok": True, "t_hs_ms": 999.0}]
-    records += [{"i": i + 1, "warmup": False, "ok": True, "t_hs_ms": t} for i, t in enumerate(times)]
-    records += [{"i": 100 + i, "warmup": False, "ok": False, "t_hs_ms": 0.0} for i in range(failures)]
+    (cell / "meta.json").write_text(json.dumps({"exit_code": 0, "client_started_unix": BASE, "events": events}))
+    ns = lambda i: int((BASE + i * interval) * 1e9)  # noqa: E731
+    records = [{"i": 0, "warmup": True, "ok": True, "t_hs_ms": 999.0, "start_unix_ns": ns(-1)}]
+    for i, t in enumerate(times):
+        late = fail_after is not None and i * interval >= fail_after
+        records.append({"i": i + 1, "warmup": False, "ok": not late, "t_hs_ms": 5000.0 if late else t, "start_unix_ns": ns(i)})
+    records += [{"i": 100 + i, "warmup": False, "ok": False, "t_hs_ms": 0.0, "start_unix_ns": ns(len(times) + i)}
+                for i in range(failures)]
     text = "\n".join(json.dumps(r) for r in records) + "\n"
     if gz:
         (cell / "client.jsonl.gz").write_bytes(gzip.compress(text.encode()))
     else:
         (cell / "client.jsonl").write_text(text)
     if d_sign is not None:
-        traces = [{"total_ns": int(d_sign * 1e6), "rounds": []} for _ in times]
+        traces = [{"total_ns": int(d_sign * 1e6), "rounds": [], "start_unix_ns": ns(i)} for i in range(len(times))]
         traces.append({"error": "timeout"})
         (cell / "server-trace.jsonl.gz").write_bytes(gzip.compress(("\n".join(json.dumps(t) for t in traces) + "\n").encode()))
 
@@ -42,8 +52,11 @@ class Fixture(unittest.TestCase):
         self.out = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
 
-    def make(self, experiment, offsets, failures=None, **kw):
-        """offsets[(config, scheme)]는 예측값에 더하는 값이다. 계산 예측값에 맞춘 가짜 결과를 쓴다."""
+    def make(self, experiment, offsets, failures=None, fail_after=None, **kw):
+        """offsets[(config, scheme)]는 예측값에 더하는 값이다. 계산 예측값에 맞춘 가짜 결과를 쓴다.
+
+        E5의 조건은 200개를 0.1초 간격으로 시작하고 stop_at_s에 멈춘다. fail_after(row)가 초를 주면
+        그 시각 이후에 시작한 연결이 실패한다."""
         args = make_args(self.out, experiment, **kw)
         jobs = geo_campaign.build_plan(args)
         geo_campaign.write_files(args, jobs)
@@ -53,9 +66,17 @@ class Fixture(unittest.TestCase):
                 offset = offsets(row) if callable(offsets) else offsets.get(key, offsets.get(key[:2], 0.0))
                 if offset is None:
                     continue
-                times = [row["predicted_ms"] + offset + (i - 5) * 0.1 for i in range(10)]
                 d = None if row["config"] in ("plain", "replicated") else 1.0
-                write_cell(args.out / experiment / row["cell"], times, d_sign=d, gz=row["config"] == "split")
+                cell = args.out / experiment / row["cell"]
+                if row.get("stop_at_s"):
+                    stop = float(row["stop_at_s"])
+                    after = float(row["predicted_after_ms"]) if row["predicted_after_ms"] != "" else row["predicted_ms"]
+                    times = [(row["predicted_ms"] if i * 0.1 < stop else after) + offset for i in range(200)]
+                    write_cell(cell, times, d_sign=d, events=f"{stop:g}:stop:{row['stopped']}",
+                               fail_after=fail_after(row) if fail_after else None)
+                    continue
+                times = [row["predicted_ms"] + offset + (i - 5) * 0.1 for i in range(10)]
+                write_cell(cell, times, d_sign=d, gz=row["config"] == "split")
         return self.out / experiment
 
 
@@ -176,6 +197,97 @@ class Verdicts(Fixture):
         rows = analyze_geo.load_rows([folder])
         text = "\n".join(analyze_geo.judge_e3(rows))
         self.assertIn("성립하지 않는다", text)
+
+
+LOCAL = dict(runner="local", server_cpus=None, client_cpus=None, signer_cpu_list=None, signer_cpus=None)
+
+
+class LocalSchemes(Fixture):
+    def test_baseline_is_the_same_signature_scheme(self):
+        folder = self.make("E1", {("plain", "ed25519"): 0.5, ("plain", "rsa"): 3.0, ("near", "plain-ed25519"): 0.5,
+                                  ("near", "plain-rsa"): 3.0, ("split", "frost-pre"): 1.0, ("split", "rsa"): 4.0,
+                                  ("replicated", "ed25519"): 0.5, ("replicated", "rsa"): 3.0}, **LOCAL)
+        rows = analyze_geo.load_rows([folder])
+        schemes = {r["scheme"] for r in rows if r["config"] == "plain"}
+        self.assertEqual(schemes, {"ed25519", "rsa"})
+        groups = analyze_geo.summarize_groups(rows, 9)
+        frost = analyze_geo.pick(groups, label="쪼갬 t=3", scheme="frost-pre")
+        base, name = analyze_geo.baseline(groups, "E1", "quic-go", "frost-pre")
+        self.assertEqual((base["scheme"], name), ("ed25519", "ed25519"))
+        base, name = analyze_geo.baseline(groups, "E1", "quic-go", "rsa")
+        self.assertEqual((base["scheme"], name), ("rsa", "rsa"))
+        self.assertAlmostEqual(base["mean"], base["pred_mean"] + 3.0 - 0.1, places=6)
+        text = "\n".join(analyze_geo.judge_e1(groups, rows))
+        self.assertIn("| quic-go | frost-pre | ed25519 |", text)
+        self.assertIn("| quic-go | rsa | rsa |", text)
+        self.assertNotIn("서명 방식이 다르다", text)
+        self.assertTrue(frost["complete"])
+
+    def test_docker_baseline_is_p256_and_says_so(self):
+        folder = self.make("E1", {})
+        rows = analyze_geo.load_rows([folder])
+        groups = analyze_geo.summarize_groups(rows, 9)
+        text = "\n".join(analyze_geo.judge_e1(groups, rows))
+        self.assertIn("p256 (서명 방식이 다르다)", text)
+
+    def test_plain_cell_with_a_different_name_is_found(self):
+        args = make_args(self.out, "E1", configs="plain", locations="East US", **LOCAL, cert_kinds="rsa")
+        jobs = geo_campaign.build_plan(args)
+        geo_campaign.write_files(args, jobs)
+        row = jobs[0].rows[0]
+        cell = self.out / "E1" / Path(row["cell"]).parent / (Path(row["cell"]).name + "_rsa")
+        write_cell(cell, [40.0, 41.0, 42.0])
+        self.assertEqual(analyze_geo.load_rows([self.out / "E1"])[0]["ok_count"], 3)
+
+
+class E5Rows(Fixture):
+    def e5(self, fail_after, **kw):
+        folder = self.make("E5", {}, fail_after=fail_after, locations="Germany West Central", **kw)
+        return folder, analyze_geo.load_rows([folder])
+
+    def by(self, rows, config, scheme, policy, period):
+        return next(r for r in rows if r["config"] == config and r["scheme"] == scheme and r["policy"] == policy
+                    and r["period"] == period)
+
+    def test_before_and_after_are_split_at_the_stop_time(self):
+        _, rows = self.e5(lambda row: 15.0 if row["policy"] == "fastest" or row["config"] == "near" else None)
+        before = self.by(rows, "split", "frost-pre", "hedge4", analyze_geo.BEFORE)
+        after = self.by(rows, "split", "frost-pre", "hedge4", analyze_geo.AFTER)
+        self.assertEqual((before["n"], after["n"]), (150, 50))
+        self.assertEqual((before["ok_count"], after["ok_count"]), (150, 50))
+        self.assertAlmostEqual(before["p50"], 46.5)
+        self.assertAlmostEqual(after["p50"], after["predicted"])
+        self.assertAlmostEqual(after["diff"], 0.0)
+        failed = self.by(rows, "split", "frost-pre", "fastest", analyze_geo.AFTER)
+        self.assertEqual((failed["n"], failed["ok_count"]), (50, 0))
+        self.assertIsNone(failed["p50"])
+        self.assertIsNone(failed["predicted"])
+        self.assertEqual(failed["expect_after"], "실패")
+
+    def test_table_has_a_period_column(self):
+        _, rows = self.e5(None)
+        column = analyze_geo.COLUMNS.index("구간")
+        self.assertEqual({r[column] for r in analyze_geo.table_rows(rows)}, {analyze_geo.BEFORE, analyze_geo.AFTER})
+
+    def test_e5_holds_when_spare_policies_survive(self):
+        _, rows = self.e5(lambda row: 15.0 if row["policy"] == "fastest" or row["config"] == "near" else None)
+        text = "\n".join(analyze_geo.judge_e5(rows))
+        self.assertIn("E5 결론: 모든 조건에서 성립했다.", text)
+        self.assertIn("100.0%", text)
+        self.assertIn("판정 대상이 아니다", text)  # fastest와 근처 서버
+
+    def test_e5_fails_when_a_spare_policy_loses_connections(self):
+        _, rows = self.e5(lambda row: 15.0 if row["policy"] != "first" else 17.0)
+        text = "\n".join(analyze_geo.judge_e5(rows))
+        self.assertIn("성립하지 않는다", text)
+        self.assertIn("철회", text)
+
+    def test_cli_report_has_e5_and_group_rows(self):
+        folder, _ = self.e5(None)
+        result = subprocess.run([sys.executable, str(HARNESS / "analyze_geo.py"), str(folder)], capture_output=True,
+                                text=True, check=True)
+        self.assertIn("## E5", result.stdout)
+        self.assertIn("멈춘 뒤", result.stdout)
 
 
 class Cli(Fixture):
