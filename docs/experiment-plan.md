@@ -100,14 +100,37 @@ E1은 사용자 위치마다 다음 값으로 연결을 측정한다.
 
 | 구성 | client와 서버 사이 | 서버와 signer 사이 | 실행기 |
 | --- | --- | --- | --- |
-| 일반 서버 | `L + d(i, K)` (i = K이면 `L`) | 없음. 서버가 키를 가진다 | `harness/run.py` |
-| 근처 서버 + 키 서버 | `L` | `d(i, K)` (i = K이면 2 ms) | `harness/run_sign.py handshake` |
-| 쪼갬 | `L` | signer 9대 각각까지의 왕복. 같은 지역은 2 ms | `harness/run_sign.py handshake` |
-| 일반 서버 3곳 복사 | `L + min d(i, k)` | 없음 | `harness/run.py` |
+| 일반 서버 | `L + d(i, K)` (i = K이면 `L`) | 없음. 서버가 키를 가진다 | `harness/run.py` 또는 `run_local.py inject` |
+| 근처 서버 + 키 서버 | `L` | `d(i, K)` (i = K이면 2 ms) | `harness/run_sign.py handshake` 또는 `run_local.py sign handshake` |
+| 쪼갬 | `L` | signer 9대 각각까지의 왕복. 같은 지역은 2 ms | 위와 같다 |
+| 일반 서버 3곳 복사 | `L + min d(i, k)` | 없음 | 일반 서버와 같다 |
+
+앞의 둘은 Docker로 돌리는 `run.py`와 `run_sign.py`이고, 뒤의 둘은 Docker 없이 돌리는 `run_local.py`다. `geo_campaign.py --runner docker|local`로 고른다.
+
+### 서명 방식을 맞춘다
+
+비교하는 두 쪽의 서명 방식이 같아야 한다.
+
+| 비교 | 일반 서버 | 쪼갬 |
+| --- | --- | --- |
+| Ed25519 | Ed25519 인증서를 가진 일반 서버 | FROST |
+| RSA | RSA 인증서를 가진 일반 서버 | threshold RSA |
+
+`--runner local`에서는 일반 서버를 Ed25519와 RSA로 두 번씩 측정한다(`--cert-kind`). `--runner docker`의 `run.py`는 P-256 인증서만 만든다. 이때 일반 서버의 서명 방식은 `p256`이고 쪼갬과 서명 방식이 다르다. 결과 표에 `p256`이라고 적고, 판정 표에도 "서명 방식이 다르다"고 적는다. `run.py`는 고치지 않는다.
 
 명령은 `harness/geo_campaign.py`가 만든다. 같은 명령에 계산 예측값을 붙여 `predictions.csv`에 둔다. 결과는 `harness/analyze_geo.py`가 한 표로 모은다.
 
-E2는 같은 도구에서 t 목록과 복사 곳 수만 바꾼다. E3는 `--losses`와 여유 signer 수를, E4는 `--conc`를 바꾼다. E5와 E6는 이 도구가 아직 지원하지 않는다. E6의 근거가 되는 처리율은 이전 단계에서 측정했다.
+E2는 같은 도구에서 t 목록과 복사 곳 수만 바꾼다. E3는 `--losses`와 여유 signer 수를, E4는 `--conc`를 바꾼다.
+
+E5는 측정 도중 `run_sign.py`의 `--events`로 signer를 멈춘다. 초당 20개(`--rate`)로 연결을 시작하고, 측정 시작 15초 뒤(`--stop-at`)에 멈춘다.
+
+- 쪼갬(t=3, signer 9대): 사용자에게 가장 가까운 signer 한 대를 멈춘다. 같은 지역의 signer다.
+- 근처 서버 + 키 서버: 키 서버를 멈춘다. 멈춘 뒤에는 연결이 실패해야 한다.
+- 정책은 fastest와, 여유 signer를 쓰는 정책이다. FROST는 hedge(t+1곳), threshold RSA는 first다. 이전 단계에서 fastest는 멈춘 signer를 계속 골라 멈춘 뒤 연결이 모두 실패했다(0/500).
+- 계산 예측은 멈추기 전 `L + d_(t)(i)`, 멈춘 뒤 `L + (남은 signer 중 t번째로 가까운 곳)`이다.
+- `analyze_geo.py`가 meta.json의 `events`와 `client_started_unix`로 멈춘 시각을 구하고, 연결의 `start_unix_ns`로 앞뒤를 나눈다.
+
+E6는 이 도구가 아직 지원하지 않는다. E6의 근거가 되는 처리율은 이전 단계에서 측정했다.
 
 ## 판정 기준
 
@@ -116,7 +139,7 @@ E2는 같은 도구에서 t 목록과 복사 곳 수만 바꾼다. E3는 `--loss
 | E1 | 쪼갬(3곳 협력)의 평균이 일반 서버(키 한 곳)보다 30% 이상 짧다. 측정 중앙값이 계산값과 5 ms 안에서 맞는지도 본다. |
 | E2 | 4곳 협력에서 일반 서버와 10% 안으로 비슷해진다. 5곳에서는 일반 서버가 더 빠르다(역전). |
 | E3 | 여유 signer 1대를 두면 p99가 여유가 없을 때보다 줄어든다. |
-| E5 | signer 한 대를 멈춘 뒤에도 성공률이 100%다. |
+| E5 | signer 한 대를 멈춘 뒤에도 성공률이 100%다. 여유 signer를 쓰는 정책의 쪼갬에 적용한다. fastest와 근처 서버 + 키 서버는 실패가 예상이라 판정하지 않고 값만 적는다. |
 
 여기서 평균은 아홉 지역의 중앙값을 평균한 값이다. 지역마다 먼저 연결 시간의 중앙값을 구한다.
 
@@ -128,20 +151,27 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 
 ## 실행 환경
 
-- Linux, Docker, Python 3.10 이상
-- 지연과 손실은 컨테이너 안에서 `tc netem`으로 넣는다.
-- 한 장비 안에서 돌린다. CPU 코어가 8개인 장비에서도 돌 수 있어야 한다. signer 9대가 CPU를 나눠 쓰면 서명 시간이 조금 늘 수 있다. 그 영향은 서명 지연 중앙값에서 확인한다.
-- 이 저장소의 작업 서버에는 Docker 권한이 없다. 계산, 명령 생성(`--dry-run`), 단위 시험만 여기서 확인했다. 컨테이너 측정은 Docker를 쓸 수 있는 장비에서 돌린다.
+실행기는 둘이다. `geo_campaign.py --runner`로 고른다.
+
+| 실행기 | 필요한 것 | 지연과 손실 | CPU 배치 |
+| --- | --- | --- | --- |
+| `docker` (기본값) | Linux, Docker, Python 3.10 이상 | 컨테이너 안에서 `tc netem` | 코어 8개 장비에 맞춘다. 서버 4,5, client 6,7, signer 0~3을 나눠 쓴다. |
+| `local` | Python 3.10 이상. Docker는 필요 없다 | `run_local.py`가 정한다 | 사용자가 준 옵션만 명령에 넣는다. 나머지는 실행기의 기본값에 맡긴다. 이 서버(16코어 32스레드)에 맞춰 있다. |
+
+- 한 장비 안에서 돌린다. signer 9대가 CPU를 나눠 쓰면 서명 시간이 조금 늘 수 있다. 그 영향은 서명 지연 중앙값에서 확인한다.
+- 이 저장소의 작업 서버에는 Docker 권한이 없다. 그래서 이 서버에서는 `local`로 측정한다. `run_local.py`는 다른 브랜치(`local-env`)에서 만드는 중이다. 두 브랜치를 합치기 전에는 `--dry-run`과 단위 시험으로만 확인했다.
+- 결과 폴더의 기본값은 환경 변수 `QTH_GEO_OUT`이다. 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳을, 없으면 저장소 옆 `qth-geo-results`를 쓴다. 저장소 안에는 쓰지 않는다.
 
 ## 순서
 
 1. 계산 도구로 예측값을 만든다. 끝났다.
 2. `geo_campaign.py --dry-run`으로 명령과 예측값을 확인한다. 끝났다.
-3. Docker 장비에서 E1을 측정한다. signer 9대가 떠야 하고, 키 생성이 되어야 한다.
-4. `analyze_geo.py`로 E1을 판정한다.
-5. E2, E3를 같은 도구로 측정한다.
-6. E4를 측정한다.
-7. E5, E6은 도구를 더한 뒤에 측정한다.
+3. `--runner local`로 `geo_campaign.py`가 `run_local.py`를 부르는 명령을 만들고 `--dry-run`으로 확인한다. 끝났다.
+4. 두 브랜치를 합친다. `run_local.py`가 같은 옵션과 같은 결과 형식을 받는지 확인한다.
+5. 이 서버에서 `--runner local`로 E1을 측정한다. Docker 장비가 있으면 `--runner docker`로도 돌려 비교한다.
+6. `analyze_geo.py`로 E1을 판정한다.
+7. E2, E3, E4, E5를 같은 도구로 측정하고 판정한다.
+8. E6은 도구를 더한 뒤에 측정한다.
 
 ## 한계
 
@@ -154,4 +184,6 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 - 조각 계산은 보통 서명보다 무겁다. 속도 이득은 거리에서 나오고, CPU는 더 쓴다.
 - coordinator와 signer 사이 인증이 아직 없다.
 - FROST가 만드는 Ed25519 인증서는 브라우저가 받지 않는다. 공개 웹에 쓸 수 있는 쪽은 threshold RSA다.
+- `--runner docker`의 일반 서버는 P-256 인증서라서 쪼갬과 서명 방식이 다르다. 같은 서명 방식끼리의 비교는 `--runner local`에서만 한다.
+- E5에서 fastest는 멈춘 signer를 계속 골라 실패한다. 여유 signer를 쓰는 정책이 필요하다.
 - 한 지역에 조각을 여러 개 두는 배치는 계산(`placement.py sweep`)으로만 다룬다. 측정은 지역마다 signer 한 대인 구성만 한다.

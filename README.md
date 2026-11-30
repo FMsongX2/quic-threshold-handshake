@@ -106,6 +106,8 @@ $$
 
 측정에는 Linux, Docker, Python 3.10 이상이 필요하다. 지연과 손실은 컨테이너 안에서 `tc netem`으로 넣는다.
 
+Docker 없이 측정하는 실행기(`harness/run_local.py`)도 있다. 다른 브랜치(`local-env`)에서 만드는 중이라 이 브랜치에는 아직 없다. `geo_campaign.py --runner local`이 그 실행기를 부르는 명령을 만든다.
+
 아래 명령은 저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더다. 저장소 밖에 둔다.
 
 ```sh
@@ -123,12 +125,13 @@ python3 harness/placement.py data/geo/rtt_azure.csv --out "$OUT/placement" sweep
 
 # 측정 명령 확인: 실행하지 않고 명령과 예측값(predictions.csv)만 만든다
 python3 harness/geo_campaign.py E1 --out "$OUT" --dry-run
+python3 harness/geo_campaign.py E5 --out "$OUT" --dry-run
 
 # 단위 시험
 python3 -m unittest discover -s harness/tests
 ```
 
-Docker가 필요한 명령이다. 이 저장소의 작업 서버에서는 Docker 권한이 없어 돌려 보지 못했다.
+Docker가 필요한 명령이다. 이 저장소의 작업 서버에서는 Docker 권한이 없어 돌려 보지 못했다. `--runner docker`가 기본값이다.
 
 ```sh
 # E1 측정. 명령을 만들어 실행기를 차례로 부른다. 끝난 조건은 건너뛰므로 다시 실행해도 된다.
@@ -140,11 +143,30 @@ python3 harness/geo_campaign.py E1 --out "$OUT" --impls quic-go --locations "Sou
 # CPU 코어가 8개인 장비. signer 9대가 CPU 0~3을 나눠 쓴다(기본값).
 python3 harness/geo_campaign.py E1 --out "$OUT" --server-cpus 4,5 --client-cpus 6,7 --signer-cpu-list 0,1,2,3
 
-# E2(t와 복사 곳 수), E3(손실과 여유 signer), E4(동시 연결)
+# E2(t와 복사 곳 수), E3(손실과 여유 signer), E4(동시 연결), E5(signer 정지)
 python3 harness/geo_campaign.py E2 --out "$OUT"
 python3 harness/geo_campaign.py E3 --out "$OUT"
 python3 harness/geo_campaign.py E4 --out "$OUT" --client-cpus 6,7,14,15
+python3 harness/geo_campaign.py E5 --out "$OUT"
 ```
+
+`--runner docker`(기본값)의 일반 서버는 P-256 인증서를 쓴다. `run.py`가 그것만 만들기 때문이다. 결과 표의 서명 방식 열에 `p256`이라고 적히고, 쪼갬과 서명 방식이 다르다.
+
+`--runner local`은 Docker 없이 돌리는 실행기를 고른다. 아직 실행해 보지 않았다. `--dry-run`으로 명령을 만드는 것까지만 확인했고, 실제 실행은 `run_local.py`가 있는 브랜치와 합친 뒤에 한다. CPU 옵션은 주지 않으면 실행기의 기본값을 쓴다. 일반 서버는 Ed25519와 RSA 인증서로 두 번씩 측정한다. 쪼갬과 서명 방식을 맞추기 위해서다.
+
+```sh
+# 명령만 만든다 (직접 실행해 확인했다)
+python3 harness/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
+python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --dry-run
+
+# 측정한다 (아직 실행해 보지 않았다)
+python3 harness/geo_campaign.py E1 --runner local --out "$OUT"
+
+# E5: 측정 시작 15초 뒤에 signer 한 대를 멈춘다. 쪼갬은 사용자에게 가장 가까운 signer, 근처 서버는 키 서버다.
+python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
+```
+
+`--out`을 주지 않으면 환경 변수 `QTH_GEO_OUT`을 쓴다. 그것도 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳에, 없으면 저장소 옆 `qth-geo-results`에 쓴다.
 
 측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 가짜 결과 폴더로 단위 시험을 했고, 실제 측정 결과로는 아직 돌려 보지 않았다.
 
