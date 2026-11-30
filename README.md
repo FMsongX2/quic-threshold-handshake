@@ -73,6 +73,32 @@ python3 harness/model.py predict --placement 5/5/20/20/80 --t 3 --loss 2
 
 측정 묶음을 다시 실행하는 script는 `harness/campaigns/`에 있다. 인자는 결과를 둘 directory다.
 
+### 처리율과 process routing
+
+signer의 처리율 측정은 Docker와 `tc netem` 없이 process로 실행한다. Linux host와 `taskset`, Go가 필요하다. binary를 `taskset`으로 CPU에 고정하고 loopback으로 연결하며, signer까지의 왕복 지연은 signer가 응답을 그만큼 늦게 보내는 방식으로 만든다.
+
+FROST signer는 thread에 안전하지 않은 library를 lock 하나로 감싸므로, process가 하나이면 CPU를 더 주어도 처리율이 늘지 않는다. 그래서 signer를 CPU마다 process 하나로 나누고, coordinator가 한 서명의 commitment 요청과 sign 요청을 같은 process로 보내게 했다. 이 구성이 `--layout routed`다. 결과는 [docs/results-phase3-scaling.md](docs/results-phase3-scaling.md)의 4.3절과 5.2절에, 기록은 [results/2026-11-30-signer-scaling](results/2026-11-30-signer-scaling/README.md)에 있다.
+
+| `--layout` | signer의 process | coordinator가 쓰는 process |
+| --- | --- | --- |
+| `one` | 하나 | 그 하나 |
+| `split` | CPU마다 하나 | signer마다 정해진 하나 |
+| `routed` | CPU마다 하나 | 전부. 한 서명의 요청은 같은 process로 보낸다. |
+
+```bash
+# binary를 만든다
+(cd harness && go build -o /tmp/qth-bin/ ./cmd/...)
+
+# 2026-11-30 측정 묶음의 1회차를 실행한다. 물리 core 16개(CPU k와 k + 16이 같은 core)인 host에 맞춘 CPU 배치다.
+# 인자: binary directory, 결과를 둘 directory, key directory, 기록할 commit, 회차
+# 이미 meta.json이 있는 조건은 건너뛰므로 결과는 저장소의 results/ 밖에 둔다.
+bash harness/campaigns/scaling.sh /tmp/qth-bin /tmp/qth-results /tmp/qth-keys "$(git rev-parse --short HEAD)" run1
+python3 harness/analyze_scaling.py /tmp/qth-results/2026-11-30-signer-scaling/run1
+
+# 저장소에 있는 5회분을 다시 집계한다
+python3 harness/analyze_scaling.py results/2026-11-30-signer-scaling/run{1,2,3,4,6}
+```
+
 | 경로 | 내용 |
 | --- | --- |
 | `harness/cmd/client` | quic-go client. handshake를 wave 단위로 동시에 시작하거나 정해진 rate로 시작하고, handshake마다 소요 시간과 qlog를 남긴다. |
@@ -81,7 +107,7 @@ python3 harness/model.py predict --placement 5/5/20/20/80 --t 3 --loss 2
 | `harness/servers/aioquic` | aioquic 서버. 인증서 key의 `sign()`이 지정한 시간만큼 event loop를 멈추거나 coordinator daemon의 응답을 기다린다. |
 | `harness/servers/quiche` | Cloudflare quiche 서버. BoringSSL의 비동기 private key method로 지정한 시간 뒤에, 또는 coordinator daemon의 응답이 왔을 때 서명을 완료한다. |
 | `harness/servers/s2n-quic` | s2n-quic 서버. RSA와 P-256 key는 s2n-tls의 비동기 private key 연산을, Ed25519 key는 rustls를 쓴다. |
-| `harness/internal/tsig` | signer 서비스와 coordinator. FROST(Ed25519), Shoup threshold RSA, threshold ECDSA P-256(GG20)과 signer 선택 정책 fixed·fastest·first·hedge, 지연 hedge, hedge 예산, ping nudge를 지원한다. signer 연결은 TCP, TLS 1.3, QUIC 중에서 고르고, 유지하거나 요청마다 새로 맺는다. |
+| `harness/internal/tsig` | signer 서비스와 coordinator. FROST(Ed25519), Shoup threshold RSA, threshold ECDSA P-256(GG20)과 signer 선택 정책 fixed·fastest·first·hedge·load, 지연 hedge, hedge 예산, ping nudge를 지원한다. signer 연결은 TCP, TLS 1.3, QUIC 중에서 고르고, 유지하거나 요청마다 새로 맺는다. signer 하나가 process 여러 개이면 FROST 서명 하나의 요청을 같은 process로 보낸다. FROST signer는 lock을 기다린 시간과 쥔 시간을 센다. |
 | `harness/cmd/coordd`, `harness/internal/coordd` | coordinator를 서버 밖에서 돌리는 daemon과 그 protocol. 서버가 넘긴 서명 요청을 signer들에게 보내고 서명을 돌려준다. |
 | `harness/cmd/dealer`, `harness/cmd/signer`, `harness/cmd/signbench` | key share 생성, signer 실행, QUIC 없이 서명 지연을 재는 benchmark |
 | `harness/run.py`, `harness/analyze.py` | Phase 1 조건 격자 실행과 결과 집계 |
@@ -90,10 +116,13 @@ python3 harness/model.py predict --placement 5/5/20/20/80 --t 3 --loss 2
 | `harness/analyze_signer_qlog.py` | coordinator가 signer와 맺은 QUIC 연결의 qlog에서 요청의 전송 대기와 congestion window를 집계 |
 | `harness/model.py`, `harness/analyze_phase3.py` | 서명 지연 모델과, 모델의 예측을 Phase 3 측정과 비교하는 집계 |
 | `harness/analyze_repeat.py` | 반복 측정의 회별 p99 평균과 신뢰구간, 새 배치의 판정, 늦어진 handshake의 비율 집계 |
-| `harness/campaigns/` | 2026-11-18과 2026-11-23 측정 묶음의 실행 script |
+| `harness/run_procs.py`, `harness/analyze_load.py` | Docker 없이 process로 실행하는 handshake rate 측정과 집계. signer 수와 선택 정책에 따라 유지되는 rate를 잰다. |
+| `harness/run_bench_procs.py`, `harness/analyze_scaling.py` | 같은 방식으로 signer의 CPU 수와 process 배치(`--layout one`, `split`, `routed`)에 따라 유지되는 서명 rate와 handshake rate를 재고, 회차별 한계와 평균, 95% 신뢰구간을 집계한다. |
+| `harness/thin_traces.py` | rate를 정한 조건의 요청 기록을 일정한 간격으로 골라 저장소에 둘 크기로 줄인다. |
+| `harness/campaigns/` | 측정 묶음의 실행 script. 2026-11-18, 2026-11-23의 Docker 측정과 2026-11-29의 `load.sh`, `cores.sh`, 2026-11-30의 `scaling.sh` |
 | `paper/` | 논문 초안, 그림을 그리는 script, PDF build script |
 | `results/` | 측정 결과. 조건별 요약은 `summary.csv`, 서명·handshake별 기록은 gzip으로 압축한 `*.jsonl.gz`다. 집계 스크립트는 압축한 파일과 압축하지 않은 파일을 모두 읽는다. qlog 원본은 용량 때문에 저장소에 넣지 않는다. |
 
 ## 진행 상태
 
-Phase 0~3의 측정을 마쳤다. 서버 구현체 4개(quic-go, aioquic, quiche, s2n-quic)와 client 구현체 2개(quic-go, s2n-quic), signature scheme 3개(FROST, threshold RSA, threshold ECDSA)를 측정했고, signer 5개를 세 region에 두는 배치에서 지연 모델을 실측과 비교했다. 꼬리 지연에 관한 주요 결과는 5회 반복 측정으로 다시 확인했다. threshold RSA에서는 signer 수를 늘릴 때 유지되는 handshake rate를 정책별로 쟀다. 결론은 [docs/results-summary.md](docs/results-summary.md)에, 논문 초안은 [paper/paper.md](paper/paper.md)에 있다. 구현하지 않은 것은 signer와 coordinator의 상호 인증, 응답 없는 signer를 선택에서 빼는 기능, 분산 key 생성이다. 날짜별 진행은 [docs/worklog.md](docs/worklog.md)에, 팀이 결정해야 할 항목은 [docs/problem-definition.md](docs/problem-definition.md)의 "미결정 사항"에 있다.
+Phase 0~3의 측정을 마쳤다. 서버 구현체 4개(quic-go, aioquic, quiche, s2n-quic)와 client 구현체 2개(quic-go, s2n-quic), signature scheme 3개(FROST, threshold RSA, threshold ECDSA)를 측정했고, signer 5개를 세 region에 두는 배치에서 지연 모델을 실측과 비교했다. 꼬리 지연에 관한 주요 결과는 5회 반복 측정으로 다시 확인했다. threshold RSA에서는 signer 수를 늘릴 때 유지되는 handshake rate를 정책별로 쟀다. signer 하나의 CPU를 1, 2, 4개로 늘릴 때의 처리율은 5회 반복해 쟀고, FROST signer를 process로 나누어 coordinator가 routing하는 구성과 hedge의 처리율 비용을 함께 쟀다. 결론은 [docs/results-summary.md](docs/results-summary.md)에, 논문 초안은 [paper/paper.md](paper/paper.md)에 있다. 구현하지 않은 것은 signer와 coordinator의 상호 인증, 응답 없는 signer를 선택에서 빼는 기능, 분산 key 생성이다. 날짜별 진행은 [docs/worklog.md](docs/worklog.md)에, 팀이 결정해야 할 항목은 [docs/problem-definition.md](docs/problem-definition.md)의 "미결정 사항"에 있다.
