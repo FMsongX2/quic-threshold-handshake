@@ -107,6 +107,84 @@ class Sweep(unittest.TestCase):
         self.assertEqual(placement.sweep(self.model, 3, [3])[0]["배치 수"], 0)
 
 
+class Subsets(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = placement.Model(*placement.load_rtt(AZURE))
+
+    def test_all_regions_equals_one_per_region(self):
+        for t in (2, 3):
+            self.assertEqual(self.model.best_subset(9, t), tuple(range(9)))
+            self.assertEqual(self.model.split_subset(t, tuple(range(9))), self.model.split(t))
+
+    def test_table_values(self):
+        rows = {(r["n"], r["t"]): r for r in placement.subset_rows(self.model, [3, 5, 7, 9], [2, 3])}
+        self.assertEqual(len(rows), 8)
+        expected = {(3, 2): (123.1, 242.5), (3, 3): (138.8, 259.5), (5, 2): (69.5, 120.5), (5, 3): (128.3, 204.5),
+                    (7, 2): (51.3, 92.0), (7, 3): (85.0, 144.0), (9, 2): (50.1, 88.0), (9, 3): (74.7, 92.0)}
+        for key, value in expected.items():
+            self.assertEqual((r1(rows[key]["평균"]), r1(rows[key]["최댓값"])), value, key)
+
+    def test_chosen_subset_is_optimal_by_brute_force(self):
+        import itertools
+        n, t = 4, 2
+        best = min(placement.mean(self.model.split_subset(t, c)) for c in itertools.combinations(range(9), n))
+        chosen = self.model.best_subset(n, t)
+        self.assertAlmostEqual(placement.mean(self.model.split_subset(t, chosen)), best)
+        self.assertEqual(len(chosen), n)
+
+    def test_no_same_region_entry_without_a_signer(self):
+        # East US에 signer가 없으면 East US 사용자의 가장 가까운 signer는 2 ms가 아니다.
+        times = self.model.split_subset(1, (1, 2))
+        self.assertEqual(times[0], 20 + 18)  # Canada Central까지 18 ms
+        self.assertEqual(times[2], 22.0)
+
+    def test_infeasible(self):
+        with self.assertRaises(ValueError):
+            self.model.best_subset(2, 3)
+
+    def test_outputs(self):
+        rows = placement.subset_rows(self.model, [3], [2, 3])
+        buf = io.StringIO()
+        placement.subset_csv(self.model, rows, buf)
+        self.assertEqual(buf.getvalue().splitlines()[0].split(",")[:3], ["n", "t", "regions"])
+        self.assertIn("| n | t |", placement.subset_markdown(self.model, rows))
+        self.assertEqual(len(placement.subset_rows(self.model, [3], [4])), 0)  # t > n은 건너뛴다
+
+
+class RequestShares(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = placement.Model(*placement.load_rtt(AZURE))
+
+    def test_each_handshake_asks_t_signers(self):
+        for t in (2, 3, 4, 5):
+            self.assertEqual(sum(self.model.request_shares(t)), 9 * t)
+
+    def test_t2_values(self):
+        counts = self.model.request_shares(2)
+        self.assertEqual(counts, [2, 1, 3, 1, 2, 3, 2, 3, 1])
+        rows = placement.load_rows_table(self.model, [2, 3])
+        self.assertEqual((rows[0]["최대"], rows[0]["최소"]), (3, 1))
+        self.assertEqual(placement.ratio_text(rows[0]), "3.0")
+
+    def test_t3_is_even(self):
+        self.assertEqual(self.model.request_shares(3), [3] * 9)
+
+    def test_every_signer_gets_some_request(self):
+        for t in (2, 3, 4, 5):
+            counts = self.model.request_shares(t)
+            self.assertGreaterEqual(min(counts), 1)
+
+    def test_outputs(self):
+        rows = placement.load_rows_table(self.model, [2, 3, 4, 5])
+        buf = io.StringIO()
+        placement.load_csv(self.model, rows, buf)
+        self.assertEqual(len(buf.getvalue().splitlines()), 5)
+        self.assertIn("가장 많이 받는", placement.load_markdown(self.model, rows))
+        self.assertEqual(placement.ratio_text({"최대": 3, "최소": 0}).split()[0], "무한대")
+
+
 class Loader(unittest.TestCase):
     def test_reject_mismatched_order(self):
         import tempfile

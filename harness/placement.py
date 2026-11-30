@@ -15,6 +15,8 @@
 
   configs  네 구성의 사용자 위치별 연결 시간과 평균, 최댓값을 낸다.
   sweep    조각 n개를 지역에 나누는 모든 경우를 훑어 t별로 가장 좋은 배치를 낸다.
+  signers  signer를 n개 지역에만 둘 때, 크기 n인 지역 부분집합 가운데 평균이 가장 작은 것을 고른다.
+  load     지역마다 signer 한 대일 때 signer마다 받는 요청 몫을 계산한다.
 
 표준 라이브러리만 쓴다.
 """
@@ -100,6 +102,33 @@ class Model:
     def replicate(self, keys: tuple[int, ...]) -> list[float]:
         """일반 서버를 keys 지역에 복사한다. 가장 가까운 복사본을 쓴다."""
         return [self.l + min(0 if i == k else self.rtt[i][k] for k in keys) for i in range(self.n)]
+
+    def split_subset(self, t: int, regions: tuple[int, ...]) -> list[float]:
+        """signer를 regions 지역에만 한 대씩 둔다. 사용자와 서버는 모든 지역에 있다.
+        자기 지역에 signer가 없으면 2 ms 항목이 없다."""
+        return self.split(t, [1 if j in regions else 0 for j in range(self.n)])
+
+    def best_subset(self, n: int, t: int) -> tuple[int, ...]:
+        """크기 n인 지역 부분집합을 모두 훑어 평균이 가장 작은 것을 고른다.
+        평균이 같으면 최댓값이 작은 쪽, 그래도 같으면 지역 번호 목록이 앞선 쪽이다."""
+        if not t <= n <= self.n:
+            raise ValueError(f"t={t}, n={n}은 가능한 값이 아니다")
+        best = None
+        for regions in itertools.combinations(range(self.n), n):
+            times = self.split_subset(t, regions)
+            score = (round(mean(times), 9), max(times), regions)
+            if best is None or score < best:
+                best = score
+        return best[2]
+
+    def request_shares(self, t: int) -> list[float]:
+        """지역마다 signer 한 대, 사용자는 지역마다 한 명, 정책은 가까운 t곳.
+        signer마다 사용자 몇 명의 요청을 받는지(0~사용자 수)를 센다. 거리가 같으면 지역 번호가 앞선 signer를 고른다."""
+        counts = [0] * self.n
+        for i in range(self.n):
+            for j in sorted(range(self.n), key=lambda j: (self.distance(i, j), j))[:t]:
+                counts[j] += 1
+        return counts
 
     def best_key(self) -> int:
         """평균이 가장 작은 키 위치. 같으면 번호가 작은 쪽이다."""
@@ -256,6 +285,74 @@ def sweep_csv(model: Model, rows: list[dict], f) -> None:
                          *(str(c) for c in r["배치"])])
 
 
+def subset_rows(model: Model, ns: list[int], ts: list[int]) -> list[dict]:
+    rows = []
+    for n in ns:
+        for t in ts:
+            if t > n:
+                continue
+            regions = model.best_subset(n, t)
+            times = model.split_subset(t, regions)
+            rows.append({"n": n, "t": t, "지역": regions, "평균": mean(times), "최댓값": max(times), "시간": times})
+    return rows
+
+
+def subset_markdown(model: Model, rows: list[dict]) -> str:
+    out = [
+        f"계산값이다. signer를 n개 지역에만 한 대씩 둔다. 사용자와 키 없는 서버는 {model.n}개 지역 모두에 있다. "
+        f"L={model.l:g} ms, 같은 지역 signer 왕복 {model.same:g} ms.",
+        "크기 n인 지역 부분집합을 모두 훑어 평균이 가장 작은 것을 골랐다. 자기 지역에 signer가 없으면 2 ms 항목이 없다.",
+        "",
+        "| n | t | signer를 둔 지역 | 평균 (ms) | 최댓값 (ms) |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for r in rows:
+        out.append(f"| {r['n']} | {r['t']} | {', '.join(model.names[j] for j in r['지역'])} | {fmt(r['평균'])} | {fmt(r['최댓값'])} |")
+    return "\n".join(out) + "\n"
+
+
+def subset_csv(model: Model, rows: list[dict], f) -> None:
+    writer = csv.writer(f, lineterminator="\n")
+    writer.writerow(["n", "t", "regions", "mean_ms", "max_ms", *model.names])
+    for r in rows:
+        writer.writerow([r["n"], r["t"], "+".join(model.names[j] for j in r["지역"]), fmt(r["평균"]), fmt(r["최댓값"]),
+                         *(fmt(v) for v in r["시간"])])
+
+
+def load_rows_table(model: Model, ts: list[int]) -> list[dict]:
+    rows = []
+    for t in ts:
+        counts = model.request_shares(t)
+        rows.append({"t": t, "counts": counts, "몫": [100 * c / model.n for c in counts], "최대": max(counts),
+                     "최소": min(counts)})
+    return rows
+
+
+def ratio_text(r: dict) -> str:
+    return f"{r['최대'] / r['최소']:.1f}" if r["최소"] else "무한대 (받지 않는 signer가 있다)"
+
+
+def load_markdown(model: Model, rows: list[dict]) -> str:
+    out = [
+        f"계산값이다. 지역마다 signer 한 대, 사용자는 {model.n}개 지역에 한 명씩, 정책은 가까운 t곳이다.",
+        "표의 값은 handshake 가운데 그 signer에게 요청이 가는 것의 비율(%)이다. 한 handshake가 t곳에 요청하므로 한 줄의 합은 t x 100%다.",
+        "거리가 같으면 지역 번호가 앞선 signer를 고른다.",
+        "",
+        "| t | " + " | ".join(model.names) + " | 가장 많이 받는 / 가장 적게 받는 |",
+        "| --- |" + " --- |" * (model.n + 1),
+    ]
+    for r in rows:
+        out.append(f"| {r['t']} | " + " | ".join(f"{v:.0f}" for v in r["몫"]) + f" | {ratio_text(r)} |")
+    return "\n".join(out) + "\n"
+
+
+def load_csv(model: Model, rows: list[dict], f) -> None:
+    writer = csv.writer(f, lineterminator="\n")
+    writer.writerow(["t", *model.names, "max_over_min"])
+    for r in rows:
+        writer.writerow([r["t"], *(f"{v:.1f}" for v in r["몫"]), ratio_text(r) if r["최소"] else "inf"])
+
+
 def parse_ints(spec: str) -> list[int]:
     return [int(v) for v in spec.split(",") if v]
 
@@ -278,11 +375,24 @@ def main() -> None:
     p_sweep.add_argument("--n", type=int, default=9, help="조각 수")
     p_sweep.add_argument("--ts", default="2,3,4,5", help="t 목록")
 
+    p_sub = sub.add_parser("signers", help="signer를 둔 지역 수 n을 바꾼다")
+    p_sub.add_argument("--ns", default="3,5,7,9", help="signer를 둔 지역 수 목록")
+    p_sub.add_argument("--ts", default="2,3", help="t 목록")
+
+    p_load = sub.add_parser("load", help="signer별 요청 몫")
+    p_load.add_argument("--ts", default="2,3,4,5", help="t 목록")
+
     args = parser.parse_args()
     model = Model(*load_rtt(args.csv), l_ms=args.l, same_ms=args.same)
     if args.command == "configs":
         rows = configs_table(model, parse_ints(args.ts), args.replicas, None if args.key is None else model.index(args.key))
         text, writer, stem = configs_markdown(model, rows), configs_csv, "configs"
+    elif args.command == "signers":
+        rows = subset_rows(model, parse_ints(args.ns), parse_ints(args.ts))
+        text, writer, stem = subset_markdown(model, rows), subset_csv, "signers"
+    elif args.command == "load":
+        rows = load_rows_table(model, parse_ints(args.ts))
+        text, writer, stem = load_markdown(model, rows), load_csv, "load"
     else:
         rows = sweep(model, args.n, parse_ints(args.ts))
         text, writer, stem = sweep_markdown(model, rows), sweep_csv, "sweep"
