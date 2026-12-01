@@ -6,7 +6,7 @@ E1을 다른 장비와 다른 지연 주입 방법으로 한 번 더 측정했�
 
 `docs/experiment-plan.md`의 E1은 `--runner local`로 측정했다(`results/geo/E1`). 그 측정은 중계 프로그램 `qth-netproxy`가 지연을 넣는다. 이 문서의 측정은 `--runner docker`다. 컨테이너 안의 `tc netem`이 지연을 넣는다. 계획서 5단계의 "Docker 장비가 있으면 `--runner docker`로도 돌려 비교한다"에 해당한다.
 
-| 항목 | local 측정 (`results/geo/E1`) | 이 측정 (`results/geo-docker/E1`) |
+| 항목 | local 측정 (`results/geo/E1`) | 이 측정 (`results/geo-docker-8core/E1`) |
 | --- | --- | --- |
 | 지연을 넣는 것 | `qth-netproxy` (사용자 영역의 중계) | `tc netem` (컨테이너의 네트워크 장치) |
 | 프로그램을 띄우는 방법 | `taskset`으로 고정한 프로세스 | Docker 컨테이너 |
@@ -63,7 +63,7 @@ E1을 다른 장비와 다른 지연 주입 방법으로 한 번 더 측정했�
 
 ## local 측정과의 비교
 
-구성, 구현체, 서명 방식, 사용자 위치가 같은 조건끼리 연결 시간 중앙값을 뺐다(이 측정 - local 측정). local 측정에만 있는 조건 54개는 일반 서버와 복사의 Ed25519, RSA 인증서다. `harness/compare_geo.py`가 계산한다. 구현체별 표는 `results/geo-docker/E1/compare-local.md`에 있다.
+구성, 구현체, 서명 방식, 사용자 위치가 같은 조건끼리 연결 시간 중앙값을 뺐다(이 측정 - local 측정). local 측정에만 있는 조건 54개는 일반 서버와 복사의 Ed25519, RSA 인증서다. `harness/compare_geo.py`가 계산한다. 구현체별 표는 `results/geo-docker-8core/E1/compare-local.md`에 있다.
 
 | 구성 | 서명 방식 | 조건 수 | 구현체별 평균 차이 (ms) | 차이의 최솟값 | 차이의 최댓값 | 3 ms 안 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ E1을 다른 장비와 다른 지연 주입 방법으로 한 번 더 측정했�
 
 ## 방해
 
-무관한 프로세스의 CPU 사용을 10초마다 적었다(`results/geo-docker/E1/host-load.csv`, 926번). 값은 직전 5초 동안의 사용량이다.
+무관한 프로세스의 CPU 사용을 10초마다 적었다(`results/geo-docker-8core/E1/host-load.csv`, 926번). 값은 직전 5초 동안의 사용량이다.
 
 | 항목 | 최솟값 | 중앙값 | 평균 | 최댓값 |
 | --- | --- | --- | --- | --- |
@@ -136,8 +136,8 @@ python3 harness/geo_campaign.py E1 --out "$OUT" --no-quiet
 python3 harness/analyze_geo.py "$OUT/E1"
 
 # 저장소에 넣을 것만 복사한다. local 측정의 results/geo와 겹치지 않게 다른 폴더에 둔다.
-python3 harness/export_geo.py "$OUT/E1" results/geo-docker
+python3 harness/export_geo.py "$OUT/E1" results/geo-docker-8core
 
 # local 측정과 맞대어 본다
-python3 harness/compare_geo.py results/geo/E1/table.csv results/geo-docker/E1/table.csv --names local docker
+python3 harness/compare_geo.py results/geo/E1/table.csv results/geo-docker-8core/E1/table.csv --names local docker
 ```

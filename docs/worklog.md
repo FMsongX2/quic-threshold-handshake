@@ -786,7 +786,7 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 
 ### 다지역 배치 E1의 Docker 교차 확인: 결과와 판정
 
-결과는 [docs/results-geo-docker.md](results-geo-docker.md)에, 기록은 `results/geo-docker/E1`에 있다.
+결과는 [docs/results-geo-docker.md](results-geo-docker.md)에, 기록은 `results/geo-docker-8core/E1`에 있다.
 
 - 본 측정 전에 사용자 위치 한 곳(Canada Central)의 조건 24개로 `--runner docker` 경로를 시험했다. 명령 16개가 모두 끝났고 고칠 것은 없었다. 이 시험의 결과는 저장소에 넣지 않았다.
 - 본 측정은 12:15~14:53에 했다. 명령 144개, 조건 216개, 연결 43,200개가 모두 성공했다.

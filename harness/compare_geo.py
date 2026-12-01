@@ -7,7 +7,7 @@ t, 정책, 손실, 동시 연결, 구간이 모두 같은 줄이다. 한쪽에�
 출력은 Markdown이다. 구성·서명 방식·구현체마다 연결 시간 중앙값의 차이(둘째 - 첫째)를 모으고,
 차이의 절댓값이 --tolerance(ms) 이하인 조건의 비율을 적는다.
 
-    python3 harness/compare_geo.py results/geo/E1/table.csv results/geo-docker/E1/table.csv --names local docker
+    python3 harness/compare_geo.py results/geo/E1/table.csv results/geo-docker-8core/E1/table.csv --names local docker
 """
 
 import argparse
