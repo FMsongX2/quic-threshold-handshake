@@ -1,0 +1,35 @@
+{
+  "server": "quiche",
+  "client": "quic-go",
+  "rtt_ms": 20.0,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 1,
+  "rate": 0.0,
+  "n": 200,
+  "client_exit_code": 0,
+  "started_unix": 1796090725.6010034,
+  "duration_s": 25.117157697677612,
+  "loadavg_before": [
+    0.51171875,
+    0.61376953125,
+    0.6279296875
+  ],
+  "loadavg_after": [
+    0.75341796875,
+    0.673828125,
+    0.6474609375
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7",
+  "link": "netproxy",
+  "cert_kind": "p256",
+  "netproxy_cpus": "13,14,15",
+  "netproxy_seed": 1,
+  "netproxy": {
+    "client": {
+      "delivered": 3855,
+      "dropped": 0
+    }
+  }
+}
