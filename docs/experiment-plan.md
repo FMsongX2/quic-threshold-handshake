@@ -199,7 +199,20 @@ E1은 사용자 위치마다 다음 값으로 연결을 측정한다.
 | Ed25519 | Ed25519 인증서를 가진 일반 서버 | FROST |
 | RSA | RSA 인증서를 가진 일반 서버 | threshold RSA |
 
-`--runner local`에서는 일반 서버를 Ed25519와 RSA로 두 번씩 측정한다(`--cert-kind`). `--runner docker`의 `run.py`는 P-256 인증서만 만든다. 이때 일반 서버의 서명 방식은 `p256`이고 쪼갬과 서명 방식이 다르다. 결과 표에 `p256`이라고 적고, 판정 표에도 "서명 방식이 다르다"고 적는다. `run.py`는 고치지 않는다.
+`--runner local`에서는 일반 서버를 인증서 종류별로 측정한다(`--cert-kind`). 그런데 키를 가진 서버가 쓸 수 있는 종류는 구현체마다 다르다. 서버 코드의 제약이다(`docs/local-environment.md` 8절).
+
+| 서버 | p256 | ed25519 | rsa |
+| --- | --- | --- | --- |
+| quic-go | 된다 | 된다 | 된다 |
+| s2n-quic | 된다 | 안 된다 | 된다 |
+| aioquic | 된다 | 안 된다 | 안 된다 |
+| quiche | 된다 | 안 된다 | 안 된다 |
+
+`geo_campaign.py`는 구현체마다 되는 종류만 만든다. 일반 서버와 복사 구성의 조건 수가 구현체마다 다르다(quic-go 3종, s2n-quic 2종, aioquic과 quiche 1종).
+
+`analyze_geo.py`는 같은 서명 방식이 있으면 그것끼리 비교한다. Ed25519 일반 서버는 FROST와, RSA 일반 서버는 threshold RSA와 비교한다. 같은 방식이 없으면 p256 일반 서버와 비교하고, 표에 "서명 방식이 다르다"고 적는다. aioquic과 quiche는 FROST와 threshold RSA 모두 p256과 비교한다. s2n-quic은 FROST를 p256과, threshold RSA를 RSA와 비교한다.
+
+서명 방식이 다른 비교의 오차 크기는 quic-go에서 잰다. 같은 서버에서 인증서 종류만 바꾸었을 때의 연결 시간 차이다(결과 보고서의 "일반 서버의 인증서 종류" 표). `--runner docker`의 `run.py`는 P-256 인증서만 만든다. 이때 일반 서버의 서명 방식은 `p256`이고 쪼갬과 서명 방식이 다르다. 결과 표에 `p256`이라고 적는다. `run.py`는 고치지 않는다.
 
 명령은 `harness/geo_campaign.py`가 만든다. 같은 명령에 계산 예측값을 붙여 `predictions.csv`에 둔다. 결과는 `harness/analyze_geo.py`가 한 표로 모은다.
 
@@ -239,10 +252,11 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 | 실행기 | 필요한 것 | 지연과 손실 | CPU 배치 |
 | --- | --- | --- | --- |
 | `docker` (기본값) | Linux, Docker, Python 3.10 이상 | 컨테이너 안에서 `tc netem` | 코어 8개 장비에 맞춘다. 서버 4,5, client 6,7, signer 0~3을 나눠 쓴다. |
-| `local` | Python 3.10 이상. Docker는 필요 없다 | `run_local.py`가 정한다 | 사용자가 준 옵션만 명령에 넣는다. 나머지는 실행기의 기본값에 맡긴다. 이 서버(16코어 32스레드)에 맞춰 있다. |
+| `local` | Python 3.10 이상. Docker는 필요 없다 | 중계 프로그램 `qth-netproxy`가 넣는다 | 사용자가 준 옵션만 명령에 넣는다. 나머지는 실행기의 기본값에 맡긴다. 이 서버(16코어 32스레드)에 맞춰 있다. |
 
 - 한 장비 안에서 돌린다. signer 9대가 CPU를 나눠 쓰면 서명 시간이 조금 늘 수 있다. 그 영향은 서명 지연 중앙값에서 확인한다.
-- 이 저장소의 작업 서버에는 Docker 권한이 없다. 그래서 이 서버에서는 `local`로 측정한다. `run_local.py`는 다른 브랜치(`local-env`)에서 만드는 중이다. 두 브랜치를 합치기 전에는 `--dry-run`과 단위 시험으로만 확인했다.
+- 이 저장소의 작업 서버에는 Docker 권한이 없다. 그래서 이 서버에서는 `local`로 측정한다. `run_local.py`는 `local-env` 브랜치에서 합쳤다. 사용법과 한계는 `docs/local-environment.md`에 있다.
+- 이 서버는 여러 사람이 쓴다. 다른 프로세스가 CPU를 쓰면 연결 시간이 늘어난다. 이 도구는 조건을 시작하기 전에 서버가 한가해질 때까지 기다리고, 조건이 도는 동안 남의 CPU 사용을 센다. 방해받은 조건은 결과를 지우지 않고 `disturbed<시도>/`로 옮긴 뒤 다시 측정한다. 기준은 `docs/results-geo.md`에 있다.
 - 결과 폴더의 기본값은 환경 변수 `QTH_GEO_OUT`이다. 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳을, 없으면 저장소 옆 `qth-geo-results`를 쓴다. 저장소 안에는 쓰지 않는다.
 
 ## 순서
@@ -250,10 +264,10 @@ E4와 E6에는 성립 여부를 가르는 기준이 없다. 측정값을 그대�
 1. 계산 도구로 예측값을 만든다. 끝났다.
 2. `geo_campaign.py --dry-run`으로 명령과 예측값을 확인한다. 끝났다.
 3. `--runner local`로 `geo_campaign.py`가 `run_local.py`를 부르는 명령을 만들고 `--dry-run`으로 확인한다. 끝났다.
-4. 두 브랜치를 합친다. `run_local.py`가 같은 옵션과 같은 결과 형식을 받는지 확인한다.
-5. 이 서버에서 `--runner local`로 E1을 측정한다. Docker 장비가 있으면 `--runner docker`로도 돌려 비교한다.
+4. 두 브랜치를 합친다. `--n 20`으로 구현체 네 개와 구성 네 가지를 한 번씩 돌려 폴더 이름과 `meta.json`이 `analyze_geo.py`와 맞는지 확인한다. 끝났다.
+5. 이 서버에서 `--runner local`로 E1을 측정한다. quic-go를 먼저 하고 나머지 구현체를 한다. Docker 장비가 있으면 `--runner docker`로도 돌려 비교한다.
 6. `analyze_geo.py`로 E1을 판정한다.
-7. E2, E3, E4, E5를 같은 도구로 측정하고 판정한다.
+7. E5, E2, E3, E4를 이 순서로 측정하고 판정한다.
 8. E6은 도구를 더한 뒤에 측정한다.
 
 ### nonce를 한 번만 쓴다
@@ -265,7 +279,7 @@ FROST에서 같은 nonce로 서명을 두 번 만들면 키 조각이 드러난�
 - coordinator는 풀에서 commitment를 꺼내면 그것을 풀에 되돌려 놓지 않는다. 채널에서 꺼내는 것이 한 번뿐이다(`coordinator.go` 624행, `hedge.go` 41행). 서명이 실패해도 같은 commitment로 sign 요청을 다시 보내는 코드는 없다. 다시 보내는 곳은 0-RTT를 서버가 거절한 뒤의 재전송뿐이고(`transport.go` 358행), 거절된 요청은 처리되지 않은 것이다.
 - 여유 요청(hedge)에서는 한 signer가 세션마다 다른 commitment를 받는다. 세션마다 쓴 개수 `used[i]`를 올려 가며 하나씩 나눠 주고 세션은 한 번만 시작한다(`hedge.go` 174~184행).
 - 시험은 이 저장소의 `harness/internal/tsig/tsig_test.go`에 있는 것 가운데 두 가지다. `TestSignaturesVerifyWithStandardLibrary`는 사전 계산 풀과 여유 요청을 포함한 FROST 서명 모두를 표준 라이브러리로 검증한다. 이 서버에서 통과했다(200초). `TestFrostKeepsCommitmentAndSignOnOneShard`는 풀보다 많은 서명 40개를 process 여럿인 signer에 보내 오류가 없는지 본다. 이 서버에서 통과했다.
-- 같은 commitment로 두 번째 서명 요청을 거절하는지는 저장소의 시험에 없다. 일회성 시험으로 확인했다. 두 번째 요청이 같은 메시지든 다른 메시지든 signer가 거절했다. 이 시험은 저장소에 넣지 않았다.
+- 같은 commitment로 두 번째 서명 요청을 거절하는지는 `harness/internal/tsig/nonce_reuse_test.go`의 `TestFrostRefusesSecondSignWithSameCommitment`가 확인한다. 두 번째 요청이 같은 메시지든 다른 메시지든 signer가 거절하고, 새 commitment로 보낸 요청은 서명을 만든다. 이 시험은 측정이 돌지 않을 때만 실행한다. 이 서버에서 통과했다.
 
 ## 수업 개념과의 대응
 
@@ -297,7 +311,7 @@ FROST에서 같은 nonce로 서명을 두 번 만들면 키 조각이 드러난�
 - 사용자가 아홉 지역에 고르게 퍼져 있다고 가정한다.
 - `L`을 20 ms로 고정했다. 사용자마다 다른 값은 다루지 않는다.
 - 요청은 고르게 나뉘지 않는다. 지역마다 signer 한 대이고 사용자가 아홉 지역에 한 명씩일 때, 가까운 t곳에 요청하면 signer마다 받는 몫이 다르다. t=2에서는 가장 많이 받는 signer(33%)가 가장 적게 받는 signer(11%)의 3.0배다. t=3은 모두 33%로 고르다. t=4와 t=5는 2.0배와 2.7배다. 계산이다(`placement.py load`). 측정은 하지 않았다.
-- nonce를 한 번만 쓰는 것은 코드를 읽어 확인한 부분까지만 확인했다. nonce를 지우는 것은 이 저장소의 코드가 아니라 FROST library의 동작이다. 저장소의 시험은 재사용 거절을 직접 확인하지 않는다. nonce를 만드는 난수가 좋은지, library 자체가 맞는지는 보지 않았다. 0-RTT 전송(`quic-0rtt`)에서 서버가 요청을 다시 받는 경우는 확인하지 않았다. 이 실험은 그 전송을 쓰지 않는다.
+- nonce를 한 번만 쓰는 것은 코드를 읽어 확인한 부분까지만 확인했다. nonce를 지우는 것은 이 저장소의 코드가 아니라 FROST library의 동작이다. 재사용 거절은 위의 시험이 signer 하나에서 확인한다. coordinator까지 거친 경우는 이 시험이 아니라 코드를 읽어 확인했다. nonce를 만드는 난수가 좋은지, library 자체가 맞는지는 보지 않았다. 0-RTT 전송(`quic-0rtt`)에서 서버가 요청을 다시 받는 경우는 확인하지 않았다. 이 실험은 그 전송을 쓰지 않는다.
 - 조각 계산은 보통 서명보다 무겁다. 속도 이득은 거리에서 나오고, CPU는 더 쓴다.
 - coordinator와 signer 사이 인증이 아직 없다.
 - FROST가 만드는 Ed25519 인증서는 브라우저가 받지 않는다. 공개 웹에 쓸 수 있는 쪽은 threshold RSA다.
