@@ -829,7 +829,7 @@ E3의 기준은 계획서의 것을 그대로 쓴다. 예측 1~3이 맞으면 "�
 - E5: 성공률은 예측과 같다. threshold RSA의 first가 local 측정보다 4.5~4.9 ms 길어 예측 6은 일부만 맞았다.
 - local 측정과 3 ms 넘게 다른 조건은 E2의 13개와 E5의 4개이고 모두 threshold RSA다. 함께 계산하는 signer가 CPU를 나눠 쓰는 조건이다. Docker 실행기의 기본 배치가 signer 9대를 CPU 4개에 둔다. 이 영향을 예측에 넣지 않았다. signer마다 core를 주고 다시 재서 확인하지는 않았다.
 - E3을 재는 도중(18:04)에 host가 종료 기록 없이 멈췄다가 다시 켜졌다. 진행 중이던 조건 하나를 지우고 이어서 쟀다. 원인은 확인하지 못했다. 같은 날 04:59에도 같은 방식으로 멈췄고 그때는 측정 전이다. 다시 켜진 뒤로 CPU 온도를 함께 적었다(평균 59~62°C, 최고 88.4°C).
-- `geo-placement`가 같은 host의 Docker 측정을 `results/geo-docker`에 넣어 폴더가 겹쳤다. 이 host의 결과를 `results/geo-docker-8core`로 옮겼다.
+- `geo-placement`가 local 측정과 같은 host에서 한 Docker 측정을 `results/geo-docker`에 넣어 폴더가 겹쳤다. 이 문서의 host에서 잰 결과를 `results/geo-docker-8core`로 옮겼다.
 - `harness/compare_geo.py`에 p99를 맞대는 `--column`을 더했다. `geo-placement`의 `compare_envs.py`는 손실과 구간을 맞추지 않아 E3과 E5에는 쓸 수 없다.
 - 측정 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
