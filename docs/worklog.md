@@ -760,6 +760,30 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 - 발표 대본(`SCRIPT.md`)의 7.5절 표와 수치를 5회 평균으로 바꾸고, 7.3절에 hedge가 handshake rate를 약 5분의 1로 낮춘다는 문장을 넣었다. 분량은 9분 50초로 같다.
 - 발표 자료 초안(`slides/slides.pptx`, 14장)을 `slides/build.py`로 만들었다. 대본의 절마다 한 장이고 7.3절만 두 장이다. 결론 장에는 hedge의 대가(계산 10배, 유지되는 rate 5분의 1)를 적었고 한계를 "host 한 대 안에서 측정"으로 썼다. 대본의 결론 문장은 아직 그대로다. 발표자 노트에 대본을 넣은 파일은 macOS의 Quick Look과 Keynote에서 열리지 않아 노트를 뺐다. 그림의 축과 범례는 논문 그림을 잘라 쓴 것이어서 영어다.
 
+## 2026-12-01
+
+### 다지역 배치 E1의 Docker 교차 확인: 계획과 예측
+
+다지역 배치 실험(`docs/experiment-plan.md`)의 E1은 `--runner local`로 측정했다(`results/geo/E1`). 지연을 사용자 공간의 중계 프로그램(`qth-netproxy`)이 넣고, host는 물리 core 16개인 서버다. 계획서 5단계의 "Docker 장비가 있으면 `--runner docker`로도 돌려 비교한다"를 한다. 이전 단계의 지연 측정에 쓴 host(AMD Ryzen 7 9700X, 8 core 16 thread, 30 GB, Ubuntu 24.04, Docker 29.4)에서 `geo_campaign.py E1 --runner docker`를 돌린다. 지연은 container 안의 `tc netem`이 넣는다. `--runner docker` 경로는 지금까지 `--dry-run`으로만 확인한 것이다.
+
+조건은 명령 144개, 조건 216개다. 구현체 4개, 사용자 위치 9곳, 구성 4가지이고 조건마다 연결 200회다. 일반 서버와 복사는 P-256 인증서 하나로만 잰다(`run.py`). CPU는 도구의 기본값을 쓴다. server 4, 5, client 6, 7, signer 9대가 CPU 0~3을 나눠 쓴다. 이 host는 CPU k와 k + 8이 같은 core이므로 쓰는 CPU 8개는 서로 다른 core다.
+
+계획서 절차에서 벗어나는 점이 하나 있다. 이 host에서 측정과 무관한 process(가상 머신 하나와 게임 하나)가 CPU를 약 3.3개 쓰고 있다(측정 전 load average 4.2~4.4). 방해 감시의 시작 기준(남의 CPU 0.6 core 미만)을 채울 수 없으므로 `--no-quiet`로 돌린다. 기다리기와 재측정은 하지 않는다. 명령마다 남의 CPU 사용은 `campaign-log.jsonl`에 그대로 남는다. 다만 Docker container는 측정 process의 자손이 아니어서 이 값에 측정 container의 CPU가 함께 들어간다. 그래서 무관한 process의 CPU 사용을 10초마다 따로 적는다(`host-load.log`). 판정하는 값은 중앙값이다. 꼬리 값은 이 측정에서 보고하지 않는다.
+
+예측은 다음과 같다. 측정 전에 적는다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 1 | 일반 서버(P-256)의 평균은 123~126 ms이고, 위치별 중앙값이 9곳 모두 계산값과 5 ms 안이다. | 계산값 121.1 ms. 이 host의 이전 측정에서 지연을 뺀 나머지가 2.3~4.4 ms였다. |
+| 2 | 근처 서버 + 키 서버는 123.5~126.5 ms, 복사 3곳은 45.5~48 ms다. | 계산값 121.3 ms와 43.4 ms에 같은 나머지를 더했다. |
+| 3 | 쪼갬 t=3의 FROST는 77~80.5 ms이고 일반 서버보다 36~38% 짧다. c는 1 ms 이하다. | local 측정의 c가 0.8~0.9 ms였다. |
+| 4 | 쪼갬 t=3의 threshold RSA는 82~87 ms이고 일반 서버보다 30~34% 짧다. c는 5.5~8 ms다. | 이 host의 share 계산이 4.9 ms(core를 나누면 6.8 ms)였고, RTT_s 5 ms에서 서명 지연이 10.3~12.2 ms였다. |
+| 5 | E1 기준(30% 이상 짧다)은 여덟 조합(구현체 4개 × 서명 방식 2개) 모두에서 성립한다. threshold RSA는 여유가 4%p 이하다. | 예측 3, 4 |
+| 6 | 같은 구성·구현체·서명 방식·위치의 중앙값은 local 측정과 3 ms 안에서 같다. 비교할 수 있는 쌍(일반 서버와 복사의 P-256, 근처 서버의 Ed25519와 RSA, 쪼갬의 FROST와 threshold RSA)의 90% 이상에서 그렇다. | 지연을 넣는 방식과 host가 달라도 연결 시간은 넣은 왕복 시간이 정한다. threshold RSA의 쪼갬은 CPU가 달라 차이가 가장 클 것이다. |
+| 7 | 연결은 모두 성공한다. | local 측정에서 실패가 없었다. |
+
+판정 기준은 계획서의 E1 기준과 예측 6의 기준(3 ms, 90%)이다. 무관한 process의 영향이 중앙값에 보이면(예측 1이나 6이 틀리면) host가 한가할 때 일부 조건을 다시 재서 가른다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
