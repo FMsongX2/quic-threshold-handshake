@@ -25,7 +25,7 @@ $$
 
 ## 어떻게 푸는가
 
-키를 n조각으로 쪼개 지역마다 signer를 한 대씩 둔다. signer는 조각 하나를 가진 서버다. 사용자 근처의 키 없는 QUIC 서버가 가까운 signer들에게 동시에 요청하고, 먼저 온 t개로 서명을 완성한다.
+키를 n조각으로 쪼개 지역마다 signer를 한 대씩 둔다. signer는 조각 하나를 가진 서버다. 사용자 근처의 키 없는 QUIC 서버가 가까운 t곳의 signer에게 동시에 요청하고, 그 t개의 응답으로 서명을 완성한다. 여유 signer를 쓰는 정책에서는 t+1곳 이상에 요청하고, 먼저 끝난 조합으로 서명을 완성한다.
 
 $$
 T_{hs}^{\text{쪼갬}} \approx L + d_{(t)}(i)
@@ -152,7 +152,7 @@ python3 harness/geo_campaign.py E5 --out "$OUT" --dry-run
 python3 -m unittest discover -s harness/tests
 ```
 
-Docker가 필요한 명령이다. 이 저장소의 작업 서버에서는 Docker 권한이 없어 돌려 보지 못했다. `--runner docker`가 기본값이다.
+Docker가 필요한 명령이다. `--runner docker`가 기본값이다. 이 서버에서 E1의 18개 조건을 Docker로도 측정했다(`results/geo-docker/E1/`). 나머지 측정은 local 실행기(`--runner local`)로 했다.
 
 ```sh
 # E1 측정. 명령을 만들어 실행기를 차례로 부른다. 끝난 조건은 건너뛰므로 다시 실행해도 된다.
@@ -198,7 +198,7 @@ python3 harness/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
 python3 harness/export_geo.py "$OUT/E1" results/geo   # 저장소에 넣을 것만 복사한다
 ```
 
-측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 가짜 결과 폴더로 단위 시험을 했고, 실제 측정 결과로는 아직 돌려 보지 않았다.
+측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 단위 시험은 가짜 결과 폴더로 했고, 실제 측정 결과(`results/geo/`)로도 돌려 `table.csv`와 `report.md`를 만들었다.
 
 ```sh
 python3 harness/analyze_geo.py "$OUT/E1"   # table.csv와 report.md를 "$OUT/E1"에 쓴다
