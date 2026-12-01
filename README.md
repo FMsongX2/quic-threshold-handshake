@@ -45,7 +45,7 @@ $$
 
 아래 값은 측정이 아니라 계산이다. 지역 간 왕복 시간은 Azure 공개값(2026년 7월, 세 대륙 아홉 지역)을 썼다. `L`은 20 ms이고, 사용자는 아홉 지역에 고르게 있다고 둔다.
 
-| 구성 | 연결 시간 평균 | 가장 먼 사용자 | 키를 얻으려면 |
+| 구성 | 연결 시간 평균 (계산) | 가장 먼 사용자 (계산) | 키를 얻으려면 |
 | --- | --- | --- | --- |
 | 일반 서버, 키는 한 곳(캐나다) | 121 ms | 243 ms | 1곳 침해 |
 | 근처 서버 + 키 서버 한 대 | 121 ms | 243 ms | 1곳 침해 |
@@ -55,13 +55,25 @@ $$
 | 쪼갬, 9곳 중 5곳 협력 | 139 ms | 202 ms | 5곳 동시에 |
 | 일반 서버, 키를 세 대륙에 복사 | 43 ms | 88 ms | 3곳 중 아무 1곳 |
 
+같은 구성을 측정한 값이다(quic-go, 사용자 위치마다 200회의 중앙값, FROST 쪼갬, 일반 서버는 P-256 인증서). 자세한 결과와 판정은 [docs/results-geo.md](docs/results-geo.md)에 있다.
+
+| 구성 | 연결 시간 평균 (측정) | 가장 먼 사용자 (측정) |
+| --- | --- | --- |
+| 일반 서버, 키는 한 곳(캐나다) | 123.0 ms | 244.4 ms |
+| 근처 서버 + 키 서버 한 대 (Ed25519) | 123.7 ms | 245.0 ms |
+| 쪼갬, 9곳 중 2곳 협력 | 52.4 ms | 90.4 ms |
+| 쪼갬, 9곳 중 3곳 협력 | 77.0 ms | 94.5 ms |
+| 쪼갬, 9곳 중 4곳 협력 | 121.3 ms | 184.7 ms |
+| 쪼갬, 9곳 중 5곳 협력 | 141.3 ms | 204.8 ms |
+| 일반 서버, 키를 세 대륙에 복사 | 45.3 ms | 90.0 ms |
+
 사용자 위치에 따라 이득과 손해가 갈린다.
 
-| 사용자 위치 | 일반 서버 (키 한 곳) | 쪼갬 (3곳 협력) |
+| 사용자 위치 | 일반 서버 (키 한 곳), 계산 / 측정 | 쪼갬 (3곳 협력), 계산 / 측정 |
 | --- | --- | --- |
-| 캐나다 (키와 같은 지역) | 20 ms | 84 ms |
-| 프랑크푸르트 | 117 ms | 47 ms |
-| 싱가포르 | 243 ms | 92 ms |
+| 캐나다 (키와 같은 지역) | 20 ms / 21.7 ms | 84 ms / 86.3 ms |
+| 프랑크푸르트 | 117 ms / 118.9 ms | 47 ms / 48.9 ms |
+| 싱가포르 | 243 ms / 244.4 ms | 92 ms / 94.4 ms |
 
 ## 실험
 
@@ -86,7 +98,7 @@ $$
 | 항목 | 상태 |
 | --- | --- |
 | 예측값 계산 | 끝남 |
-| E1~E5 측정 | 아직 하지 않음 |
+| E1~E5 측정 | 끝남. E1, E2, E5는 성립했고 E3는 일부 위치에서 성립하지 않았다. 결과는 [docs/results-geo.md](docs/results-geo.md)에 있다 |
 | E6의 근거가 되는 처리율 측정 | 이전 단계에서 끝남 (`results/`) |
 
 이전 단계에서는 키를 쪼갠 구성끼리 비교했다. signer 선택 방법, 여유 요청, signer 수와 CPU 수에 따른 처리율을 측정했고, 그 결과와 문서는 그대로 남아 있다. `paper/`와 `slides/`는 이전 단계의 내용이다.
@@ -107,7 +119,7 @@ $$
 
 측정에는 Linux, Docker, Python 3.10 이상이 필요하다. 지연과 손실은 컨테이너 안에서 `tc netem`으로 넣는다.
 
-Docker 없이 측정하는 실행기(`harness/run_local.py`)도 있다. 다른 브랜치(`local-env`)에서 만드는 중이라 이 브랜치에는 아직 없다. `geo_campaign.py --runner local`이 그 실행기를 부르는 명령을 만든다.
+Docker 없이 측정하는 실행기(`harness/run_local.py`)도 있다. 사용법과 한계는 [docs/local-environment.md](docs/local-environment.md)에 있다. `geo_campaign.py --runner local`이 그 실행기를 부르는 명령을 만든다.
 
 아래 명령은 저장소 루트에서 실행한다. `OUT`은 결과를 둘 폴더다. 저장소 밖에 둔다.
 
@@ -157,21 +169,30 @@ python3 harness/geo_campaign.py E5 --out "$OUT"
 
 `--runner docker`(기본값)의 일반 서버는 P-256 인증서를 쓴다. `run.py`가 그것만 만들기 때문이다. 결과 표의 서명 방식 열에 `p256`이라고 적히고, 쪼갬과 서명 방식이 다르다.
 
-`--runner local`은 Docker 없이 돌리는 실행기를 고른다. 아직 실행해 보지 않았다. `--dry-run`으로 명령을 만드는 것까지만 확인했고, 실제 실행은 `run_local.py`가 있는 브랜치와 합친 뒤에 한다. CPU 옵션은 주지 않으면 실행기의 기본값을 쓴다. 일반 서버는 Ed25519와 RSA 인증서로 두 번씩 측정한다. 쪼갬과 서명 방식을 맞추기 위해서다.
+`--runner local`은 Docker 없이 돌리는 실행기를 고른다. CPU 옵션은 주지 않으면 실행기의 기본값을 쓴다. 일반 서버는 인증서 종류별로 따로 측정한다. 쪼갬과 서명 방식을 맞추기 위해서다. 키를 가진 서버가 쓸 수 있는 종류는 구현체마다 다르다. quic-go는 p256, ed25519, rsa, s2n-quic은 p256과 rsa, aioquic과 quiche는 p256이다. 이 서버에서 이 명령으로 E1~E5를 측정했다. Docker의 `tc netem`으로도 E1의 일부를 측정해 비교했다. 결과는 [docs/results-geo.md](docs/results-geo.md)에 있다.
+
+이 서버는 여러 사람이 쓴다. 측정 도구는 조건을 시작하기 전에 서버가 한가해질 때까지 기다리고, 방해받은 조건은 따로 두고 다시 측정한다.
 
 ```sh
 # 명령만 만든다 (직접 실행해 확인했다)
 python3 harness/geo_campaign.py E1 --runner local --out "$OUT" --dry-run
 python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --dry-run
 
-# 측정한다 (아직 실행해 보지 않았다)
-python3 harness/geo_campaign.py E1 --runner local --out "$OUT"
+# 측정한다. 터미널이 끊겨도 돌도록 setsid nohup으로 띄운다. 끝난 조건은 건너뛰므로 멈추면 같은 명령을 다시 준다.
+setsid nohup python3 harness/geo_campaign.py E1 --runner local --impls quic-go --out "$OUT" > "$OUT/E1-quic-go.log" 2>&1 < /dev/null &
 
 # E5: 측정 시작 15초 뒤에 signer 한 대를 멈춘다. 쪼갬은 사용자에게 가장 가까운 signer, 근처 서버는 키 서버다.
 python3 harness/geo_campaign.py E5 --runner local --out "$OUT" --stop-at 15 --rate 20
 ```
 
 `--out`을 주지 않으면 환경 변수 `QTH_GEO_OUT`을 쓴다. 그것도 없으면 `/mnt/data8tb/jypark/qth/results/geo`가 있을 때 그곳에, 없으면 저장소 옆 `qth-geo-results`에 쓴다.
+
+두 환경(local의 중계 프로그램과 Docker의 `tc netem`)의 값을 나란히 놓는다. Docker가 필요한 측정은 `--runner docker --sg-docker`로 한다(docker 그룹이 현재 셸에 반영되지 않았을 때).
+
+```sh
+python3 harness/compare_envs.py "$OUT/E1/table.csv" "$OUT_DOCKER/E1/table.csv"
+python3 harness/export_geo.py "$OUT/E1" results/geo   # 저장소에 넣을 것만 복사한다
+```
 
 측정 결과를 표 하나로 모으고 판정 기준을 확인한다. 측정 결과가 있어야 한다. 가짜 결과 폴더로 단위 시험을 했고, 실제 측정 결과로는 아직 돌려 보지 않았다.
 

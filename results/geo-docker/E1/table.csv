@@ -1,0 +1,19 @@
+실험,구성,구현체,사용자 위치,서명 방식,t,정책,손실(%),동시 연결,구간,횟수,성공 수,연결 시간 중앙값(ms),연결 시간 p95(ms),연결 시간 p99(ms),서명 지연 중앙값(ms),계산 예측값(ms),측정-예측(ms)
+E1,일반 서버,quic-go,Canada Central,p256,,,0,1,,200,200,21.5,21.9,22.6,,20.0,+1.5
+E1,일반 서버,quic-go,Germany West Central,p256,,,0,1,,200,200,118.7,119.3,119.5,,117.0,+1.7
+E1,일반 서버,quic-go,Southeast Asia,p256,,,0,1,,200,200,244.2,244.7,244.9,,242.5,+1.7
+E1,근처 서버 + 키 서버,quic-go,Canada Central,plain-ed25519,,fastest,0,1,,200,200,23.8,24.4,24.6,2.4,22.0,+1.8
+E1,근처 서버 + 키 서버,quic-go,Germany West Central,plain-ed25519,,fastest,0,1,,200,200,119.2,120.0,120.4,97.5,117.0,+2.2
+E1,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-ed25519,,fastest,0,1,,200,200,244.5,245.2,245.4,222.9,242.5,+2.0
+E1,근처 서버 + 키 서버,quic-go,Canada Central,plain-rsa,,fastest,0,1,,200,200,24.6,25.4,25.7,3.1,22.0,+2.6
+E1,근처 서버 + 키 서버,quic-go,Germany West Central,plain-rsa,,fastest,0,1,,200,200,120.0,120.7,121.0,98.3,117.0,+3.0
+E1,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-rsa,,fastest,0,1,,200,200,245.4,246.1,246.5,223.8,242.5,+2.9
+E1,쪼갬 t=3,quic-go,Canada Central,frost-pre,3,fastest,0,1,,200,200,86.1,86.7,87.3,64.7,84.0,+2.1
+E1,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,0,1,,200,200,48.8,49.5,49.9,27.3,46.5,+2.3
+E1,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,0,1,,200,200,94.3,94.8,96.2,72.8,92.0,+2.3
+E1,쪼갬 t=3,quic-go,Canada Central,rsa,3,fastest,0,1,,200,200,90.8,91.7,92.1,69.4,84.0,+6.8
+E1,쪼갬 t=3,quic-go,Germany West Central,rsa,3,fastest,0,1,,200,200,53.3,54.1,54.3,32.0,46.5,+6.8
+E1,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,fastest,0,1,,200,200,99.0,99.7,100.2,77.5,92.0,+7.0
+E1,일반 서버 복사 3곳,quic-go,Canada Central,p256,,,0,1,,200,200,21.5,22.0,22.3,,20.0,+1.5
+E1,일반 서버 복사 3곳,quic-go,Germany West Central,p256,,,0,1,,200,200,33.5,34.2,34.3,,32.0,+1.5
+E1,일반 서버 복사 3곳,quic-go,Southeast Asia,p256,,,0,1,,200,200,89.7,90.3,90.5,,88.0,+1.7

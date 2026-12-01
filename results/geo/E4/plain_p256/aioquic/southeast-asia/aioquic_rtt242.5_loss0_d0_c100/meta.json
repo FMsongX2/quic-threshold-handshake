@@ -1,0 +1,35 @@
+{
+  "server": "aioquic",
+  "client": "quic-go",
+  "rtt_ms": 242.5,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 100,
+  "rate": 0.0,
+  "n": 500,
+  "client_exit_code": 0,
+  "started_unix": 1796118852.223398,
+  "duration_s": 9.351525783538818,
+  "loadavg_before": [
+    0.8828125,
+    0.64599609375,
+    0.6025390625
+  ],
+  "loadavg_after": [
+    0.74658203125,
+    0.62451171875,
+    0.595703125
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7,0,1,2,3,8,9,10,11,12",
+  "link": "netproxy",
+  "cert_kind": "p256",
+  "netproxy_cpus": "13,14,15",
+  "netproxy_seed": 1,
+  "netproxy": {
+    "client": {
+      "delivered": 6290,
+      "dropped": 0
+    }
+  }
+}
