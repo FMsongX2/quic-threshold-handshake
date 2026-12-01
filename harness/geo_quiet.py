@@ -70,9 +70,40 @@ def descendants(processes: dict[int, tuple[int, int, str]], roots: set[int]) -> 
     return mine
 
 
-def others_cores(before, after, roots: set[int]) -> tuple[float, str]:
-    """두 표본 사이에 남이 쓴 CPU(코어 수)와 가장 많이 쓴 프로세스 이름."""
-    mine = descendants(after, roots)
+def qth_container_ids() -> list[str]:
+    """이 측정이 띄운 컨테이너(이름이 qth-로 시작)의 id. docker 실행기에서 쓴다.
+    컨테이너 안의 프로세스는 우리 프로세스의 자손이 아니라서, 이렇게 따로 알아내 "남"에서 뺀다.
+    다른 사람의 컨테이너는 이름이 달라 그대로 남으로 센다."""
+    import subprocess
+    try:
+        out = subprocess.run(["sg", "docker", "-c", "docker ps --no-trunc --filter name=qth- --format {{.ID}}"],
+                             capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return out.split()
+
+
+def container_pids(ids: list[str]) -> set[int]:
+    """cgroup 경로에 컨테이너 id가 든 프로세스."""
+    if not ids:
+        return set()
+    found = set()
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            with open(f"/proc/{name}/cgroup") as f:
+                text = f.read()
+        except OSError:
+            continue
+        if any(i in text for i in ids):
+            found.add(int(name))
+    return found
+
+
+def others_cores(before, after, roots: set[int], extra: set[int] | frozenset = frozenset()) -> tuple[float, str]:
+    """두 표본 사이에 남이 쓴 CPU(코어 수)와 가장 많이 쓴 프로세스 이름. extra는 우리 것으로 치는 pid다."""
+    mine = descendants(after, roots) | set(extra)
     total, top = 0, ("", 0)
     for pid, (_, ticks, comm) in after.items():
         if pid in mine or pid not in before:
@@ -114,7 +145,9 @@ def judge(series: list[float]) -> tuple[float, bool]:
 class Monitor:
     """측정을 도는 동안 1초마다 남의 CPU 사용을 적는다. roots는 측정 프로세스의 pid다."""
 
-    def __init__(self, roots: set[int]):
+    def __init__(self, roots: set[int], container_ids=None):
+        """container_ids는 이 측정의 컨테이너 id 목록을 돌려주는 함수다(docker 실행기)."""
+        self.container_ids = container_ids
         self.roots = roots | {os.getpid()} | ancestors(os.getpid())
         self.series: list[float] = []
         self.tops: list[str] = []
@@ -125,7 +158,8 @@ class Monitor:
         before = read_processes()
         while not self._stop.wait(1.0):
             after = read_processes()
-            used, top = others_cores(before, after, self.roots)
+            extra = container_pids(self.container_ids()) if self.container_ids else frozenset()
+            used, top = others_cores(before, after, self.roots, extra)
             self.series.append(used)
             self.tops.append(top)
             before = after
@@ -149,7 +183,7 @@ class Monitor:
         return rep
 
 
-def wait_quiet(log=print, max_wait_s: float = 6 * 3600) -> float:
+def wait_quiet(log=print, max_wait_s: float = 6 * 3600, container_ids=None) -> float:
     """남의 CPU 사용이 QUIET_CORES 미만인 초가 QUIET_SECONDS번 이어질 때까지 기다린다. 기다린 초를 돌려준다."""
     roots = {os.getpid()} | ancestors(os.getpid())
     started, quiet = time.monotonic(), 0
@@ -158,7 +192,8 @@ def wait_quiet(log=print, max_wait_s: float = 6 * 3600) -> float:
     while quiet < QUIET_SECONDS:
         time.sleep(1.0)
         after = read_processes()
-        used, top = others_cores(before, after, roots)
+        extra = container_pids(container_ids()) if container_ids else frozenset()
+        used, top = others_cores(before, after, roots, extra)
         before = after
         quiet = quiet + 1 if used < QUIET_CORES else 0
         waited = time.monotonic() - started

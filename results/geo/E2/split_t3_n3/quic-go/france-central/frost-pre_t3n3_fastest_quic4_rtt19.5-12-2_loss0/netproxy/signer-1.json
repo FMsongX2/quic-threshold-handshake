@@ -1,0 +1,33 @@
+{
+  "delivered": 1174,
+  "dropped": 0,
+  "routes": [
+    {
+      "forward": {
+        "bytes": 132458,
+        "delivered": 674,
+        "dropped": 0,
+        "received": 674
+      },
+      "listen": "127.0.0.1:23123",
+      "pending_at_exit": 0,
+      "proto": "udp",
+      "reverse": {
+        "bytes": 85525,
+        "delivered": 500,
+        "dropped": 0,
+        "received": 500
+      },
+      "sessions_open": 1,
+      "sessions_total": 1,
+      "target": "127.0.0.1:23222"
+    }
+  ],
+  "seed": 2,
+  "settings": {
+    "fwd_delay_ms": 9.75,
+    "rev_delay_ms": 9.75,
+    "fwd_loss_pct": 0,
+    "rev_loss_pct": 0
+  }
+}

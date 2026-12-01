@@ -405,6 +405,51 @@ def success_note(rows: list[dict]) -> list[str]:
             f"E5를 뺀 모든 조건에서 연결 {total}회 중 {fail}회가 실패했다." if total else "측정한 연결이 없다.", ""]
 
 
+def cert_kind_table(rows: list[dict]) -> list[str]:
+    """일반 서버의 인증서 종류에 따른 연결 시간. 서명 방식이 다른 비교의 오차 크기를 보인다.
+
+    구현체마다, 사용자 위치마다 종류별 중앙값을 놓고 가장 큰 값과 가장 작은 값의 차이를 구한다."""
+    lines = ["## 일반 서버의 인증서 종류", "",
+             "같은 구현체에서 인증서 종류만 바꿨을 때 연결 시간 중앙값의 차이다. 서명 방식이 다른 두 구성을 비교할 때 "
+             "생기는 오차의 크기를 보여 준다. 단위는 ms다. 값은 측정값이다.", ""]
+    kinds_by_impl = defaultdict(set)
+    value = {}
+    for r in rows:
+        if r["config"] == "plain" and r["exp"] == "E1" and r["p50"] is not None:
+            kinds_by_impl[r["impl"]].add(r["scheme"])
+            value[(r["impl"], r["location"], r["scheme"])] = r["p50"]
+    body = []
+    for impl in sorted(kinds_by_impl):
+        kinds = sorted(kinds_by_impl[impl], key=lambda k: ["p256", "ed25519", "rsa"].index(k) if k in ("p256", "ed25519", "rsa") else 9)
+        if len(kinds) < 2:
+            continue
+        locations = sorted({loc for (i, loc, _) in value if i == impl})
+        spreads = []
+        for loc in locations:
+            got = [value[(impl, loc, k)] for k in kinds if (impl, loc, k) in value]
+            if len(got) == len(kinds):
+                spreads.append(max(got) - min(got))
+        means = [statistics.fmean(value[(impl, loc, k)] for loc in locations if (impl, loc, k) in value) for k in kinds]
+        body.append([impl, ", ".join(kinds), ", ".join(f"{m:.1f}" for m in means), f"{statistics.fmean(spreads):.2f}" if spreads else "",
+                     f"{max(spreads):.2f}" if spreads else "", str(len(spreads))])
+    if not body:
+        return lines + ["인증서 종류가 둘 이상인 구현체가 없다.", ""]
+    lines += md_table(["구현체", "종류", "위치별 중앙값의 평균 (종류 순서대로)", "위치별 최대-최소 차이의 평균", "위치별 최대-최소 차이의 최댓값",
+                       "비교한 위치 수"], body)
+    lines += ["", "위치별 값이다.", ""]
+    rows_out = []
+    for impl in sorted(kinds_by_impl):
+        kinds = sorted(kinds_by_impl[impl], key=lambda k: ["p256", "ed25519", "rsa"].index(k) if k in ("p256", "ed25519", "rsa") else 9)
+        if len(kinds) < 2:
+            continue
+        for loc in sorted({l for (i, l, _) in value if i == impl}):
+            got = {k: value[(impl, loc, k)] for k in kinds if (impl, loc, k) in value}
+            spread = f"{max(got.values()) - min(got.values()):.2f}" if len(got) == len(kinds) else ""
+            rows_out.append([impl, loc, ", ".join(f"{k} {v:.1f}" for k, v in got.items()), spread])
+    lines += md_table(["구현체", "사용자 위치", "종류별 중앙값", "최대-최소"], rows_out) + [""]
+    return lines
+
+
 def signer_count_table(groups: list[dict]) -> list[str]:
     lines = ["## signer를 둔 지역 수", "",
              "E2에서 signer를 둔 지역 수 n을 바꾼 결과다. 평균과 최댓값은 사용자 위치별 중앙값에서 구했다. 계산값은 "
@@ -456,7 +501,7 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
     groups = summarize_groups(rows, total_locations)
     done = sum(1 for r in rows if r["p50"] is not None)
     out = ["# 다지역 배치 실험 결과", "",
-           "결과 폴더: " + ", ".join(f"`{f}`" for f in folders), "",
+           "결과 폴더: " + ", ".join(f"`{f.name}`" for f in folders) + " (측정 서버의 결과 폴더 아래)", "",
            f"조건 {len(rows)}개 중 {done}개를 측정했다." + (" 나머지는 아직 측정하지 않았다." if done < len(rows) else ""), "",
            "측정값은 연결 시간(ms)이다. 계산 예측값은 `harness/placement.py`의 모델이다. 둘을 섞지 않았다.", "",
            "## 구성별 평균과 최댓값", "",
@@ -472,7 +517,7 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
     out += md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "구간", "측정한 위치", "측정 평균",
                      "측정 최댓값", "계산 평균", "계산 최댓값", "평균 차이"], body)
     out += [""]
-    out += decomposition_table(groups) + signer_count_table(groups)
+    out += decomposition_table(groups) + cert_kind_table(rows) + signer_count_table(groups)
     out += ["# 판정", ""]
     out += judge_e1(groups, rows) + [""] + judge_e2(groups) + [""] + judge_e3(rows) + [""] + judge_e5(rows) + success_note(rows)
     out += ["## 전체 표", "", "표는 `table.csv`와 같다.", ""]

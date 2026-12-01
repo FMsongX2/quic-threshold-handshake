@@ -442,6 +442,8 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="실행하지 않고 명령만 출력한다")
     parser.add_argument("--no-quiet", action="store_true",
                         help="한가한지 기다리지 않고 방해도 세지 않는다. 시험용이다")
+    parser.add_argument("--sg-docker", action="store_true",
+                        help="명령을 `sg docker -c`로 감싸 돌린다. docker 그룹이 현재 셸에 반영되지 않았을 때 쓴다")
     parser.add_argument("--keep-qlog", action="store_true", help="qlog를 지우지 않는다")
     args = parser.parse_args()
     args.out = args.out.resolve()
@@ -498,13 +500,18 @@ def run_job(args, job: Job, log_path: Path) -> bool:
     job.directory.mkdir(parents=True, exist_ok=True)
     quiet = not args.no_quiet
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True)) if quiet else 0.0
+        ids = geo_quiet.qth_container_ids if runner(args) == "docker" else None
+        waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True), container_ids=ids) if quiet else 0.0
         started = time.time()
         with (job.directory / "run.log").open("ab") as log:
             log.write(f"# 시도 {attempt}, {time.ctime(started)}\n".encode())
             log.flush()
-            proc = subprocess.Popen(job.argv, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
-            with geo_quiet.Monitor({proc.pid}) as monitor:
+            argv = job.argv
+            if getattr(args, "sg_docker", False):
+                # 새 그룹(docker)이 이미 떠 있는 셸에 반영되지 않았을 때, 명령 전체를 그 그룹으로 돌린다.
+                argv = ["sg", "docker", "-c", shlex.join(job.argv)]
+            proc = subprocess.Popen(argv, cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+            with geo_quiet.Monitor({proc.pid}, container_ids=ids) as monitor:
                 code = proc.wait()
         report = monitor.report()
         cells = cell_dirs(job)
