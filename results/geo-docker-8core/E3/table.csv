@@ -1,0 +1,13 @@
+실험,구성,구현체,사용자 위치,서명 방식,t,정책,손실(%),동시 연결,구간,횟수,성공 수,연결 시간 중앙값(ms),연결 시간 p95(ms),연결 시간 p99(ms),서명 지연 중앙값(ms),계산 예측값(ms),측정-예측(ms)
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,0,1,,5000,5000,48.5,49.4,51.0,27.2,46.5,+2.0
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,0,1,,5000,5000,94.1,94.9,96.3,72.7,92.0,+2.1
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,1,1,,5000,5000,48.5,53.6,102.8,27.2,46.5,+2.0
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,1,1,,5000,5000,94.1,95.8,194.1,72.7,92.0,+2.1
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,2,1,,5000,5000,48.6,76.3,104.7,27.2,46.5,+2.1
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,2,1,,5000,5000,94.1,186.4,196.0,72.7,92.0,+2.1
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,hedge4,0,1,,5000,5000,49.0,50.7,53.8,27.7,46.5,+2.5
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,hedge4,0,1,,5000,5000,94.5,96.6,99.7,73.1,92.0,+2.5
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,hedge4,1,1,,5000,5000,49.0,55.7,103.7,27.7,46.5,+2.5
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,hedge4,1,1,,5000,5000,94.5,99.9,184.7,73.1,92.0,+2.5
+E3,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,hedge4,2,1,,5000,5000,49.0,75.4,105.4,27.7,46.5,+2.5
+E3,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,hedge4,2,1,,5000,5000,94.5,184.3,185.0,73.1,92.0,+2.5

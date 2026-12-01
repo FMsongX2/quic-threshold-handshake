@@ -1,0 +1,25 @@
+실험,구성,구현체,사용자 위치,서명 방식,t,정책,손실(%),동시 연결,구간,횟수,성공 수,연결 시간 중앙값(ms),연결 시간 p95(ms),연결 시간 p99(ms),서명 지연 중앙값(ms),계산 예측값(ms),측정-예측(ms)
+E5,근처 서버 + 키 서버,quic-go,Germany West Central,plain-ed25519,,fastest,0,1,멈춘 뒤,506,0,,,,,,
+E5,근처 서버 + 키 서버,quic-go,Germany West Central,plain-ed25519,,fastest,0,1,멈추기 전,274,274,118.6,118.9,119.6,97.3,117.0,+1.6
+E5,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-ed25519,,fastest,0,1,멈춘 뒤,509,0,,,,,,
+E5,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-ed25519,,fastest,0,1,멈추기 전,271,271,244.0,245.0,245.8,222.8,242.5,+1.5
+E5,근처 서버 + 키 서버,quic-go,Germany West Central,plain-rsa,,fastest,0,1,멈춘 뒤,506,0,,,,,,
+E5,근처 서버 + 키 서버,quic-go,Germany West Central,plain-rsa,,fastest,0,1,멈추기 전,274,274,119.2,119.8,121.2,98.0,117.0,+2.2
+E5,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-rsa,,fastest,0,1,멈춘 뒤,509,0,,,,,,
+E5,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-rsa,,fastest,0,1,멈추기 전,271,271,244.5,245.1,246.0,223.3,242.5,+2.0
+E5,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,0,1,멈춘 뒤,505,0,,,,,,
+E5,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,0,1,멈추기 전,275,275,48.3,49.1,50.6,27.2,46.5,+1.8
+E5,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,0,1,멈춘 뒤,506,0,,,,,,
+E5,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,0,1,멈추기 전,274,274,93.9,94.5,96.5,72.7,92.0,+1.9
+E5,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,hedge4,0,1,멈춘 뒤,505,505,115.9,116.6,120.1,94.7,114.0,+1.9
+E5,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,hedge4,0,1,멈추기 전,275,275,48.7,50.3,53.5,27.6,46.5,+2.2
+E5,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,hedge4,0,1,멈춘 뒤,506,506,183.9,184.6,187.9,162.6,182.0,+1.9
+E5,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,hedge4,0,1,멈추기 전,274,274,94.1,96.3,98.5,72.9,92.0,+2.1
+E5,쪼갬 t=3,quic-go,Germany West Central,rsa,3,fastest,0,1,멈춘 뒤,505,0,,,,,,
+E5,쪼갬 t=3,quic-go,Germany West Central,rsa,3,fastest,0,1,멈추기 전,275,275,52.2,53.1,54.0,31.1,46.5,+5.7
+E5,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,fastest,0,1,멈춘 뒤,506,0,,,,,,
+E5,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,fastest,0,1,멈추기 전,274,274,97.6,98.5,99.3,76.5,92.0,+5.6
+E5,쪼갬 t=3,quic-go,Germany West Central,rsa,3,first,0,1,멈춘 뒤,505,505,123.6,124.6,125.3,102.5,114.0,+9.6
+E5,쪼갬 t=3,quic-go,Germany West Central,rsa,3,first,0,1,멈추기 전,275,275,56.4,57.5,58.3,35.3,46.5,+9.9
+E5,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,first,0,1,멈춘 뒤,506,506,192.1,193.3,194.7,170.9,182.0,+10.1
+E5,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,first,0,1,멈추기 전,274,274,102.3,104.1,104.8,81.2,92.0,+10.3

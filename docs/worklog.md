@@ -818,6 +818,21 @@ E3의 예측은 E3의 측정값을 어느 쪽 것도 보지 않고 적는다. �
 
 E3의 기준은 계획서의 것을 그대로 쓴다. 예측 1~3이 맞으면 "여유 signer 1대의 효과는 넷째로 가까운 signer까지의 왕복이 손실 복구 시간보다 짧은 위치에서만 난다"가 결과가 된다.
 
+### 다지역 배치 E5, E3, E2의 Docker 측정: 결과와 판정
+
+결과는 [docs/results-geo-docker.md](results-geo-docker.md)에, 기록은 `results/geo-docker-8core`에 있다. E1의 결과 문서를 네 실험의 문서로 고쳐 썼다.
+
+- 명령 131개(E5 4개, E3 10개, E2 117개)가 모두 끝났다. 실패가 예상인 E5의 조건을 빼면 실패한 연결이 없다.
+- 판정은 local 측정과 같다. E5와 E2는 성립했고 E3은 성립하지 않았다.
+- E3: 손실 1%와 2%에서 p99가 Southeast Asia는 194.1, 196.0 ms에서 184.7, 185.0 ms로 줄었고, Germany West Central은 102.8, 104.7 ms에서 103.7, 105.4 ms로 줄지 않았다. 예측 1~3이 맞았다. p99는 12개 조건 가운데 11개가 local 측정과 3 ms 안에서 같다.
+- E2: t=4가 일반 서버와 -1.2%, +4.4% 차이이고 t=5는 15.0%, 21.6% 길다. local 측정과 맞댄 207개 가운데 194개가 3 ms 안이다.
+- E5: 성공률은 예측과 같다. threshold RSA의 first가 local 측정보다 4.5~4.9 ms 길어 예측 6은 일부만 맞았다.
+- local 측정과 3 ms 넘게 다른 조건은 E2의 13개와 E5의 4개이고 모두 threshold RSA다. 함께 계산하는 signer가 CPU를 나눠 쓰는 조건이다. Docker 실행기의 기본 배치가 signer 9대를 CPU 4개에 둔다. 이 영향을 예측에 넣지 않았다. signer마다 core를 주고 다시 재서 확인하지는 않았다.
+- E3을 재는 도중(18:04)에 host가 종료 기록 없이 멈췄다가 다시 켜졌다. 진행 중이던 조건 하나를 지우고 이어서 쟀다. 원인은 확인하지 못했다. 같은 날 04:59에도 같은 방식으로 멈췄고 그때는 측정 전이다. 다시 켜진 뒤로 CPU 온도를 함께 적었다(평균 59~62°C, 최고 88.4°C).
+- `geo-placement`가 같은 host의 Docker 측정을 `results/geo-docker`에 넣어 폴더가 겹쳤다. 이 host의 결과를 `results/geo-docker-8core`로 옮겼다.
+- `harness/compare_geo.py`에 p99를 맞대는 `--column`을 더했다. `geo-placement`의 `compare_envs.py`는 손실과 구간을 맞추지 않아 E3과 E5에는 쓸 수 없다.
+- 측정 host의 작업 directory는 결과를 가져온 뒤 지웠다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

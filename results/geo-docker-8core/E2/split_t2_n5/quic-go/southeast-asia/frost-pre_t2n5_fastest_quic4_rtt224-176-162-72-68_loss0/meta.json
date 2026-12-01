@@ -1,0 +1,42 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 5,
+  "precompute": true,
+  "policy": "fastest",
+  "transport": "quic4",
+  "signer_rtts_ms": [
+    224.0,
+    176.0,
+    162.0,
+    72.0,
+    68.0
+  ],
+  "signer_loss_pct": 0.0,
+  "signer_cpus": 1,
+  "signer_cpu_list": "0,1,2,3,0",
+  "signer_jitter_pct": 0,
+  "started_unix": 1796128006.4927385,
+  "loadavg_before": [
+    2.984375,
+    7.70361328125,
+    7.22509765625
+  ],
+  "client_rtt_ms": 20.0,
+  "client_loss_pct": 0,
+  "concurrency": 1,
+  "rate": 0,
+  "server_cpus": "4,5",
+  "client_cpus": "6,7",
+  "events": "",
+  "server": "quic-go",
+  "client": "quic-go",
+  "client_started_unix": 1796128012.3161623,
+  "exit_code": 0,
+  "duration_s": 45.970714807510376,
+  "loadavg_after": [
+    2.6318359375,
+    6.9375,
+    6.986328125
+  ]
+}
