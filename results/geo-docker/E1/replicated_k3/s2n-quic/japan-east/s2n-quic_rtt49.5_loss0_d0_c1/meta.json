@@ -1,0 +1,25 @@
+{
+  "server": "s2n-quic",
+  "client": "quic-go",
+  "rtt_ms": 49.5,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 1,
+  "rate": 0.0,
+  "n": 200,
+  "client_exit_code": 0,
+  "started_unix": 1796104008.9125578,
+  "duration_s": 31.79604983329773,
+  "loadavg_before": [
+    7.181640625,
+    5.69140625,
+    5.48291015625
+  ],
+  "loadavg_after": [
+    6.80517578125,
+    5.73828125,
+    5.50439453125
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7"
+}

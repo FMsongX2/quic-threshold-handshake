@@ -1,0 +1,25 @@
+{
+  "server": "quiche",
+  "client": "quic-go",
+  "rtt_ms": 38.0,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 1,
+  "rate": 0.0,
+  "n": 200,
+  "client_exit_code": 0,
+  "started_unix": 1796095283.999305,
+  "duration_s": 29.122057676315308,
+  "loadavg_before": [
+    6.2529296875,
+    6.10546875,
+    7.88916015625
+  ],
+  "loadavg_after": [
+    6.05908203125,
+    6.0771484375,
+    7.82275390625
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7"
+}

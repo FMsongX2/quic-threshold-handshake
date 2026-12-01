@@ -1,0 +1,25 @@
+{
+  "server": "aioquic",
+  "client": "quic-go",
+  "rtt_ms": 32.0,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 1,
+  "rate": 0.0,
+  "n": 200,
+  "client_exit_code": 0,
+  "started_unix": 1796104240.5613613,
+  "duration_s": 28.321235179901123,
+  "loadavg_before": [
+    4.57470703125,
+    5.48583984375,
+    5.4755859375
+  ],
+  "loadavg_after": [
+    5.2216796875,
+    5.51318359375,
+    5.482421875
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7"
+}

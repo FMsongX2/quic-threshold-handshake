@@ -1,0 +1,38 @@
+{
+  "scheme": "plain-rsa",
+  "t": 1,
+  "n": 1,
+  "precompute": false,
+  "policy": "fastest",
+  "transport": "quic4",
+  "signer_rtts_ms": [
+    222.5
+  ],
+  "signer_loss_pct": 0.0,
+  "signer_cpus": 1,
+  "signer_cpu_list": "0",
+  "signer_jitter_pct": 0,
+  "started_unix": 1796099925.9448686,
+  "loadavg_before": [
+    3.78271484375,
+    4.1064453125,
+    4.2724609375
+  ],
+  "client_rtt_ms": 20.0,
+  "client_loss_pct": 0,
+  "concurrency": 1,
+  "rate": 0,
+  "server_cpus": "4,5",
+  "client_cpus": "6,7",
+  "events": "",
+  "server": "aioquic",
+  "client": "quic-go",
+  "client_started_unix": 1796099927.9739501,
+  "exit_code": 0,
+  "duration_s": 72.60494351387024,
+  "loadavg_after": [
+    5.2568359375,
+    4.52099609375,
+    4.40576171875
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "server": "quic-go",
+  "client": "quic-go",
+  "rtt_ms": 180.5,
+  "loss_pct": 0.0,
+  "sign_delay_ms": 0,
+  "concurrency": 1,
+  "rate": 0.0,
+  "n": 200,
+  "client_exit_code": 0,
+  "started_unix": 1796095091.2268589,
+  "duration_s": 57.852532386779785,
+  "loadavg_before": [
+    3.93505859375,
+    6.4521484375,
+    8.4267578125
+  ],
+  "loadavg_after": [
+    4.25390625,
+    6.08154296875,
+    8.17333984375
+  ],
+  "server_cpus": "4,5",
+  "client_cpus": "6,7"
+}

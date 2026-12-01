@@ -1,0 +1,217 @@
+실험,구성,구현체,사용자 위치,서명 방식,t,정책,손실(%),동시 연결,구간,횟수,성공 수,연결 시간 중앙값(ms),연결 시간 p95(ms),연결 시간 p99(ms),서명 지연 중앙값(ms),계산 예측값(ms),측정-예측(ms)
+E1,일반 서버,aioquic,Canada Central,p256,,,0,1,,200,200,22.5,23.5,24.0,,20.0,+2.5
+E1,일반 서버,aioquic,East US,p256,,,0,1,,200,200,40.6,41.6,44.2,,38.0,+2.6
+E1,일반 서버,aioquic,France Central,p256,,,0,1,,200,200,111.5,112.6,114.3,,109.0,+2.5
+E1,일반 서버,aioquic,Germany West Central,p256,,,0,1,,200,200,119.5,120.9,121.3,,117.0,+2.5
+E1,일반 서버,aioquic,Japan East,p256,,,0,1,,200,200,182.9,184.0,184.9,,180.5,+2.4
+E1,일반 서버,aioquic,Korea Central,p256,,,0,1,,200,200,204.5,205.8,207.5,,202.0,+2.5
+E1,일반 서버,aioquic,North Europe,p256,,,0,1,,200,200,99.0,100.2,101.1,,96.5,+2.5
+E1,일반 서버,aioquic,Southeast Asia,p256,,,0,1,,200,200,245.0,246.1,247.0,,242.5,+2.5
+E1,일반 서버,aioquic,West US 2,p256,,,0,1,,200,200,86.5,87.7,89.6,,84.0,+2.5
+E1,일반 서버,quic-go,Canada Central,p256,,,0,1,,200,200,21.4,21.9,22.1,,20.0,+1.4
+E1,일반 서버,quic-go,East US,p256,,,0,1,,200,200,39.5,39.8,40.1,,38.0,+1.5
+E1,일반 서버,quic-go,France Central,p256,,,0,1,,200,200,110.5,110.8,111.0,,109.0,+1.5
+E1,일반 서버,quic-go,Germany West Central,p256,,,0,1,,200,200,118.5,118.8,119.1,,117.0,+1.5
+E1,일반 서버,quic-go,Japan East,p256,,,0,1,,200,200,182.0,182.4,182.7,,180.5,+1.5
+E1,일반 서버,quic-go,Korea Central,p256,,,0,1,,200,200,203.5,204.3,205.0,,202.0,+1.5
+E1,일반 서버,quic-go,North Europe,p256,,,0,1,,200,200,98.0,98.4,98.6,,96.5,+1.5
+E1,일반 서버,quic-go,Southeast Asia,p256,,,0,1,,200,200,244.0,244.6,245.4,,242.5,+1.5
+E1,일반 서버,quic-go,West US 2,p256,,,0,1,,200,200,85.5,85.7,86.1,,84.0,+1.5
+E1,일반 서버,quiche,Canada Central,p256,,,0,1,,200,200,21.4,22.1,22.6,,20.0,+1.4
+E1,일반 서버,quiche,East US,p256,,,0,1,,200,200,39.3,39.7,41.1,,38.0,+1.3
+E1,일반 서버,quiche,France Central,p256,,,0,1,,200,200,110.4,110.9,112.2,,109.0,+1.4
+E1,일반 서버,quiche,Germany West Central,p256,,,0,1,,200,200,118.4,118.9,119.4,,117.0,+1.4
+E1,일반 서버,quiche,Japan East,p256,,,0,1,,200,200,181.9,182.6,183.1,,180.5,+1.4
+E1,일반 서버,quiche,Korea Central,p256,,,0,1,,200,200,203.2,203.6,204.1,,202.0,+1.2
+E1,일반 서버,quiche,North Europe,p256,,,0,1,,200,200,97.8,98.3,99.4,,96.5,+1.3
+E1,일반 서버,quiche,Southeast Asia,p256,,,0,1,,200,200,243.8,244.1,244.8,,242.5,+1.3
+E1,일반 서버,quiche,West US 2,p256,,,0,1,,200,200,85.3,85.9,86.3,,84.0,+1.3
+E1,일반 서버,s2n-quic,Canada Central,p256,,,0,1,,200,200,22.1,22.5,23.4,,20.0,+2.1
+E1,일반 서버,s2n-quic,East US,p256,,,0,1,,200,200,40.1,40.5,42.9,,38.0,+2.1
+E1,일반 서버,s2n-quic,France Central,p256,,,0,1,,200,200,111.1,111.4,112.3,,109.0,+2.1
+E1,일반 서버,s2n-quic,Germany West Central,p256,,,0,1,,200,200,119.1,119.4,120.9,,117.0,+2.1
+E1,일반 서버,s2n-quic,Japan East,p256,,,0,1,,200,200,182.6,183.0,183.9,,180.5,+2.1
+E1,일반 서버,s2n-quic,Korea Central,p256,,,0,1,,200,200,204.1,204.4,205.1,,202.0,+2.1
+E1,일반 서버,s2n-quic,North Europe,p256,,,0,1,,200,200,98.6,99.1,100.4,,96.5,+2.1
+E1,일반 서버,s2n-quic,Southeast Asia,p256,,,0,1,,200,200,244.7,245.5,246.4,,242.5,+2.2
+E1,일반 서버,s2n-quic,West US 2,p256,,,0,1,,200,200,86.1,86.5,88.8,,84.0,+2.1
+E1,근처 서버 + 키 서버,aioquic,Canada Central,plain-ed25519,,fastest,0,1,,200,200,25.1,26.5,26.8,2.4,22.0,+3.1
+E1,근처 서버 + 키 서버,aioquic,East US,plain-ed25519,,fastest,0,1,,200,200,41.3,42.9,43.9,18.5,38.0,+3.3
+E1,근처 서버 + 키 서버,aioquic,France Central,plain-ed25519,,fastest,0,1,,200,200,112.4,113.9,115.5,89.5,109.0,+3.4
+E1,근처 서버 + 키 서버,aioquic,Germany West Central,plain-ed25519,,fastest,0,1,,200,200,120.3,121.6,123.1,97.5,117.0,+3.3
+E1,근처 서버 + 키 서버,aioquic,Japan East,plain-ed25519,,fastest,0,1,,200,200,183.9,185.2,186.4,161.0,180.5,+3.4
+E1,근처 서버 + 키 서버,aioquic,Korea Central,plain-ed25519,,fastest,0,1,,200,200,205.3,206.2,206.8,182.5,202.0,+3.3
+E1,근처 서버 + 키 서버,aioquic,North Europe,plain-ed25519,,fastest,0,1,,200,200,99.8,101.2,102.5,77.0,96.5,+3.3
+E1,근처 서버 + 키 서버,aioquic,Southeast Asia,plain-ed25519,,fastest,0,1,,200,200,245.9,247.2,248.4,223.0,242.5,+3.4
+E1,근처 서버 + 키 서버,aioquic,West US 2,plain-ed25519,,fastest,0,1,,200,200,87.3,88.3,90.0,64.4,84.0,+3.3
+E1,근처 서버 + 키 서버,aioquic,Canada Central,plain-rsa,,fastest,0,1,,200,200,25.7,26.5,27.1,3.0,22.0,+3.7
+E1,근처 서버 + 키 서버,aioquic,East US,plain-rsa,,fastest,0,1,,200,200,42.0,43.5,44.1,19.0,38.0,+4.0
+E1,근처 서버 + 키 서버,aioquic,France Central,plain-rsa,,fastest,0,1,,200,200,112.9,114.0,115.3,90.0,109.0,+3.9
+E1,근처 서버 + 키 서버,aioquic,Germany West Central,plain-rsa,,fastest,0,1,,200,200,121.0,122.3,123.8,98.0,117.0,+4.0
+E1,근처 서버 + 키 서버,aioquic,Japan East,plain-rsa,,fastest,0,1,,200,200,184.4,185.5,186.8,161.5,180.5,+3.9
+E1,근처 서버 + 키 서버,aioquic,Korea Central,plain-rsa,,fastest,0,1,,200,200,206.0,207.3,208.4,183.1,202.0,+4.0
+E1,근처 서버 + 키 서버,aioquic,North Europe,plain-rsa,,fastest,0,1,,200,200,100.3,101.7,103.2,77.5,96.5,+3.8
+E1,근처 서버 + 키 서버,aioquic,Southeast Asia,plain-rsa,,fastest,0,1,,200,200,246.5,247.5,248.3,223.6,242.5,+4.0
+E1,근처 서버 + 키 서버,aioquic,West US 2,plain-rsa,,fastest,0,1,,200,200,87.9,89.1,90.3,65.0,84.0,+3.9
+E1,근처 서버 + 키 서버,quic-go,Canada Central,plain-ed25519,,fastest,0,1,,200,200,23.8,24.4,25.8,2.4,22.0,+1.8
+E1,근처 서버 + 키 서버,quic-go,East US,plain-ed25519,,fastest,0,1,,200,200,39.9,40.7,41.8,18.4,38.0,+1.9
+E1,근처 서버 + 키 서버,quic-go,France Central,plain-ed25519,,fastest,0,1,,200,200,110.9,111.9,112.5,89.4,109.0,+1.9
+E1,근처 서버 + 키 서버,quic-go,Germany West Central,plain-ed25519,,fastest,0,1,,200,200,118.9,119.4,120.2,97.4,117.0,+1.9
+E1,근처 서버 + 키 서버,quic-go,Japan East,plain-ed25519,,fastest,0,1,,200,200,182.4,182.9,183.4,160.9,180.5,+1.9
+E1,근처 서버 + 키 서버,quic-go,Korea Central,plain-ed25519,,fastest,0,1,,200,200,203.9,204.5,205.8,182.4,202.0,+1.9
+E1,근처 서버 + 키 서버,quic-go,North Europe,plain-ed25519,,fastest,0,1,,200,200,98.4,99.2,99.7,76.9,96.5,+1.9
+E1,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-ed25519,,fastest,0,1,,200,200,244.4,245.1,246.1,222.9,242.5,+1.9
+E1,근처 서버 + 키 서버,quic-go,West US 2,plain-ed25519,,fastest,0,1,,200,200,85.9,86.6,87.8,64.4,84.0,+1.9
+E1,근처 서버 + 키 서버,quic-go,Canada Central,plain-rsa,,fastest,0,1,,200,200,24.4,24.9,25.9,3.0,22.0,+2.4
+E1,근처 서버 + 키 서버,quic-go,East US,plain-rsa,,fastest,0,1,,200,200,40.5,41.2,42.7,19.0,38.0,+2.5
+E1,근처 서버 + 키 서버,quic-go,France Central,plain-rsa,,fastest,0,1,,200,200,111.5,112.1,112.7,90.0,109.0,+2.5
+E1,근처 서버 + 키 서버,quic-go,Germany West Central,plain-rsa,,fastest,0,1,,200,200,119.5,120.1,121.1,98.0,117.0,+2.5
+E1,근처 서버 + 키 서버,quic-go,Japan East,plain-rsa,,fastest,0,1,,200,200,183.0,183.9,184.5,161.5,180.5,+2.5
+E1,근처 서버 + 키 서버,quic-go,Korea Central,plain-rsa,,fastest,0,1,,200,200,204.5,205.6,207.2,183.0,202.0,+2.5
+E1,근처 서버 + 키 서버,quic-go,North Europe,plain-rsa,,fastest,0,1,,200,200,99.0,99.7,100.5,77.5,96.5,+2.5
+E1,근처 서버 + 키 서버,quic-go,Southeast Asia,plain-rsa,,fastest,0,1,,200,200,245.0,245.7,246.8,223.5,242.5,+2.5
+E1,근처 서버 + 키 서버,quic-go,West US 2,plain-rsa,,fastest,0,1,,200,200,86.5,87.1,87.7,65.0,84.0,+2.5
+E1,근처 서버 + 키 서버,quiche,Canada Central,plain-ed25519,,fastest,0,1,,200,200,23.6,24.1,25.9,2.4,22.0,+1.6
+E1,근처 서버 + 키 서버,quiche,East US,plain-ed25519,,fastest,0,1,,200,200,39.7,40.4,41.0,18.4,38.0,+1.7
+E1,근처 서버 + 키 서버,quiche,France Central,plain-ed25519,,fastest,0,1,,200,200,110.7,111.6,112.4,89.5,109.0,+1.7
+E1,근처 서버 + 키 서버,quiche,Germany West Central,plain-ed25519,,fastest,0,1,,200,200,118.8,119.4,120.3,97.5,117.0,+1.8
+E1,근처 서버 + 키 서버,quiche,Japan East,plain-ed25519,,fastest,0,1,,200,200,182.3,183.2,183.8,161.0,180.5,+1.8
+E1,근처 서버 + 키 서버,quiche,Korea Central,plain-ed25519,,fastest,0,1,,200,200,203.8,204.5,205.7,182.5,202.0,+1.8
+E1,근처 서버 + 키 서버,quiche,North Europe,plain-ed25519,,fastest,0,1,,200,200,98.3,98.9,100.0,77.0,96.5,+1.8
+E1,근처 서버 + 키 서버,quiche,Southeast Asia,plain-ed25519,,fastest,0,1,,200,200,244.2,244.6,245.2,223.0,242.5,+1.7
+E1,근처 서버 + 키 서버,quiche,West US 2,plain-ed25519,,fastest,0,1,,200,200,85.7,86.2,87.3,64.4,84.0,+1.7
+E1,근처 서버 + 키 서버,quiche,Canada Central,plain-rsa,,fastest,0,1,,200,200,24.2,24.9,26.0,3.0,22.0,+2.2
+E1,근처 서버 + 키 서버,quiche,East US,plain-rsa,,fastest,0,1,,200,200,40.3,40.8,41.2,19.0,38.0,+2.3
+E1,근처 서버 + 키 서버,quiche,France Central,plain-rsa,,fastest,0,1,,200,200,111.3,112.3,113.0,90.0,109.0,+2.3
+E1,근처 서버 + 키 서버,quiche,Germany West Central,plain-rsa,,fastest,0,1,,200,200,119.4,120.0,120.4,98.1,117.0,+2.4
+E1,근처 서버 + 키 서버,quiche,Japan East,plain-rsa,,fastest,0,1,,200,200,182.9,183.3,183.9,161.6,180.5,+2.4
+E1,근처 서버 + 키 서버,quiche,Korea Central,plain-rsa,,fastest,0,1,,200,200,204.4,204.9,205.3,183.1,202.0,+2.4
+E1,근처 서버 + 키 서버,quiche,North Europe,plain-rsa,,fastest,0,1,,200,200,98.9,99.6,100.2,77.6,96.5,+2.4
+E1,근처 서버 + 키 서버,quiche,Southeast Asia,plain-rsa,,fastest,0,1,,200,200,244.8,245.8,246.6,223.6,242.5,+2.3
+E1,근처 서버 + 키 서버,quiche,West US 2,plain-rsa,,fastest,0,1,,200,200,86.3,87.3,88.2,65.0,84.0,+2.3
+E1,근처 서버 + 키 서버,s2n-quic,Canada Central,plain-ed25519,,fastest,0,1,,200,200,23.9,24.5,25.3,2.4,22.0,+1.9
+E1,근처 서버 + 키 서버,s2n-quic,East US,plain-ed25519,,fastest,0,1,,200,200,40.0,40.7,41.6,18.5,38.0,+2.0
+E1,근처 서버 + 키 서버,s2n-quic,France Central,plain-ed25519,,fastest,0,1,,200,200,111.1,111.8,113.1,89.5,109.0,+2.1
+E1,근처 서버 + 키 서버,s2n-quic,Germany West Central,plain-ed25519,,fastest,0,1,,200,200,119.0,119.7,121.0,97.5,117.0,+2.0
+E1,근처 서버 + 키 서버,s2n-quic,Japan East,plain-ed25519,,fastest,0,1,,200,200,182.6,183.5,185.1,161.0,180.5,+2.1
+E1,근처 서버 + 키 서버,s2n-quic,Korea Central,plain-ed25519,,fastest,0,1,,200,200,204.2,204.9,205.5,182.5,202.0,+2.2
+E1,근처 서버 + 키 서버,s2n-quic,North Europe,plain-ed25519,,fastest,0,1,,200,200,98.6,99.3,100.0,77.0,96.5,+2.1
+E1,근처 서버 + 키 서버,s2n-quic,Southeast Asia,plain-ed25519,,fastest,0,1,,200,200,244.6,245.5,245.9,223.0,242.5,+2.1
+E1,근처 서버 + 키 서버,s2n-quic,West US 2,plain-ed25519,,fastest,0,1,,200,200,86.0,86.9,87.8,64.4,84.0,+2.0
+E1,근처 서버 + 키 서버,s2n-quic,Canada Central,plain-rsa,,fastest,0,1,,200,200,24.2,25.0,26.4,3.0,22.0,+2.2
+E1,근처 서버 + 키 서버,s2n-quic,East US,plain-rsa,,fastest,0,1,,200,200,40.3,40.8,41.9,19.1,38.0,+2.3
+E1,근처 서버 + 키 서버,s2n-quic,France Central,plain-rsa,,fastest,0,1,,200,200,111.3,112.0,113.3,90.0,109.0,+2.3
+E1,근처 서버 + 키 서버,s2n-quic,Germany West Central,plain-rsa,,fastest,0,1,,200,200,119.4,120.2,121.1,98.1,117.0,+2.4
+E1,근처 서버 + 키 서버,s2n-quic,Japan East,plain-rsa,,fastest,0,1,,200,200,182.9,183.5,184.3,161.6,180.5,+2.4
+E1,근처 서버 + 키 서버,s2n-quic,Korea Central,plain-rsa,,fastest,0,1,,200,200,204.5,205.0,205.3,183.1,202.0,+2.5
+E1,근처 서버 + 키 서버,s2n-quic,North Europe,plain-rsa,,fastest,0,1,,200,200,98.9,99.4,100.5,77.6,96.5,+2.4
+E1,근처 서버 + 키 서버,s2n-quic,Southeast Asia,plain-rsa,,fastest,0,1,,200,200,244.9,245.6,246.8,223.5,242.5,+2.4
+E1,근처 서버 + 키 서버,s2n-quic,West US 2,plain-rsa,,fastest,0,1,,200,200,86.3,87.0,87.3,65.0,84.0,+2.3
+E1,쪼갬 t=3,aioquic,Canada Central,frost-pre,3,fastest,0,1,,200,200,87.3,89.3,91.0,64.7,84.0,+3.3
+E1,쪼갬 t=3,aioquic,East US,frost-pre,3,fastest,0,1,,200,200,97.3,99.8,101.4,72.9,92.0,+5.3
+E1,쪼갬 t=3,aioquic,France Central,frost-pre,3,fastest,0,1,,200,200,42.9,46.2,47.3,20.2,39.5,+3.4
+E1,쪼갬 t=3,aioquic,Germany West Central,frost-pre,3,fastest,0,1,,200,200,49.4,51.1,53.7,27.1,46.5,+2.9
+E1,쪼갬 t=3,aioquic,Japan East,frost-pre,3,fastest,0,1,,200,200,95.3,98.6,99.9,72.6,92.0,+3.3
+E1,쪼갬 t=3,aioquic,Korea Central,frost-pre,3,fastest,0,1,,200,200,91.2,92.5,93.6,68.6,88.0,+3.2
+E1,쪼갬 t=3,aioquic,North Europe,frost-pre,3,fastest,0,1,,200,200,49.1,50.2,51.5,27.1,46.5,+2.6
+E1,쪼갬 t=3,aioquic,Southeast Asia,frost-pre,3,fastest,0,1,,200,200,95.6,97.1,99.2,72.6,92.0,+3.6
+E1,쪼갬 t=3,aioquic,West US 2,frost-pre,3,fastest,0,1,,200,200,95.6,97.2,99.1,72.7,92.0,+3.6
+E1,쪼갬 t=3,aioquic,Canada Central,rsa,3,fastest,0,1,,200,200,91.5,93.0,95.1,69.6,84.0,+7.5
+E1,쪼갬 t=3,aioquic,East US,rsa,3,fastest,0,1,,200,200,100.0,104.3,106.4,77.0,92.0,+8.0
+E1,쪼갬 t=3,aioquic,France Central,rsa,3,fastest,0,1,,200,200,47.2,52.5,54.8,24.4,39.5,+7.7
+E1,쪼갬 t=3,aioquic,Germany West Central,rsa,3,fastest,0,1,,200,200,54.3,58.6,59.3,32.2,46.5,+7.8
+E1,쪼갬 t=3,aioquic,Japan East,rsa,3,fastest,0,1,,200,200,99.3,101.2,105.6,76.7,92.0,+7.3
+E1,쪼갬 t=3,aioquic,Korea Central,rsa,3,fastest,0,1,,200,200,96.1,97.9,99.3,73.1,88.0,+8.1
+E1,쪼갬 t=3,aioquic,North Europe,rsa,3,fastest,0,1,,200,200,53.7,55.6,59.6,31.2,46.5,+7.2
+E1,쪼갬 t=3,aioquic,Southeast Asia,rsa,3,fastest,0,1,,200,200,99.7,101.5,102.4,76.8,92.0,+7.7
+E1,쪼갬 t=3,aioquic,West US 2,rsa,3,fastest,0,1,,200,200,100.0,102.0,103.5,77.0,92.0,+8.0
+E1,쪼갬 t=3,quic-go,Canada Central,frost-pre,3,fastest,0,1,,200,200,86.3,87.5,88.3,64.7,84.0,+2.3
+E1,쪼갬 t=3,quic-go,East US,frost-pre,3,fastest,0,1,,200,200,94.4,95.9,96.8,72.8,92.0,+2.4
+E1,쪼갬 t=3,quic-go,France Central,frost-pre,3,fastest,0,1,,200,200,41.7,43.0,44.3,20.2,39.5,+2.2
+E1,쪼갬 t=3,quic-go,Germany West Central,frost-pre,3,fastest,0,1,,200,200,48.7,50.0,51.1,27.2,46.5,+2.2
+E1,쪼갬 t=3,quic-go,Japan East,frost-pre,3,fastest,0,1,,200,200,94.2,95.2,96.2,72.7,92.0,+2.2
+E1,쪼갬 t=3,quic-go,Korea Central,frost-pre,3,fastest,0,1,,200,200,90.2,91.0,91.4,68.7,88.0,+2.2
+E1,쪼갬 t=3,quic-go,North Europe,frost-pre,3,fastest,0,1,,200,200,48.8,49.8,50.8,27.2,46.5,+2.3
+E1,쪼갬 t=3,quic-go,Southeast Asia,frost-pre,3,fastest,0,1,,200,200,94.3,95.6,97.2,72.7,92.0,+2.3
+E1,쪼갬 t=3,quic-go,West US 2,frost-pre,3,fastest,0,1,,200,200,94.3,95.7,96.9,72.8,92.0,+2.3
+E1,쪼갬 t=3,quic-go,Canada Central,rsa,3,fastest,0,1,,200,200,91.1,92.6,93.2,69.5,84.0,+7.1
+E1,쪼갬 t=3,quic-go,East US,rsa,3,fastest,0,1,,200,200,98.8,100.6,101.4,77.3,92.0,+6.8
+E1,쪼갬 t=3,quic-go,France Central,rsa,3,fastest,0,1,,200,200,46.1,47.6,48.8,24.5,39.5,+6.6
+E1,쪼갬 t=3,quic-go,Germany West Central,rsa,3,fastest,0,1,,200,200,53.2,54.9,56.1,31.6,46.5,+6.7
+E1,쪼갬 t=3,quic-go,Japan East,rsa,3,fastest,0,1,,200,200,98.5,99.9,100.7,77.0,92.0,+6.5
+E1,쪼갬 t=3,quic-go,Korea Central,rsa,3,fastest,0,1,,200,200,94.4,95.8,96.6,73.0,88.0,+6.4
+E1,쪼갬 t=3,quic-go,North Europe,rsa,3,fastest,0,1,,200,200,53.0,54.6,56.2,31.5,46.5,+6.5
+E1,쪼갬 t=3,quic-go,Southeast Asia,rsa,3,fastest,0,1,,200,200,98.9,100.1,100.9,77.4,92.0,+6.9
+E1,쪼갬 t=3,quic-go,West US 2,rsa,3,fastest,0,1,,200,200,98.6,100.2,101.1,77.0,92.0,+6.6
+E1,쪼갬 t=3,quiche,Canada Central,frost-pre,3,fastest,0,1,,200,200,86.6,88.7,89.7,64.9,84.0,+2.6
+E1,쪼갬 t=3,quiche,East US,frost-pre,3,fastest,0,1,,200,200,94.1,95.7,96.3,72.8,92.0,+2.1
+E1,쪼갬 t=3,quiche,France Central,frost-pre,3,fastest,0,1,,200,200,41.7,43.2,44.7,20.3,39.5,+2.2
+E1,쪼갬 t=3,quiche,Germany West Central,frost-pre,3,fastest,0,1,,200,200,48.8,50.7,52.2,27.3,46.5,+2.3
+E1,쪼갬 t=3,quiche,Japan East,frost-pre,3,fastest,0,1,,200,200,94.2,95.3,97.2,72.8,92.0,+2.2
+E1,쪼갬 t=3,quiche,Korea Central,frost-pre,3,fastest,0,1,,200,200,90.2,91.8,93.2,68.8,88.0,+2.2
+E1,쪼갬 t=3,quiche,North Europe,frost-pre,3,fastest,0,1,,200,200,48.8,50.4,51.5,27.3,46.5,+2.3
+E1,쪼갬 t=3,quiche,Southeast Asia,frost-pre,3,fastest,0,1,,200,200,94.2,95.7,97.0,72.8,92.0,+2.2
+E1,쪼갬 t=3,quiche,West US 2,frost-pre,3,fastest,0,1,,200,200,94.2,96.0,98.1,72.8,92.0,+2.2
+E1,쪼갬 t=3,quiche,Canada Central,rsa,3,fastest,0,1,,200,200,92.6,95.1,96.5,70.7,84.0,+8.6
+E1,쪼갬 t=3,quiche,East US,rsa,3,fastest,0,1,,200,200,99.0,101.8,102.7,77.6,92.0,+7.0
+E1,쪼갬 t=3,quiche,France Central,rsa,3,fastest,0,1,,200,200,46.3,47.9,48.4,24.9,39.5,+6.8
+E1,쪼갬 t=3,quiche,Germany West Central,rsa,3,fastest,0,1,,200,200,53.4,55.3,56.5,32.0,46.5,+6.9
+E1,쪼갬 t=3,quiche,Japan East,rsa,3,fastest,0,1,,200,200,98.7,100.2,101.2,77.2,92.0,+6.7
+E1,쪼갬 t=3,quiche,Korea Central,rsa,3,fastest,0,1,,200,200,94.5,96.5,98.4,73.1,88.0,+6.5
+E1,쪼갬 t=3,quiche,North Europe,rsa,3,fastest,0,1,,200,200,53.4,55.5,56.4,31.9,46.5,+6.9
+E1,쪼갬 t=3,quiche,Southeast Asia,rsa,3,fastest,0,1,,200,200,99.0,100.5,101.3,77.5,92.0,+7.0
+E1,쪼갬 t=3,quiche,West US 2,rsa,3,fastest,0,1,,200,200,98.4,100.0,100.8,77.0,92.0,+6.4
+E1,쪼갬 t=3,s2n-quic,Canada Central,frost-pre,3,fastest,0,1,,200,200,86.5,88.5,90.2,64.8,84.0,+2.5
+E1,쪼갬 t=3,s2n-quic,East US,frost-pre,3,fastest,0,1,,200,200,94.6,95.9,97.8,72.8,92.0,+2.6
+E1,쪼갬 t=3,s2n-quic,France Central,frost-pre,3,fastest,0,1,,200,200,42.1,44.5,45.4,20.3,39.5,+2.6
+E1,쪼갬 t=3,s2n-quic,Germany West Central,frost-pre,3,fastest,0,1,,200,200,49.1,50.9,52.4,27.3,46.5,+2.6
+E1,쪼갬 t=3,s2n-quic,Japan East,frost-pre,3,fastest,0,1,,200,200,94.5,96.7,97.8,72.8,92.0,+2.5
+E1,쪼갬 t=3,s2n-quic,Korea Central,frost-pre,3,fastest,0,1,,200,200,90.5,92.7,93.9,68.8,88.0,+2.5
+E1,쪼갬 t=3,s2n-quic,North Europe,frost-pre,3,fastest,0,1,,200,200,49.0,50.9,51.5,27.3,46.5,+2.5
+E1,쪼갬 t=3,s2n-quic,Southeast Asia,frost-pre,3,fastest,0,1,,200,200,94.4,96.3,97.0,72.7,92.0,+2.4
+E1,쪼갬 t=3,s2n-quic,West US 2,frost-pre,3,fastest,0,1,,200,200,94.4,95.8,98.0,72.8,92.0,+2.4
+E1,쪼갬 t=3,s2n-quic,Canada Central,rsa,3,fastest,0,1,,200,200,90.9,92.6,93.5,69.5,84.0,+6.9
+E1,쪼갬 t=3,s2n-quic,East US,rsa,3,fastest,0,1,,200,200,99.0,100.5,101.4,77.6,92.0,+7.0
+E1,쪼갬 t=3,s2n-quic,France Central,rsa,3,fastest,0,1,,200,200,46.4,48.2,49.8,24.9,39.5,+6.9
+E1,쪼갬 t=3,s2n-quic,Germany West Central,rsa,3,fastest,0,1,,200,200,53.4,55.2,56.3,32.0,46.5,+6.9
+E1,쪼갬 t=3,s2n-quic,Japan East,rsa,3,fastest,0,1,,200,200,98.8,100.9,101.8,77.3,92.0,+6.8
+E1,쪼갬 t=3,s2n-quic,Korea Central,rsa,3,fastest,0,1,,200,200,94.6,96.4,97.6,73.2,88.0,+6.6
+E1,쪼갬 t=3,s2n-quic,North Europe,rsa,3,fastest,0,1,,200,200,53.1,54.9,55.6,31.7,46.5,+6.6
+E1,쪼갬 t=3,s2n-quic,Southeast Asia,rsa,3,fastest,0,1,,200,200,98.3,99.6,100.4,77.0,92.0,+6.3
+E1,쪼갬 t=3,s2n-quic,West US 2,rsa,3,fastest,0,1,,200,200,98.7,100.2,102.0,77.2,92.0,+6.7
+E1,일반 서버 복사 3곳,aioquic,Canada Central,p256,,,0,1,,200,200,22.8,24.7,26.0,,20.0,+2.8
+E1,일반 서버 복사 3곳,aioquic,East US,p256,,,0,1,,200,200,40.5,41.9,43.4,,38.0,+2.5
+E1,일반 서버 복사 3곳,aioquic,France Central,p256,,,0,1,,200,200,22.4,23.9,25.5,,20.0,+2.4
+E1,일반 서버 복사 3곳,aioquic,Germany West Central,p256,,,0,1,,200,200,34.3,35.6,36.9,,32.0,+2.3
+E1,일반 서버 복사 3곳,aioquic,Japan East,p256,,,0,1,,200,200,51.3,52.1,52.6,,49.5,+1.8
+E1,일반 서버 복사 3곳,aioquic,Korea Central,p256,,,0,1,,200,200,22.0,25.2,25.7,,20.0,+2.0
+E1,일반 서버 복사 3곳,aioquic,North Europe,p256,,,0,1,,200,200,42.1,43.7,45.1,,39.5,+2.6
+E1,일반 서버 복사 3곳,aioquic,Southeast Asia,p256,,,0,1,,200,200,90.2,92.2,93.2,,88.0,+2.2
+E1,일반 서버 복사 3곳,aioquic,West US 2,p256,,,0,1,,200,200,86.6,88.5,89.4,,84.0,+2.6
+E1,일반 서버 복사 3곳,quic-go,Canada Central,p256,,,0,1,,200,200,21.6,22.8,23.5,,20.0,+1.6
+E1,일반 서버 복사 3곳,quic-go,East US,p256,,,0,1,,200,200,39.5,40.4,41.3,,38.0,+1.5
+E1,일반 서버 복사 3곳,quic-go,France Central,p256,,,0,1,,200,200,21.6,22.9,23.7,,20.0,+1.6
+E1,일반 서버 복사 3곳,quic-go,Germany West Central,p256,,,0,1,,200,200,33.4,34.1,34.5,,32.0,+1.4
+E1,일반 서버 복사 3곳,quic-go,Japan East,p256,,,0,1,,200,200,51.0,52.4,53.6,,49.5,+1.5
+E1,일반 서버 복사 3곳,quic-go,Korea Central,p256,,,0,1,,200,200,21.6,22.5,23.1,,20.0,+1.6
+E1,일반 서버 복사 3곳,quic-go,North Europe,p256,,,0,1,,200,200,41.1,42.4,43.4,,39.5,+1.6
+E1,일반 서버 복사 3곳,quic-go,Southeast Asia,p256,,,0,1,,200,200,89.6,90.4,91.3,,88.0,+1.6
+E1,일반 서버 복사 3곳,quic-go,West US 2,p256,,,0,1,,200,200,85.6,86.6,87.4,,84.0,+1.6
+E1,일반 서버 복사 3곳,quiche,Canada Central,p256,,,0,1,,200,200,21.5,22.6,23.8,,20.0,+1.5
+E1,일반 서버 복사 3곳,quiche,East US,p256,,,0,1,,200,200,39.4,40.5,41.3,,38.0,+1.4
+E1,일반 서버 복사 3곳,quiche,France Central,p256,,,0,1,,200,200,21.4,22.7,23.8,,20.0,+1.4
+E1,일반 서버 복사 3곳,quiche,Germany West Central,p256,,,0,1,,200,200,33.2,33.9,35.3,,32.0,+1.2
+E1,일반 서버 복사 3곳,quiche,Japan East,p256,,,0,1,,200,200,50.8,52.0,53.4,,49.5,+1.3
+E1,일반 서버 복사 3곳,quiche,Korea Central,p256,,,0,1,,200,200,21.4,22.8,23.6,,20.0,+1.4
+E1,일반 서버 복사 3곳,quiche,North Europe,p256,,,0,1,,200,200,40.8,41.6,42.5,,39.5,+1.3
+E1,일반 서버 복사 3곳,quiche,Southeast Asia,p256,,,0,1,,200,200,89.3,90.1,91.3,,88.0,+1.3
+E1,일반 서버 복사 3곳,quiche,West US 2,p256,,,0,1,,200,200,85.4,86.4,87.0,,84.0,+1.4
+E1,일반 서버 복사 3곳,s2n-quic,Canada Central,p256,,,0,1,,200,200,22.1,23.3,24.6,,20.0,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,East US,p256,,,0,1,,200,200,40.1,41.3,43.0,,38.0,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,France Central,p256,,,0,1,,200,200,22.0,22.4,24.1,,20.0,+2.0
+E1,일반 서버 복사 3곳,s2n-quic,Germany West Central,p256,,,0,1,,200,200,34.0,35.1,35.8,,32.0,+2.0
+E1,일반 서버 복사 3곳,s2n-quic,Japan East,p256,,,0,1,,200,200,51.6,52.6,53.3,,49.5,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,Korea Central,p256,,,0,1,,200,200,22.1,22.5,23.5,,20.0,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,North Europe,p256,,,0,1,,200,200,41.6,43.6,44.4,,39.5,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,Southeast Asia,p256,,,0,1,,200,200,90.1,91.3,91.9,,88.0,+2.1
+E1,일반 서버 복사 3곳,s2n-quic,West US 2,p256,,,0,1,,200,200,86.1,87.3,88.5,,84.0,+2.1

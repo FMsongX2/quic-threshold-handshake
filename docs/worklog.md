@@ -768,7 +768,7 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 
 조건은 명령 144개, 조건 216개다. 구현체 4개, 사용자 위치 9곳, 구성 4가지이고 조건마다 연결 200회다. 일반 서버와 복사는 P-256 인증서 하나로만 잰다(`run.py`). CPU는 도구의 기본값을 쓴다. server 4, 5, client 6, 7, signer 9대가 CPU 0~3을 나눠 쓴다. 이 host는 CPU k와 k + 8이 같은 core이므로 쓰는 CPU 8개는 서로 다른 core다.
 
-계획서 절차에서 벗어나는 점이 하나 있다. 이 host에서 측정과 무관한 process(가상 머신 하나와 게임 하나)가 CPU를 약 3.3개 쓰고 있다(측정 전 load average 4.2~4.4). 방해 감시의 시작 기준(남의 CPU 0.6 core 미만)을 채울 수 없으므로 `--no-quiet`로 돌린다. 기다리기와 재측정은 하지 않는다. 명령마다 남의 CPU 사용은 `campaign-log.jsonl`에 그대로 남는다. 다만 Docker container는 측정 process의 자손이 아니어서 이 값에 측정 container의 CPU가 함께 들어간다. 그래서 무관한 process의 CPU 사용을 10초마다 따로 적는다(`host-load.log`). 판정하는 값은 중앙값이다. 꼬리 값은 이 측정에서 보고하지 않는다.
+계획서 절차에서 벗어나는 점이 하나 있다. 이 host에서 측정과 무관한 process(가상 머신 하나와 응용 프로그램 하나)가 CPU를 약 3.3개 쓰고 있다(측정 전 load average 4.2~4.4). 방해 감시의 시작 기준(남의 CPU 0.6 core 미만)을 채울 수 없으므로 `--no-quiet`로 돌린다. 기다리기와 재측정은 하지 않는다. 명령마다 남의 CPU 사용은 `campaign-log.jsonl`에 그대로 남는다. 다만 Docker container는 측정 process의 자손이 아니어서 이 값에 측정 container의 CPU가 함께 들어간다. 그래서 무관한 process의 CPU 사용을 10초마다 따로 적는다(`host-load.log`). 판정하는 값은 중앙값이다. 꼬리 값은 이 측정에서 보고하지 않는다.
 
 예측은 다음과 같다. 측정 전에 적는다.
 
@@ -783,6 +783,20 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 | 7 | 연결은 모두 성공한다. | local 측정에서 실패가 없었다. |
 
 판정 기준은 계획서의 E1 기준과 예측 6의 기준(3 ms, 90%)이다. 무관한 process의 영향이 중앙값에 보이면(예측 1이나 6이 틀리면) host가 한가할 때 일부 조건을 다시 재서 가른다.
+
+### 다지역 배치 E1의 Docker 교차 확인: 결과와 판정
+
+결과는 [docs/results-geo-docker.md](results-geo-docker.md)에, 기록은 `results/geo-docker/E1`에 있다.
+
+- 본 측정 전에 사용자 위치 한 곳(Canada Central)의 조건 24개로 `--runner docker` 경로를 시험했다. 명령 16개가 모두 끝났고 고칠 것은 없었다. 이 시험의 결과는 저장소에 넣지 않았다.
+- 본 측정은 12:15~14:53에 했다. 명령 144개, 조건 216개, 연결 43,200개가 모두 성공했다.
+- E1 기준은 여덟 조합 모두에서 성립했다. 쪼갬 t=3의 평균이 일반 서버보다 FROST에서 36.7~37.3%, threshold RSA에서 33.3~33.9% 짧았다.
+- local 측정(`results/geo/E1`)과 맞댄 216개 조건이 모두 3 ms 안에서 같았다. 차이의 절댓값은 최대 2.1 ms이고 214개가 1 ms 안이다. 맞대는 도구는 `harness/compare_geo.py`다.
+- 무관한 process는 평균 3.8 core, 최대 10.1 core를 썼다. 측정 전에 본 약 3.3 core보다 많았다. 차이가 1 ms를 넘은 두 조건은 남의 CPU가 가장 많았던 명령에서 나왔다. 다만 그 명령은 container가 11개인 쪼갬이어서 방해와 구성을 가르지 못했다.
+- 예측 일곱 개 가운데 넷(3, 5, 6, 7)이 맞았고 셋(1, 2, 4)은 일부만 맞았다. 나머지 시간을 2.3~4.4 ms로 잡았는데 1.3~2.9 ms였다. threshold RSA의 c는 이 host에서 더 클 것으로 예측했는데 5.0~5.5 ms로 local 측정(5.7 ms)보다 작았다.
+- 예측 1이 범위에서 벗어났지만 방향이 방해와 반대다(예측보다 짧았다). 예측 6은 맞았다. 그래서 한가할 때의 재측정은 하지 않았다.
+- 저장소에 넣기 전에 기록에서 host의 계정 이름과 무관한 process의 이름을 지웠다. `report.md`의 결과 폴더 경로를 줄였고, `campaign-log.jsonl`의 `top_process`를 종류(`vm`, `app`)로 바꿨고, 10초마다 적은 기록은 시각, load average, 두 process의 CPU 사용만 남긴 `host-load.csv`로 바꿨다.
+- 측정 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
 ### 남은 일
 
