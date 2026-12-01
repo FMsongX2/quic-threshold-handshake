@@ -1,6 +1,7 @@
 """geo_campaign.py의 단위 시험. Docker 없이 명령과 예측값만 확인한다."""
 
 import csv
+import json
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,15 @@ class Plan(unittest.TestCase):
         job = self.find(self.jobs(), "replicated", "Southeast Asia")
         self.assertEqual(option(job.argv, "--rtts"), "88")
         self.assertEqual(job.rows[0]["key_places"], "Canada Central+France Central+Korea Central")
+
+    def test_replicated_k9_is_every_region(self):
+        jobs = self.jobs(locations="Southeast Asia", replicas="9", configs="replicated", impls="quic-go", runner="local")
+        self.assertEqual(len(jobs), 3)  # quic-go의 인증서 종류 셋
+        for job in jobs:
+            self.assertEqual(option(job.argv, "--rtts"), "20")
+            self.assertEqual(job.rows[0]["k"], 9)
+            self.assertEqual(job.rows[0]["predicted_ms"], 20.0)
+            self.assertEqual(job.directory.parent.parent.name.startswith("replicated_k9_"), True)
 
     def test_signer_cpus_are_shared_on_small_hosts(self):
         job = self.find(self.jobs(), "split", "East US")
@@ -376,3 +386,88 @@ class Cli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunJob(unittest.TestCase):
+    """run_job의 재측정 상한. 측정 프로세스 대신 짧은 python을 돌리고 방해 판정은 바꿔 끼운다."""
+
+    def setUp(self):
+        import geo_quiet
+        self.geo_quiet = geo_quiet
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+        self.saved = (geo_quiet.wait_quiet, geo_quiet.Monitor)
+        self.addCleanup(lambda: setattr(geo_quiet, "wait_quiet", self.saved[0]))
+        self.addCleanup(lambda: setattr(geo_quiet, "Monitor", self.saved[1]))
+        self.waits = []
+        geo_quiet.wait_quiet = lambda log=print, max_wait_s=0, container_ids=None: self.waits.append(max_wait_s) or 0.0
+
+    def fake_monitor(self, disturbed_attempts):
+        """시도 번호가 disturbed_attempts에 있으면 방해받은 것으로 보고하는 Monitor."""
+        quiet = self.geo_quiet
+        calls = []
+
+        class Fake:
+            def __init__(self, roots, container_ids=None):
+                calls.append(1)
+                self.attempt = len(calls)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def report(self):
+                bad = self.attempt in disturbed_attempts
+                return quiet.Report(seconds=10, mean_cores=1.1 if bad else 0.2, max_cores=1.3, worst_window=1.2 if bad else 0.3,
+                                    disturbed=bad, top="stress", series=[1.1] * 10 if bad else [0.2] * 10)
+        quiet.Monitor = Fake
+
+    def job(self):
+        directory = self.out / "E1" / "replicated_k9_p256" / "quic-go" / "east-us"
+        cell = directory / "quic-go_rtt20_loss0_d0_c1"
+        script = f"import pathlib; c = pathlib.Path({str(cell)!r}); c.mkdir(parents=True, exist_ok=True); (c / 'meta.json').write_text('{{}}')"
+        return geo_campaign.Job("E1", "replicated", "quic-go", "East US", directory, [sys.executable, "-c", script]), cell
+
+    def args(self, **kw):
+        return make_args(self.out, "E1", runner="local", no_quiet=False, **kw)
+
+    def log(self):
+        return [json.loads(line) for line in (self.out / "E1" / "campaign-log.jsonl").read_text().splitlines()]
+
+    def test_last_disturbed_result_is_kept_and_marked(self):
+        self.fake_monitor({1, 2, 3})
+        job, cell = self.job()
+        args = self.args(max_attempts=3, max_wait=7.0, accept_disturbed=True, sg_docker=False)
+        (self.out / "E1").mkdir(parents=True, exist_ok=True)
+        self.assertTrue(geo_campaign.run_job(args, job, self.out / "E1" / "campaign-log.jsonl"))
+        self.assertEqual(self.waits, [7.0, 7.0, 7.0])
+        # 앞의 두 시도는 disturbed1, disturbed2로 옮기고 마지막 결과는 제자리에 둔다.
+        self.assertTrue((job.directory / "disturbed1" / cell.name / "meta.json").exists())
+        self.assertTrue((job.directory / "disturbed2" / cell.name / "meta.json").exists())
+        self.assertFalse((job.directory / "disturbed3").exists())
+        mark = json.loads((job.directory / geo_campaign.DISTURBED_MARK).read_text())
+        self.assertEqual((mark["attempt"], mark["others_mean_cores"], mark["top_process"]), (3, 1.1, "stress"))
+        self.assertEqual([e["kept_disturbed"] for e in self.log()], [False, False, True])
+        self.assertTrue(geo_campaign.job_done(args, job))
+
+    def test_without_accept_the_job_fails_after_the_last_attempt(self):
+        self.fake_monitor({1, 2, 3})
+        job, cell = self.job()
+        args = self.args(max_attempts=3, max_wait=1.0, accept_disturbed=False, sg_docker=False)
+        (self.out / "E1").mkdir(parents=True, exist_ok=True)
+        self.assertFalse(geo_campaign.run_job(args, job, self.out / "E1" / "campaign-log.jsonl"))
+        self.assertFalse(cell.exists())
+        self.assertEqual(len(self.log()), 3)
+
+    def test_quiet_second_attempt_stops_retrying(self):
+        self.fake_monitor({1})
+        job, cell = self.job()
+        args = self.args(max_attempts=3, max_wait=1.0, accept_disturbed=True, sg_docker=False)
+        (self.out / "E1").mkdir(parents=True, exist_ok=True)
+        self.assertTrue(geo_campaign.run_job(args, job, self.out / "E1" / "campaign-log.jsonl"))
+        self.assertTrue((cell / "meta.json").exists())
+        self.assertFalse((job.directory / geo_campaign.DISTURBED_MARK).exists())
+        self.assertEqual(len(self.log()), 2)

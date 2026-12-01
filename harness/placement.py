@@ -135,10 +135,23 @@ class Model:
         return min(range(self.n), key=lambda k: (mean(self.plain(k)), k))
 
     def best_replicas(self, k: int) -> tuple[int, ...]:
-        """k개 대륙에서 한 곳씩 골라 평균이 가장 작은 조합을 찾는다."""
+        """복사할 지역 k곳을 고른다.
+
+        k가 대륙 수 이하이면 k개 대륙에서 한 곳씩 골라 평균이 가장 작은 조합이다.
+        k가 대륙 수보다 크면 대륙 제약 없이 크기 k인 지역 부분집합 가운데 평균이 가장 작은 것이다
+        (같으면 최댓값이 작은 쪽, 그래도 같으면 지역 번호 목록이 앞선 쪽. 쪼갬의 best_subset과 같은 규칙).
+        k가 지역 수와 같으면 모든 지역이다."""
         groups = continents(self.n)
-        if not 1 <= k <= len(groups):
-            raise ValueError(f"복사 수는 1~{len(groups)}여야 한다")
+        if not 1 <= k <= self.n:
+            raise ValueError(f"복사 수는 1~{self.n}여야 한다")
+        if k > len(groups):
+            best = None
+            for keys in itertools.combinations(range(self.n), k):
+                times = self.replicate(keys)
+                score = (round(mean(times), 9), max(times), keys)
+                if best is None or score < best:
+                    best = score
+            return best[2]
         best = None
         for chosen in itertools.combinations(groups, k):
             for keys in itertools.product(*chosen):

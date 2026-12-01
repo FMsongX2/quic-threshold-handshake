@@ -99,6 +99,23 @@ class Rows(Fixture):
         self.assertAlmostEqual(split["d_sign_p50"], 1.0)  # 오류 추적은 뺀다
         self.assertAlmostEqual(split["p99"], split["predicted"] + 2.0 + 0.4, places=6)
 
+    def test_disturbed_marker_reaches_table_and_report(self):
+        folder = self.make("E1", {}, locations="East US", configs="plain")
+        with (folder / "predictions.csv").open() as f:
+            cell = folder / next(csv.DictReader(f))["cell"]
+        write_cell(cell, [40.0, 41.0, 42.0])
+        row = analyze_geo.load_rows([folder])[0]
+        self.assertEqual(analyze_geo.table_rows([row])[0][analyze_geo.COLUMNS.index("방해받음")], "")
+        self.assertNotIn("방해받은 조건", analyze_geo.report([folder], [row]))
+        (cell.parent / "DISTURBED.json").write_text(json.dumps(
+            {"others_mean_cores": 1.1, "others_worst_window_cores": 1.3, "top_process": "stress", "attempt": 3}))
+        row = analyze_geo.load_rows([folder])[0]
+        self.assertEqual(analyze_geo.table_rows([row])[0][analyze_geo.COLUMNS.index("방해받음")], "예")
+        text = analyze_geo.report([folder], [row])
+        self.assertIn("방해받은 조건", text)
+        self.assertIn("1.10", text)
+        self.assertIn("stress", text)
+
     def test_failures_are_counted(self):
         folder = self.make("E1", {}, locations="East US", configs="plain")
         with (folder / "predictions.csv").open() as f:

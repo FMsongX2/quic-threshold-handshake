@@ -33,6 +33,15 @@ run_sign.py handshake를 부른다. 측정 조건은 placement.py의 계산 모�
           종류만 만든다(CERT_SUPPORT).
           docker의 run.py는 P-256 인증서만 만들므로 서명 방식이 p256이다.
 
+방해(남의 CPU 사용)가 있으면 방해받은 결과를 disturbed<시도>/로 옮기고 다시 측정한다. 기준은 geo_quiet.py에 있고
+이 도구는 바꾸지 않는다. 다음 옵션은 기다림과 재측정의 상한이다.
+
+  --max-wait S         조건을 시작하기 전에 한가해지기를 기다리는 시간의 상한(초). 기본값 6시간.
+  --max-attempts N     조건마다 시도 횟수의 상한. 기본값 6. 재측정은 N - 1번이다.
+  --accept-disturbed   마지막 시도도 방해받았으면 그 결과를 지우지 않고 제자리에 둔다. 조건 폴더에
+                       DISTURBED.json(남의 CPU 사용의 크기)을 적어 표시한다. 없으면 실패로 센다.
+                       sign-tuning 브랜치의 tuning_campaign.py와 같은 이름과 자리(작업 폴더)다.
+
 --dry-run이면 실행하지 않고 명령만 출력한다. predictions.csv와 commands.sh는 쓴다.
 결과 폴더 구조는 OUT/<실험>/<구성>/<구현체>/<사용자 위치>/(run<r>/)이고, 그 안에
 실행기가 조건마다 폴더를 만든다.
@@ -445,6 +454,12 @@ def main() -> None:
     parser.add_argument("--sg-docker", action="store_true",
                         help="명령을 `sg docker -c`로 감싸 돌린다. docker 그룹이 현재 셸에 반영되지 않았을 때 쓴다")
     parser.add_argument("--keep-qlog", action="store_true", help="qlog를 지우지 않는다")
+    parser.add_argument("--max-wait", type=float, default=MAX_WAIT_S, dest="max_wait",
+                        help="조건을 시작하기 전에 한가해지기를 기다리는 시간의 상한(초). 기본값 6시간")
+    parser.add_argument("--max-attempts", type=int, default=MAX_ATTEMPTS, dest="max_attempts",
+                        help="조건마다 시도 횟수의 상한. 재측정은 이 값에서 1을 뺀 횟수다. 기본값 6")
+    parser.add_argument("--accept-disturbed", action="store_true", dest="accept_disturbed",
+                        help="마지막 시도도 방해받았으면 그 결과를 제자리에 두고 작업 폴더에 DISTURBED.json으로 표시한다")
     args = parser.parse_args()
     args.out = args.out.resolve()
 
@@ -465,6 +480,9 @@ def main() -> None:
 
 
 MAX_ATTEMPTS = 6
+MAX_WAIT_S = 6 * 3600
+# 재측정 상한에 닿고도 방해받은 작업에 붙이는 표시 파일. tuning_campaign.py와 같은 이름이다.
+DISTURBED_MARK = "DISTURBED.json"
 
 
 def job_done(args, job: Job) -> bool:
@@ -496,12 +514,17 @@ def shrink(cell: Path, keep_qlog: bool) -> None:
 def run_job(args, job: Job, log_path: Path) -> bool:
     """명령 하나를 돌린다. local에서는 한가한 때까지 기다리고, 방해받았으면 결과를 따로 두고 다시 돌린다.
 
-    돌려놓은 횟수와 방해받은 횟수를 log_path(jsonl)에 적는다. 성공하면 True."""
+    돌려놓은 횟수와 방해받은 횟수를 log_path(jsonl)에 적는다. 성공하면 True.
+    --accept-disturbed이면 마지막 시도도 방해받았을 때 그 결과를 제자리에 두고 작업 폴더에 DISTURBED.json으로 표시한 뒤
+    True를 돌려준다."""
     job.directory.mkdir(parents=True, exist_ok=True)
     quiet = not args.no_quiet
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    max_attempts = getattr(args, "max_attempts", MAX_ATTEMPTS)
+    max_wait = getattr(args, "max_wait", MAX_WAIT_S)
+    accept = getattr(args, "accept_disturbed", False)
+    for attempt in range(1, max_attempts + 1):
         ids = geo_quiet.qth_container_ids if runner(args) == "docker" else None
-        waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True), container_ids=ids) if quiet else 0.0
+        waited = geo_quiet.wait_quiet(lambda m: print(m, flush=True), max_wait_s=max_wait, container_ids=ids) if quiet else 0.0
         started = time.time()
         with (job.directory / "run.log").open("ab") as log:
             log.write(f"# 시도 {attempt}, {time.ctime(started)}\n".encode())
@@ -517,17 +540,26 @@ def run_job(args, job: Job, log_path: Path) -> bool:
         cells = cell_dirs(job)
         for cell in cells:
             shrink(cell, args.keep_qlog)
+        disturbed = bool(quiet and report.disturbed)
+        kept = bool(code == 0 and disturbed and accept and attempt == max_attempts)
         entry = {"exp": job.exp, "config": job.config, "impl": job.impl, "location": job.location, "attempt": attempt,
                  "returncode": code, "waited_s": round(waited, 1), "started": started, "seconds": round(time.time() - started, 1),
-                 **report.as_dict(), "cells": [c.name for c in cells]}
+                 **report.as_dict(), "kept_disturbed": kept, "cells": [c.name for c in cells]}
         with log_path.open("a") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        flag = " 방해받음" if report.disturbed and quiet else ""
+        flag = " 방해받음" if disturbed else ""
         print(f"# {job.config} {job.impl} {job.location} 시도 {attempt} 종료 {code}, {entry['seconds']}초, "
               f"남의 CPU 평균 {report.mean_cores:.2f}코어 최대 5초 평균 {report.worst_window:.2f}{flag}", flush=True)
         if code:
             return False
-        if not (quiet and report.disturbed):
+        if not disturbed:
+            return True
+        if kept:
+            # 재측정 횟수를 다 썼다. 마지막 결과를 쓰되 방해받았다고 표시한다.
+            mark = {**report.as_dict(), "attempt": attempt, "max_attempts": max_attempts,
+                    "series_cores": [round(v, 3) for v in report.series],
+                    "note": "방해받은 결과다. 깨끗한 값과 섞어 평균하지 않는다."}
+            (job.directory / DISTURBED_MARK).write_text(json.dumps(mark, ensure_ascii=False, indent=2) + "\n")
             return True
         # 방해받은 결과는 지우지 않는다. disturbed<시도>/ 아래로 옮기고 다시 돌린다.
         spare = job.directory / f"disturbed{attempt}"

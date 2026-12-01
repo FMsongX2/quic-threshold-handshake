@@ -23,6 +23,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import geo_quiet
 import placement
 from analyze import percentile, read_lines
 
@@ -32,7 +33,7 @@ CONFIG_NAMES = {"plain": "일반 서버", "near": "근처 서버 + 키 서버", 
 COLUMNS = [
     "실험", "구성", "구현체", "사용자 위치", "서명 방식", "t", "정책", "손실(%)", "동시 연결", "구간", "횟수", "성공 수",
     "연결 시간 중앙값(ms)", "연결 시간 p95(ms)", "연결 시간 p99(ms)", "서명 지연 중앙값(ms)", "계산 예측값(ms)",
-    "측정-예측(ms)",
+    "측정-예측(ms)", "방해받음",
 ]
 # 모든 지역에 signer를 둔 구성의 signer 수. geo_campaign.SIGNERS와 같다.
 FULL_SIGNERS = 9
@@ -92,7 +93,11 @@ def read_samples(cell: Path) -> dict | None:
                 traces.append((t.get("start_unix_ns", 0), t["total_ns"] / 1e6))
     except FileNotFoundError:
         pass
-    return {"records": measured, "traces": traces, "stop_ns": stop_time_ns(meta)}
+    mark = None
+    # 표시 파일은 작업 폴더(조건 폴더의 부모)에 있다. geo_campaign.py --accept-disturbed가 쓴다.
+    if (cell.parent / "DISTURBED.json").exists():
+        mark = json.loads((cell.parent / "DISTURBED.json").read_text())
+    return {"records": measured, "traces": traces, "stop_ns": stop_time_ns(meta), "disturbed": mark}
 
 
 def find_cell(folder: Path, p: dict) -> Path:
@@ -136,7 +141,7 @@ def load_rows(folders: list[Path]) -> list[dict]:
             for period in periods(p):
                 key = (p["exp"], p["config"], p["impl"], p["location"], p["scheme"], p["t"], p.get("n", ""), p["k"], p["policy"],
                        float(p["loss_pct"]), int(p["conc"]), period)
-                entry = pooled.setdefault(key, {"p": p, "n": 0, "ok": [], "d_sign": [], "cells": 0, "done": 0})
+                entry = pooled.setdefault(key, {"p": p, "n": 0, "ok": [], "d_sign": [], "cells": 0, "done": 0, "disturbed": []})
                 entry["cells"] += 1
                 if samples:
                     records, traces = split_samples(samples, period)
@@ -144,6 +149,8 @@ def load_rows(folders: list[Path]) -> list[dict]:
                     entry["n"] += len(records)
                     entry["ok"] += [t for _, ok, t in records if ok]
                     entry["d_sign"] += [d for _, d in traces]
+                    if samples.get("disturbed"):
+                        entry["disturbed"].append(samples["disturbed"])
     rows = []
     for key, entry in pooled.items():
         p, ok, period = entry["p"], entry["ok"], key[-1]
@@ -166,6 +173,7 @@ def load_rows(folders: list[Path]) -> list[dict]:
             "p99": percentile(ok, 99) if ok else None,
             "d_sign_p50": percentile(entry["d_sign"], 50) if entry["d_sign"] else None,
             "diff": None if median is None or predicted is None else median - predicted,
+            "disturbed": entry["disturbed"],
         })
     order = {"plain": 0, "near": 1, "split": 2, "replicated": 3}
     rows.sort(key=lambda r: (r["exp"], order[r["config"]], r["label"], r["impl"], r["scheme"], r["policy"], r["loss"],
@@ -180,6 +188,7 @@ def table_rows(rows: list[dict]) -> list[list[str]]:
             r["exp"], r["label"], r["impl"], r["location"], r["scheme"], r["t"], r["policy"], f"{r['loss']:g}",
             str(r["conc"]), r["period"], str(r["n"]), str(r["ok_count"]), r1(r["p50"]), r1(r["p95"]), r1(r["p99"]),
             r1(r["d_sign_p50"]), r1(r["predicted"]), "" if r["diff"] is None else f"{r['diff']:+.1f}",
+            "예" if r.get("disturbed") else "",
         ])
     return out
 
@@ -497,6 +506,28 @@ def decomposition_table(groups: list[dict]) -> list[str]:
                              "서명 지연", "나머지", "연결 시간 (합)", "c"], body) + [""]
 
 
+def disturbed_table(rows: list[dict]) -> list[str]:
+    """재측정 횟수를 다 쓰고도 방해받아 그대로 쓴 조건. 남의 CPU 사용의 크기(코어 수)를 적는다.
+    geo_campaign.py --accept-disturbed가 작업 폴더에 DISTURBED.json을 남긴 경우만 나온다."""
+    marked = [r for r in rows if r.get("disturbed")]
+    if not marked:
+        return []
+    body = []
+    for r in marked:
+        marks = r["disturbed"]
+        body.append([
+            r["exp"], r["label"], r["impl"], r["scheme"], r["location"], str(len(marks)),
+            f"{statistics.fmean(m['others_mean_cores'] for m in marks):.2f}",
+            f"{max(m['others_worst_window_cores'] for m in marks):.2f}",
+            ", ".join(sorted({m.get("top_process", "") for m in marks if m.get("top_process")})),
+        ])
+    return ["## 방해받은 조건", "",
+            f"재측정 횟수를 다 쓰고도 연속한 {geo_quiet.WINDOW}초 평균이 {geo_quiet.DISTURB_CORES} 코어를 넘어 "
+            f"방해받은 조건 {len(marked)}개다. 결과는 그대로 썼다. 남의 CPU 사용은 코어 수다.", ""] + md_table(
+        ["실험", "구성", "구현체", "서명 방식", "사용자 위치", "방해받은 조건", "남의 CPU 평균(코어)",
+         "가장 높은 5초 평균(코어)", "가장 많이 쓴 프로세스"], body) + [""]
+
+
 def report(folders: list[Path], rows: list[dict], total_locations: int | None = None) -> str:
     groups = summarize_groups(rows, total_locations)
     done = sum(1 for r in rows if r["p50"] is not None)
@@ -517,6 +548,7 @@ def report(folders: list[Path], rows: list[dict], total_locations: int | None = 
     out += md_table(["실험", "구성", "구현체", "서명 방식", "정책", "손실(%)", "동시 연결", "구간", "측정한 위치", "측정 평균",
                      "측정 최댓값", "계산 평균", "계산 최댓값", "평균 차이"], body)
     out += [""]
+    out += disturbed_table(rows)
     out += decomposition_table(groups) + cert_kind_table(rows) + signer_count_table(groups)
     out += ["# 판정", ""]
     out += judge_e1(groups, rows) + [""] + judge_e2(groups) + [""] + judge_e3(rows) + [""] + judge_e5(rows) + success_note(rows)

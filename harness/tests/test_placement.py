@@ -55,6 +55,23 @@ class AzureValues(unittest.TestCase):
         self.assertEqual([self.names[k] for k in keys], ["Canada Central", "France Central", "Korea Central"])
         self.assertEqual(self.stats(self.model.replicate(keys)), (43.4, 88.0))
 
+    def test_replicas_beyond_continents_use_best_subset(self):
+        # 대륙이 셋이라 k > 3이면 대륙 제약 없이 지역 부분집합에서 고른다.
+        nine = self.model.best_replicas(9)
+        self.assertEqual(nine, tuple(range(9)))
+        self.assertTrue(all(v == 20.0 for v in self.model.replicate(nine)))
+        for k in (4, 5, 7):
+            with self.subTest(k=k):
+                keys = self.model.best_replicas(k)
+                self.assertEqual(len(keys), k)
+                # 복사를 늘리면 평균이 늘지 않는다.
+                self.assertLessEqual(self.stats(self.model.replicate(keys))[0],
+                                     self.stats(self.model.replicate(self.model.best_replicas(3)))[0])
+        with self.assertRaises(ValueError):
+            self.model.best_replicas(10)
+        with self.assertRaises(ValueError):
+            self.model.best_replicas(0)
+
     def test_replicas_of_one_is_best_key(self):
         self.assertEqual(self.model.best_replicas(1), (self.model.best_key(),))
 

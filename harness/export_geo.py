@@ -2,7 +2,7 @@
 """측정 결과 폴더(OUT/<실험>)에서 저장소에 넣을 것만 results/geo/<실험>/으로 복사한다.
 
 항상 복사하는 것: table.csv, report.md, predictions.csv, campaign-log.jsonl, 조건마다 meta.json,
-netproxy 통계(netproxy/*.json). 연결 기록과 서명 기록(*.jsonl.gz)은 실험 하나의 크기가 MAX_MB를 넘지 않을 때만
+netproxy 통계(netproxy/*.json), 방해받은 채 쓴 작업의 DISTURBED.json. 연결 기록과 서명 기록(*.jsonl.gz)은 실험 하나의 크기가 MAX_MB를 넘지 않을 때만
 함께 복사한다. 넘으면 복사하지 않고 위치를 README.md에 적는다.
 """
 
@@ -11,7 +11,7 @@ import shutil
 from pathlib import Path
 
 MAX_MB = 50
-ALWAYS = ("table.csv", "report.md", "predictions.csv", "campaign-log.jsonl", "meta.json")
+ALWAYS = ("table.csv", "report.md", "predictions.csv", "campaign-log.jsonl", "meta.json", "DISTURBED.json")
 DATA = ("client.jsonl.gz", "server-trace.jsonl.gz", "sign.jsonl.gz")
 
 
