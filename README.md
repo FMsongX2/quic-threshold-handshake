@@ -91,7 +91,7 @@ $$
 - 반복: 중앙값 실험은 조건마다 200회, 꼬리 실험은 1,000회씩 5회
 - 정확성: 모든 서명이 표준 검증을 통과하고 연결이 전부 성공해야 한다.
 
-판정 기준과 측정 절차는 [docs/experiment-plan.md](docs/experiment-plan.md)에 있다.
+판정 기준과 측정 절차는 [docs/experiment-plan.md](docs/experiment-plan.md)에 있다. 실험을 어떻게 했는지(환경, 조건, 절차, 값의 정의, 한계, 다시 실행하는 명령)는 [docs/appendix-method.md](docs/appendix-method.md) 하나로 읽을 수 있다.
 
 ## 지금 어디까지 왔나
 
@@ -108,6 +108,7 @@ $$
 | 경로 | 내용 |
 | --- | --- |
 | `docs/experiment-plan.md` | 실험 계획서. 상황, 문제, 예측, 판정 기준 |
+| `docs/appendix-method.md` | 방법 부록. 실험을 어떻게 했는지 |
 | `data/geo/` | 지역 간 왕복 시간 자료와 출처 |
 | `harness/` | QUIC 서버 4개, client, signer, coordinator, 실행·집계 스크립트 |
 | `harness/placement.py`, `geo_campaign.py`, `analyze_geo.py` | 예측값 계산, 측정 명령 생성, 결과 집계. 시험은 `harness/tests/` |
