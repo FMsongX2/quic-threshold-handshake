@@ -798,6 +798,26 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 - 저장소에 넣기 전에 기록에서 host의 계정 이름과 무관한 process의 이름을 지웠다. `report.md`의 결과 폴더 경로를 줄였고, `campaign-log.jsonl`의 `top_process`를 종류(`vm`, `app`)로 바꿨고, 10초마다 적은 기록은 시각, load average, 두 process의 CPU 사용만 남긴 `host-load.csv`로 바꿨다.
 - 측정 host의 작업 directory는 결과를 가져온 뒤 지웠다.
 
+### 다지역 배치 E5, E3, E2의 Docker 측정: 계획과 예측
+
+측정 host에 Docker가 없어서 E2, E3, E5는 `--runner local`로만 측정했거나 측정하는 중이다. 같은 실험을 Docker가 있는 host(E1의 교차 확인에 쓴 host)에서 `--runner docker`로 측정한다. 순서는 E5, E3, E2이고 구현체는 quic-go 하나다. 명령은 4개, 10개, 117개이고 조건은 12개, 60개, 207개다. `geo-placement`의 `674682e1`을 합친 뒤에 측정한다. 이 commit부터 방해 감시가 측정 container의 CPU를 남의 것에서 뺀다.
+
+E1 때와 같이 무관한 process 둘이 CPU를 쓰고 있어(측정 전 약 2.8 core, load average 3.8~4.1) `--no-quiet`로 돌린다. E3은 p99를 보는 실험이어서 방해의 영향을 E1보다 크게 받을 수 있다. 명령마다 남의 CPU 사용을 적고, 회차별 p99를 함께 보고한다.
+
+E3의 예측은 E3의 측정값을 어느 쪽 것도 보지 않고 적는다. 근거는 이전 단계에서 이 host의 Docker 측정으로 맞춘 지연 모델이다(`harness/model.py predict --scheme frost-pre --t 3`). 모델의 서명 지연 p99는 Southeast Asia에서 fastest 171.3 ms, hedge4 162.3 ms이고, Germany West Central에서 둘 다 80.3 ms다(loss 1%와 2%가 같다). 연결 시간은 여기에 client 왕복 20 ms와 나머지 1.5~3 ms를 더한다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 1 | E3, loss 1%와 2%, Southeast Asia: 연결 시간 p99가 fastest 190~200 ms, hedge4 181~189 ms다. hedge4가 5~12 ms 짧다. | 가장 가까운 셋 가운데 가장 먼 signer(72 ms)의 손실 복구(약 2 × 72 + 30 ms)보다 넷째로 가까운 signer(162 ms)의 응답이 먼저 온다. |
+| 2 | E3, loss 1%와 2%, Germany West Central: p99가 fastest와 hedge4 모두 99~107 ms이고 둘의 차이가 3 ms 안이다. | 넷째로 가까운 signer(94 ms)가 26.5 ms signer의 손실 복구(약 83 ms)보다 늦게 답한다. 여유 signer가 p99를 줄이지 못한다. |
+| 3 | E3의 기준(손실이 있는 모든 조건에서 hedge4의 p99가 더 짧다)은 Germany West Central에서 차이가 3 ms 안이어서 부호가 측정마다 갈린다. 기준이 성립하더라도 그 위치의 감소는 3 ms 안이다. | 예측 2 |
+| 4 | E3, loss 0%: p99가 중앙값보다 8 ms 넘게 길지 않고 두 정책의 차이가 3 ms 안이다. 중앙값은 모든 조건에서 Southeast Asia 93~96 ms, Germany West Central 48~50.5 ms다. | E1의 Docker 측정에서 quic-go의 FROST 쪼갬이 94.3 ms와 48.7 ms였다. |
+| 5 | E3의 연결 60,000개가 모두 성공한다. | 이전 단계의 loss 2% 측정에서 실패가 없었다. |
+| 6 | E5: 멈춘 뒤의 성공률이 fastest와 근처 서버 + 키 서버에서 0%, hedge4와 first에서 100%다. 멈추기 전과 멈춘 뒤의 중앙값이 local 측정과 3 ms 안에서 같다. | local 측정의 결과를 본 뒤에 적는 예측이다. |
+| 7 | E2: quic-go에서 t=4의 평균이 일반 서버(P-256)와 10% 안이고 t=5에서 일반 서버가 더 빠르다. local 측정과 맞댈 수 있는 조건의 90% 이상이 3 ms 안에서 같다. | local 측정의 결과를 본 뒤에 적는 예측이다. |
+
+E3의 기준은 계획서의 것을 그대로 쓴다. 예측 1~3이 맞으면 "여유 signer 1대의 효과는 넷째로 가까운 signer까지의 왕복이 손실 복구 시간보다 짧은 위치에서만 난다"가 결과가 된다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
