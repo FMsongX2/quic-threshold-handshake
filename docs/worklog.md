@@ -795,6 +795,36 @@ scalar 곱과 점 곱은 호출마다의 지역 값만 쓴다. 서명 하나에 
 
 예측 3이 맞으면 "이 signer에서는 lock의 종류가 아니라 lock이 감싸는 범위가 처리율을 정한다"가 결과가 된다. lock의 종류가 갈리는 곳은 쥐는 시간이 짧고 요청이 훨씬 잦은 자료구조다. coordinator process 하나가 초당 약 9,500개에서 막히는 원인을 아직 측정하지 않았으므로, 그 경로를 lock profile로 본 뒤에 정한다.
 
+### signer 안의 lock을 잘게 나누기: 개발 장비 시험의 결과
+
+시험 program과 library patch는 `experiments/lock-probe`에 있다. 개발 장비(Apple M5 Pro, 성능 core 6개)에서 조건마다 2.5초씩 3번 측정했다. 값은 signer 하나가 초당 끝낸 서명 수(`Commit` 하나와 `Sign` 하나)의 평균이다. 괄호 안은 thread 1개에 대한 비다. signer service와 network 경로는 들어 있지 않다.
+
+| 구조 | lock | thread 1개 | 2개 | 4개 | 6개 | thread 4개에서 쓴 CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| coarse | `sync.Mutex` | 8,909 | 8,613 (0.97) | 8,764 (0.98) | 8,650 (0.97) | 1.14 |
+| coarse | TAS | 8,832 | 8,618 (0.98) | 8,293 (0.94) | 7,375 (0.84) | 3.93 |
+| coarse | TTAS | 8,841 | 8,780 (0.99) | 8,234 (0.93) | 6,844 (0.77) | 3.91 |
+| coarse | backoff | 8,082 | 8,485 (1.05) | 8,348 (1.03) | 7,872 (0.97) | 3.79 |
+| fine-grained | `sync.Mutex` | 8,940 | 17,243 (1.93) | 30,345 (3.39) | 40,645 (4.55) | 3.85 |
+| fine-grained | TAS | 8,652 | 17,042 (1.97) | 30,675 (3.55) | 35,521 (4.11) | 3.91 |
+| fine-grained | TTAS | 8,735 | 17,657 (2.02) | 33,822 (3.87) | 40,335 (4.62) | 3.94 |
+| fine-grained | backoff | 8,751 | 16,651 (1.90) | 32,450 (3.71) | 37,306 (4.26) | 3.91 |
+
+| 번호 | 예측 | 결과 | 판정 (개발 장비) |
+| --- | --- | --- | --- |
+| 1 | coarse lock은 thread 4개에서 1.1배 이하다. | 0.98배 | 맞음 |
+| 2 | fine-grained lock은 thread 4개에서 3.2배 이상이다. | 3.39~3.87배 | 맞음 |
+| 3 | 짧은 lock의 종류에 따른 차이는 thread 6개 이하에서 3% 안이다. | thread 4개에서 30,345~33,822(11%), 6개에서 35,521~40,645(14%) | 틀림. 다만 원인을 가르지 못했다. |
+| 4 | 전역 lock을 spinlock으로 바꾸면 처리율은 같거나 낮고 기다리는 thread가 CPU를 쓴다. | thread 4개에서 0.93~0.94배, CPU 3.9개(`sync.Mutex`는 1.14개) | 맞음 |
+| 5 | 같은 commitment로 `Sign`을 동시에 부르면 하나만 성공한다. race detector가 경고를 내지 않는다. | 조건마다 16개 가운데 1개 성공. 경고 없음. library의 시험도 통과했다. | 맞음 |
+
+- 처리율을 바꾼 것은 lock의 종류가 아니라 lock이 감싸는 범위다. 전역 lock은 어느 종류로 바꾸어도 thread를 늘린 효과가 없었다. 범위를 nonce 표로 줄이자 한 process 안에서 thread 4개에 3.4~3.9배가 됐다.
+- 예측 3은 맞지 않았다. 짧은 lock의 종류에 따라 11~14% 차이가 났다. 같은 조건의 세 번 사이에도 최대 15%가 벌어졌고(TTAS의 thread 6개가 37,561~43,802), macOS에서는 thread를 core에 고정하지 못한다. lock의 차이인지 장비의 흔들림인지는 이 시험으로 가르지 못한다.
+- fine-grained에서도 thread 6개의 비가 4.1~4.6으로 6에 못 미친다. 남은 공유 지점은 측정하지 않았다. 후보는 `LambdaRegistry`를 읽을 때마다 쓰는 `RWMutex`의 reader 수(서명마다 같은 cache line에 쓴다), memory 할당과 garbage collection, 난수를 읽는 system call이다. 장비의 core별 속도 차이일 수도 있다.
+- library의 원래 동작과 달라진 점이 하나 있다. `Sign`이 commitment 검증에 실패하면 nonce를 다시 등록하는데, 그 사이에 같은 commitment로 온 요청은 실패한다.
+
+다음 순서는 이렇다. core를 고정할 수 있는 host에서 같은 시험을 조건 순서를 섞어 되풀이해 예측 3을 다시 판정한다. signer service에 이 구조를 넣어 서명 rate와 handshake rate의 한계를 이전 측정(process를 나눈 구성)과 같은 방법으로 측정한다. 남은 공유 지점을 하나씩 없애며 thread 수에 따른 비를 본다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

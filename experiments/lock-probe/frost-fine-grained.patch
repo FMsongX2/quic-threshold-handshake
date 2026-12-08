@@ -1,0 +1,358 @@
+diff -r a/configuration.go b/configuration.go
+--- a/configuration.go	2026-12-09 02:23:02.071454000 +0900
++++ b/configuration.go	2026-12-09 02:23:02.071839000 +0900
+@@ -13,6 +13,7 @@
+ 	"fmt"
+ 	"math/big"
+ 	"slices"
++	"sync"
+ 
+ 	"github.com/bytemare/ecc"
+ 	"github.com/bytemare/secret-sharing/keys"
+@@ -87,6 +88,8 @@
+ 		HidingRandom:     nil,
+ 		BindingRandom:    nil,
+ 		Configuration:    c,
++		nonceMu:          NewNonceLock(),
++		lambdaMu:         new(sync.RWMutex),
+ 	}, nil
+ }
+ 
+diff -r a/encoding.go b/encoding.go
+--- a/encoding.go	2026-12-09 02:23:02.070435000 +0900
++++ b/encoding.go	2026-12-09 02:23:02.070731000 +0900
+@@ -15,6 +15,7 @@
+ 	"encoding/json"
+ 	"errors"
+ 	"fmt"
++	"sync"
+ 
+ 	"github.com/bytemare/ecc"
+ 	"github.com/bytemare/secret-sharing/keys"
+@@ -435,6 +436,8 @@
+ 	s.LambdaRegistry = lambdaRegistry
+ 	s.NonceCommitments = nonceCommitments
+ 	s.Configuration = conf
++	s.nonceMu = NewNonceLock()
++	s.lambdaMu = new(sync.RWMutex)
+ 
+ 	return nil
+ }
+@@ -996,6 +999,8 @@
+ 		Configuration:    conf,
+ 		HidingRandom:     wire.HidingRandom,
+ 		BindingRandom:    wire.BindingRandom,
++		nonceMu:          NewNonceLock(),
++		lambdaMu:         new(sync.RWMutex),
+ 	}, nil
+ }
+ 
+diff -r a/internal/hashing.go b/internal/hashing.go
+--- a/internal/hashing.go	2026-12-09 02:23:02.072497000 +0900
++++ b/internal/hashing.go	2026-12-09 02:23:02.072930000 +0900
+@@ -27,38 +27,40 @@
+ 	secp256k1ContextString    = "FROST-secp256k1-SHA256-v1"
+ )
+ 
++// ciphersuite names the hash function instead of holding one hasher: a shared hasher keeps state between Write and
++// Sum, so concurrent calls corrupt it. hash.Hash.Hash() makes a hasher per call.
+ type ciphersuite struct {
+-	hash          hash.Hasher
++	hash          hash.Hash
+ 	contextString []byte
+ }
+ 
+ var ciphersuites = [ecc.Secp256k1Sha256 + 1]ciphersuite{
+ 	{ // Ristretto255
+-		hash:          hash.SHA512.New(),
++		hash:          hash.SHA512,
+ 		contextString: []byte(ristretto255ContextString),
+ 	},
+ 	{ // Ed448 - unused=
+-		hash:          hash.SHAKE256.New(),
++		hash:          hash.SHAKE256,
+ 		contextString: []byte(ed448ContextString),
+ 	},
+ 	{ // P256
+-		hash:          hash.SHA256.New(),
++		hash:          hash.SHA256,
+ 		contextString: []byte(p256ContextString),
+ 	},
+ 	{ // P384
+-		hash:          hash.SHA384.New(),
++		hash:          hash.SHA384,
+ 		contextString: []byte(p384ContextString),
+ 	},
+ 	{ // P521
+-		hash:          hash.SHA512.New(),
++		hash:          hash.SHA512,
+ 		contextString: []byte(p521ContextString),
+ 	},
+ 	{ // Ed25519
+-		hash:          hash.SHA512.New(),
++		hash:          hash.SHA512,
+ 		contextString: []byte(ed25519ContextString),
+ 	},
+ 	{ // Secp256k1
+-		hash:          hash.SHA256.New(),
++		hash:          hash.SHA256,
+ 		contextString: []byte(secp256k1ContextString),
+ 	},
+ }
+diff -r a/signer.go b/signer.go
+--- a/signer.go	2026-12-09 02:23:02.068978000 +0900
++++ b/signer.go	2026-12-09 02:23:02.069670000 +0900
+@@ -11,6 +11,7 @@
+ import (
+ 	"encoding/binary"
+ 	"fmt"
++	"sync"
+ 
+ 	"github.com/bytemare/ecc"
+ 	"github.com/bytemare/secret-sharing/keys"
+@@ -18,6 +19,10 @@
+ 	"github.com/bytemare/frost/internal"
+ )
+ 
++// NewNonceLock makes the lock that guards a Signer's nonce table. It is a variable so that lock implementations can be
++// compared; set it before creating signers.
++var NewNonceLock = func() sync.Locker { return new(sync.Mutex) }
++
+ const (
+ 	randomNonceSize        = 32
+ 	randomCommitmentIDSize = 8
+@@ -54,6 +59,13 @@
+ 	// HidingRandom can be set to force the use its value for HidingNonce generation. This is only encouraged for vector
+ 	// reproduction, but should be left to nil in any production deployments.
+ 	BindingRandom []byte `json:"bindingRandom,omitempty"`
++
++	// nonceMu guards NonceCommitments. It is held for map operations only, never across group operations.
++	nonceMu sync.Locker
++
++	// lambdaMu guards LambdaRegistry, which is written the first time a participant group is seen and read afterwards.
++	// It is a pointer so that a Signer value can be copied while it is being decoded.
++	lambdaMu *sync.RWMutex
+ }
+ 
+ // Nonce holds the signing nonces and their commitments. The Signer.Commit() method will generate and record a new nonce
+@@ -68,15 +80,29 @@
+ 
+ // ClearNonceCommitment zeroes-out the nonces and their commitments, and unregisters the nonce record.
+ func (s *Signer) ClearNonceCommitment(commitmentID uint64) {
+-	if com := s.NonceCommitments[commitmentID]; com != nil {
+-		com.HidingNonce.Zero()
+-		com.BindingNonce.Zero()
+-		com.HidingNonceCommitment.Identity()
+-		com.BindingNonceCommitment.Identity()
+-		delete(s.NonceCommitments, commitmentID)
++	if nonce := s.takeNonce(commitmentID); nonce != nil {
++		nonce.zero()
+ 	}
+ }
+ 
++func (n *Nonce) zero() {
++	n.HidingNonce.Zero()
++	n.BindingNonce.Zero()
++	n.HidingNonceCommitment.Identity()
++	n.BindingNonceCommitment.Identity()
++}
++
++// takeNonce unregisters and returns the nonce record of a commitment, or nil. Lookup and removal happen under one lock
++// acquisition, so of several concurrent calls for the same commitment only one gets the nonce.
++func (s *Signer) takeNonce(commitmentID uint64) *Nonce {
++	s.nonceMu.Lock()
++	nonce := s.NonceCommitments[commitmentID]
++	delete(s.NonceCommitments, commitmentID)
++	s.nonceMu.Unlock()
++
++	return nonce
++}
++
+ // Identifier returns the Signer's identifier.
+ func (s *Signer) Identifier() uint16 {
+ 	return s.KeyShare.Identifier()
+@@ -108,7 +134,29 @@
+ func (s *Signer) Sign(message []byte, commitments CommitmentList) (*SignatureShare, error) {
+ 	commitments.Sort()
+ 
+-	if err := s.VerifyCommitmentList(commitments); err != nil {
++	if err := s.Configuration.ValidateCommitmentList(commitments); err != nil {
++		return nil, fmt.Errorf("invalid list of commitments: %w", err)
++	}
++
++	id := s.KeyShare.Identifier()
++
++	com := commitments.Get(id)
++	if com == nil {
++		return nil, fmt.Errorf("signer identifier %d not found in the commitment list", id)
++	}
++
++	// From here on this call owns the nonce: no other call can find it.
++	nonce := s.takeNonce(com.CommitmentID)
++	if nonce == nil {
++		return nil, s.unknownCommitment(com)
++	}
++
++	if err := s.compareNonces(nonce, com); err != nil {
++		// The nonce was not used. Register it again, as the sequential implementation left it in place.
++		s.nonceMu.Lock()
++		s.NonceCommitments[com.CommitmentID] = nonce
++		s.nonceMu.Unlock()
++
+ 		return nil, err
+ 	}
+ 
+@@ -117,34 +165,22 @@
+ 		message,
+ 	)
+ 
+-	participants := commitments.Participants()
+-	id := s.KeyShare.Identifier()
+-
+-	lambda, err := s.LambdaRegistry.GetOrNew(s.Configuration.group, id, participants)
++	lambda, err := s.lambda(id, commitments.Participants())
+ 	if err != nil {
++		nonce.zero()
+ 		return nil, fmt.Errorf("failed loading lambda registry: %w", err)
+ 	}
+ 
+ 	lambdaChall := s.Configuration.challenge(lambda, message, groupCommitment)
+ 
+-	com := commitments.Get(id)
+-	if com == nil {
+-		return nil, fmt.Errorf("signer identifier %d not found in the commitment list", id)
+-	}
+-
+-	commitmentID := com.CommitmentID
+-	nonce := s.NonceCommitments[commitmentID]
+-	hidingNonce := nonce.HidingNonce.Copy()
+-	bindingNonce := nonce.BindingNonce
+-
+ 	// Compute the signature share: h + b*f + l*s
+ 	bindingFactor := bindingFactors[id]
+-	sigShare := hidingNonce.
+-		Add(bindingFactor.Multiply(bindingNonce).
++	sigShare := nonce.HidingNonce.Copy().
++		Add(bindingFactor.Multiply(nonce.BindingNonce).
+ 			Add(lambdaChall.Multiply(s.KeyShare.SecretKey())))
+ 
+ 	// Clean up values
+-	s.ClearNonceCommitment(commitmentID)
++	nonce.zero()
+ 
+ 	return &SignatureShare{
+ 		Group:            s.Configuration.group,
+@@ -153,10 +189,26 @@
+ 	}, nil
+ }
+ 
++// lambda returns the interpolating value for the participant group. Readers share the lock; only the first call for a
++// group writes.
++func (s *Signer) lambda(id uint16, participants []uint16) (*ecc.Scalar, error) {
++	s.lambdaMu.RLock()
++	lambda := s.LambdaRegistry.Get(participants)
++	s.lambdaMu.RUnlock()
++
++	if lambda != nil {
++		return lambda, nil
++	}
++
++	s.lambdaMu.Lock()
++	defer s.lambdaMu.Unlock()
++
++	return s.LambdaRegistry.GetOrNew(s.Configuration.group, id, participants)
++}
++
+ // Commit generates a signer's nonces and commitment, to be used in the second FROST round. The internal nonce must
+ // be kept secret, and the returned commitment sent to the signature aggregator.
+ func (s *Signer) Commit() *Commitment {
+-	cid := s.genNonceID()
+ 	secret := s.KeyShare.SecretKey()
+ 	hn := s.generateNonce(secret, s.HidingRandom)
+ 	bn := s.generateNonce(secret, s.BindingRandom)
+@@ -164,18 +216,15 @@
+ 	com := &Commitment{
+ 		Group:                  s.Configuration.group,
+ 		SignerID:               s.KeyShare.Identifier(),
+-		CommitmentID:           cid,
+ 		HidingNonceCommitment:  s.Configuration.group.Base().Multiply(hn),
+ 		BindingNonceCommitment: s.Configuration.group.Base().Multiply(bn),
+ 	}
+ 
+-	s.NonceCommitments[cid] = &Nonce{
+-		HidingNonce:  hn,
+-		BindingNonce: bn,
+-		Commitment:   com,
+-	}
++	// The copy is made before the record is registered: afterwards a Sign call may take and zero it.
++	out := com.Copy()
++	out.CommitmentID = s.registerNonce(&Nonce{HidingNonce: hn, BindingNonce: bn, Commitment: com})
+ 
+-	return com.Copy()
++	return out
+ }
+ 
+ func (s *Signer) generateNonce(secret *ecc.Scalar, random []byte) *ecc.Scalar {
+@@ -192,14 +241,23 @@
+ 	return binary.LittleEndian.Uint64(internal.RandomBytes(randomCommitmentIDSize))
+ }
+ 
+-func (s *Signer) genNonceID() uint64 {
+-	var cid uint64
+-
++// registerNonce records the nonce under a fresh commitment identifier and returns the identifier. The random
++// identifier is drawn outside the lock; the lock covers the uniqueness check and the insertion.
++func (s *Signer) registerNonce(nonce *Nonce) uint64 {
+ 	// In the extremely rare and unlikely case the CSPRNG returns an already registered ID, we try again 128 times max
+ 	// before failing. CSPRNG is a serious issue at which point protocol execution must be stopped.
+ 	for range 128 {
+-		cid = randomCommitmentID()
+-		if _, exists := s.NonceCommitments[cid]; !exists {
++		cid := randomCommitmentID()
++
++		s.nonceMu.Lock()
++		_, exists := s.NonceCommitments[cid]
++		if !exists {
++			nonce.CommitmentID = cid
++			s.NonceCommitments[cid] = nonce
++		}
++		s.nonceMu.Unlock()
++
++		if !exists {
+ 			return cid
+ 		}
+ 	}
+@@ -207,16 +265,28 @@
+ 	panic("FATAL: CSPRNG could not generate unique commitment identifiers over 128 iterations")
+ }
+ 
++func (s *Signer) unknownCommitment(com *Commitment) error {
++	return fmt.Errorf(
++		"the commitment identifier %d for signer %d in the commitments is unknown to the signer",
++		com.CommitmentID,
++		s.KeyShare.Identifier(),
++	)
++}
++
++// verifyNonces holds the lock across lookup and comparison, so that no Sign call takes and zeroes the record meanwhile.
+ func (s *Signer) verifyNonces(com *Commitment) error {
++	s.nonceMu.Lock()
++	defer s.nonceMu.Unlock()
++
+ 	nonces, ok := s.NonceCommitments[com.CommitmentID]
+ 	if !ok {
+-		return fmt.Errorf(
+-			"the commitment identifier %d for signer %d in the commitments is unknown to the signer",
+-			com.CommitmentID,
+-			s.KeyShare.Identifier(),
+-		)
++		return s.unknownCommitment(com)
+ 	}
+ 
++	return s.compareNonces(nonces, com)
++}
++
++func (s *Signer) compareNonces(nonces *Nonce, com *Commitment) error {
+ 	if !nonces.HidingNonceCommitment.Equal(com.HidingNonceCommitment) {
+ 		return fmt.Errorf("invalid hiding nonce in commitment list for signer %d", s.KeyShare.Identifier())
+ 	}
