@@ -760,6 +760,41 @@ control 단계는 hedge 단계의 구성에서 signer에 CPU 2개를 주되 proc
 - 발표 대본(`SCRIPT.md`)의 7.5절 표와 수치를 5회 평균으로 바꾸고, 7.3절에 hedge가 handshake rate를 약 5분의 1로 낮춘다는 문장을 넣었다. 분량은 9분 50초로 같다.
 - 발표 자료 초안(`slides/slides.pptx`, 14장)을 `slides/build.py`로 만들었다. 대본의 절마다 한 장이고 7.3절만 두 장이다. 결론 장에는 hedge의 대가(계산 10배, 유지되는 rate 5분의 1)를 적었고 한계를 "host 한 대 안에서 측정"으로 썼다. 대본의 결론 문장은 아직 그대로다. 발표자 노트에 대본을 넣은 파일은 macOS의 Quick Look과 Keynote에서 열리지 않아 노트를 뺐다. 그림의 축과 범례는 논문 그림을 잘라 쓴 것이어서 영어다.
 
+## 2026-12-09
+
+### signer 안의 lock을 잘게 나누기: 계획과 예측
+
+발표 뒤에 두 가지 지적을 받았다. 다지역 배치 실험이 과목(multiprocessor에서의 lock, contention, cache coherence, lock-free 자료구조)과 맞지 않는다는 것과, 이미 알려진 내용이라는 것이다. 과목과 맞닿는 곳은 이전 단계의 FROST signer다. library 호출 전체를 lock 하나(`frostMu`)로 감싸서 CPU를 4개 주어도 speedup이 1.05였고, process를 나누어(shared-nothing) 3.73을 얻었다. lock 자체는 고치지 않았다.
+
+library(`bytemare/frost`)를 읽어 thread 사이에 나누어 쓰는 상태를 셌다. 셋이다.
+
+| 상태 | 위치 | 쓰는 곳 |
+| --- | --- | --- |
+| ciphersuite마다 하나인 hasher | package 전역 `internal.ciphersuites` | H1~H5의 모든 hash 호출 |
+| nonce 표 `NonceCommitments` | `Signer`의 map | `Commit`이 넣고 `Sign`이 찾아서 지운다 |
+| `LambdaRegistry` | `Signer`의 map | signer 집합을 처음 볼 때 쓰고 그 뒤에는 읽는다 |
+
+scalar 곱과 점 곱은 호출마다의 지역 값만 쓴다. 서명 하나에 lock을 쥐는 0.136 ms 가운데 나누어 쓰는 상태를 건드리는 시간은 hash와 map 연산뿐이다. 수업의 분류로는 coarse-grained lock이다.
+
+계획은 한 process 안에서 lock을 단계별로 바꾸며 thread 수에 따른 처리율을 측정하는 것이다.
+
+1. coarse: 지금의 전역 lock.
+2. fine-grained: hasher를 호출마다 새로 만들어 공유를 없애고, nonce 표만 짧은 lock으로 감싼다. `Sign`은 nonce를 lock 안에서 찾아 지운 뒤(한 번에 가져오기) 계산한다. 찾기와 지우기가 떨어져 있으면 같은 commitment로 온 두 요청이 같은 nonce로 서명할 수 있기 때문이다.
+3. 짧은 lock의 종류: `sync.Mutex`, TAS, TTAS, TTAS에 exponential backoff.
+4. 비교 기준: process를 나눈 구성(이전 측정)과 thread 수에 비례하는 값.
+
+먼저 개발 장비(Apple M5 Pro, 성능 core 6개)에서 signer 하나의 `Commit`과 `Sign`만 thread 1, 2, 4, 6개로 돌리는 시험을 한다. 판단의 근거로 쓸 값은 그 뒤에 16 core host에서 측정한다. 예측은 다음과 같다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 1 | coarse lock은 thread 4개의 처리율이 1개의 1.1배 이하다. | 이전 측정에서 1.05였다. |
+| 2 | fine-grained lock은 thread 4개에서 3.4배 이상이다(개발 장비에서는 3.2배 이상). | 직렬 구간이 서명 시간의 1% 미만이다. process를 나눈 구성이 3.73이었다. |
+| 3 | 짧은 lock의 종류(`sync.Mutex`, TAS, TTAS, backoff)에 따른 처리율 차이는 thread 6개 이하에서 3% 안이다. | lock을 쥐는 시간이 서명 시간의 약 0.1%여서 두 thread가 겹치는 일이 드물다. |
+| 4 | 전역 lock을 spinlock(TAS, TTAS)으로 바꾸면 처리율은 `sync.Mutex`와 같거나 낮고, 기다리는 thread가 CPU를 쓴다. | 쥐는 시간이 0.136 ms로 길다. spinlock은 짧은 구간에 맞는다. |
+| 5 | fine-grained lock에서 같은 commitment로 `Sign`을 동시에 여럿 부르면 하나만 성공한다. race detector가 경고를 내지 않는다. | 한 번에 가져오기 |
+
+예측 3이 맞으면 "이 signer에서는 lock의 종류가 아니라 lock이 감싸는 범위가 처리율을 정한다"가 결과가 된다. lock의 종류가 갈리는 곳은 쥐는 시간이 짧고 요청이 훨씬 잦은 자료구조다. coordinator process 하나가 초당 약 9,500개에서 막히는 원인을 아직 측정하지 않았으므로, 그 경로를 lock profile로 본 뒤에 정한다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
