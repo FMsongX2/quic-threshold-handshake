@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Runs the cells of one lock experiment in random order and appends one CSV row per cell.
 
-    python3 run.py signer --bench ./bench --out signer.csv
-    python3 run.py table  --bench ./bench --out table.csv
-    python3 run.py work   --bench ./bench --out work.csv
+    python3 run.py signer    --bench ./bench --out signer.csv
+    python3 run.py table     --bench ./bench --out table.csv
+    python3 run.py work      --bench ./bench --out work.csv
+    python3 run.py aggregate --bench ./bench --out aggregate.csv
+    python3 run.py gc        --bench ./bench --out gc.csv
 
-signer  one FROST signer under each locking scheme and lock kind, by thread count
-table   the nonce table alone under each implementation and lock kind, by thread count
-work    the single-lock table with unshared work between its two operations, 1 and 8 threads
+signer     one FROST signer under each locking scheme and lock kind, by thread count
+table      the nonce table alone under each implementation and lock kind, by thread count
+work       the single-lock table with unshared work between its two operations, 1 and 8 threads
+aggregate  the coordinator's aggregation of 2 and 3 signature shares, under one lock and under none
+gc         the signer without an outer lock under settings of the garbage collector, on several sets of cores
 
 Every cell is a fresh process pinned with taskset to the first cores of --cores. A repeat runs
 every cell once in an order shuffled with --seed, so that slow drift of the host does not line up
-with one condition. Besides the rate, a row holds the CPUs the process used and the CPUs everything
-else on the host used during the cell (from /proc/stat).
+with one condition. Besides the rate, a row holds the CPUs the process used, what the Go runtime
+reports about its garbage collector, and the CPUs everything else on the host used during the cell
+(from /proc/stat).
 """
 
 import argparse
@@ -24,8 +29,9 @@ import time
 from pathlib import Path
 
 LOCKS = ["mutex", "tas", "ttas", "backoff"]
-FIELDS = ["experiment", "variant", "lock", "threads", "work_ns", "gogc", "cpus", "repeat", "order",
-          "per_second", "cpus_used", "gc_cycles", "others_cpus", "load_1min", "started"]
+FIELDS = ["experiment", "variant", "lock", "threads", "work_ns", "quorum", "gogc", "cpus", "repeat", "order",
+          "per_second", "cpus_used", "gc_cycles", "gc_paused", "gc_cpus", "idle_cpus", "others_cpus", "load_1min",
+          "started"]
 HZ = os.sysconf("SC_CLK_TCK")
 
 
@@ -38,9 +44,9 @@ def busy_ticks() -> int:
 def cells(experiment: str, threads: list[int], cores: list[int], second_group: list[int]) -> list[dict]:
     out = []
 
-    def add(variant, lock, count, work_ns=0, gogc="", cpus=None):
+    def add(variant, lock, count, work_ns=0, gogc="", cpus=None, quorum=0):
         out.append({"experiment": experiment, "variant": variant, "lock": lock, "threads": count, "work_ns": work_ns,
-                    "gogc": gogc, "cpus": ",".join(map(str, cpus or cores[:count]))})
+                    "quorum": quorum, "gogc": gogc, "cpus": ",".join(map(str, cpus or cores[:count]))})
 
     if experiment == "signer":
         for count in threads:
@@ -66,33 +72,57 @@ def cells(experiment: str, threads: list[int], cores: list[int], second_group: l
                 for lock in LOCKS:
                     add("single", lock, count, work_ns=work_ns)
                 add("syncmap", "", count, work_ns=work_ns)
+    elif experiment == "aggregate":
+        for quorum in (2, 3):
+            for count in (1, 2, 4, 8):
+                add("coarse", "mutex", count, quorum=quorum)
+                add("fine", "mutex", count, quorum=quorum)
+    elif experiment == "gc":
+        # GOGC is the heap growth in percent that starts a collection; "off/1GiB" turns the growth rule off and
+        # collects when the heap reaches the limit.
+        half = len(second_group) // 2
+        straddling = cores[len(cores) // 2 - half:len(cores) // 2 + half]
+        for gogc in ("", "off"):
+            add("fine", "mutex", 8, gogc=gogc)
+            add("fine", "mutex", len(second_group), gogc=gogc, cpus=second_group)
+            add("fine", "mutex", len(straddling), gogc=gogc, cpus=straddling)
+        for cpus in (second_group[:half], second_group[half:]):
+            add("fine", "mutex", len(cpus), cpus=cpus)
+        for count in (12, 16):
+            for gogc in ("", "400", "1600", "off"):
+                add("fine", "mutex", count, gogc=gogc)
+        add("fine", "mutex", 16, gogc="off/1GiB")
     return out
 
 
 def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
     command = ["taskset", "-c", cell["cpus"], str(bench)]
-    if cell["experiment"] == "signer":
+    if cell["experiment"] in ("signer", "gc"):
         command += ["signer", "-mode", cell["variant"]]
+    elif cell["experiment"] == "aggregate":
+        command += ["aggregate", "-mode", cell["variant"], "-quorum", str(cell["quorum"])]
     else:
         command += ["table", "-impl", cell["variant"], "-work-ns", str(cell["work_ns"])]
     command += ["-lock", cell["lock"] or "mutex", "-threads", str(cell["threads"]), "-seconds", str(seconds)]
     env = dict(os.environ)
     if cell["gogc"]:
-        env["GOGC"] = cell["gogc"]
+        env["GOGC"], _, limit = cell["gogc"].partition("/")
+        if limit:
+            env["GOMEMLIMIT"] = limit
     load = os.getloadavg()[0]
     started, ticks = time.time(), busy_ticks()
     output = subprocess.run(command, env=env, check=True, capture_output=True, text=True).stdout
     elapsed, busy = time.time() - started, (busy_ticks() - ticks) / HZ
-    per_second, cpus_used, gc_cycles = output.strip().split(",")
+    measured = dict(zip(["per_second", "cpus_used", "gc_cycles", "gc_paused", "gc_cpus", "idle_cpus"],
+                        output.strip().split(",")))
     # The process is busy only while it measures; setup takes the rest of the cell.
-    others = max(0.0, (busy - float(cpus_used) * seconds) / elapsed)
-    return {"per_second": per_second, "cpus_used": cpus_used, "gc_cycles": gc_cycles, "others_cpus": f"{others:.2f}",
-            "load_1min": f"{load:.2f}", "started": f"{started:.0f}"}
+    others = max(0.0, (busy - float(measured["cpus_used"]) * seconds) / elapsed)
+    return {**measured, "others_cpus": f"{others:.2f}", "load_1min": f"{load:.2f}", "started": f"{started:.0f}"}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("experiment", choices=["signer", "table", "work"])
+    parser.add_argument("experiment", choices=["signer", "table", "work", "aggregate", "gc"])
     parser.add_argument("--bench", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--threads", default="1,2,4,8,12,16")

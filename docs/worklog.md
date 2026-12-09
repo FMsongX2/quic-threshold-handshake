@@ -876,6 +876,24 @@ code를 읽다가 coordinator도 같은 process 전역 lock을 쥔다는 것을 
 | 16 | onecoord: coarse의 한계는 signer 2명분을 합치는 호출을 lock 하나 아래에서 되풀이한 초당 횟수의 0.9~1.0배다. fine은 coarse의 1.5배 이상이다. | 한계가 lock에서 나온다면 lock을 쥐는 시간의 역수를 넘지 못한다. signer 쪽 한계는 26,432개다. |
 | 17 | front: fine의 handshake 한계는 coarse의 1.1배 이상이다(이전 값 6,648개). 확신이 낮다. | 이전 측정에서 front server가 thread 6개 가운데 CPU 4.5개분을 썼다. lock을 없애도 CPU가 곧 한계가 될 수 있다. |
 
+### 16 core host의 lock 측정: thread 12개부터 느려진 원인을 가르는 계획
+
+signer, 표, 일의 양 세 측정이 끝났다(`experiments/lock-probe/results-16core`). 판정은 결과 문서에 적는다. 예측 7이 thread 12개에서 틀렸고, 그 원인을 가르는 측정을 더한다.
+
+fine-grained signer는 thread 8개(core 0~7)까지 7.61 ± 0.07배였는데 12개에서 7.85 ± 1.15배, 16개에서 8.87 ± 0.45배에 그쳤다. 이때 process가 쓴 CPU가 thread 수에 못 미쳤다(12개에 8.6, 16개에 9.9). thread가 느려진 것이 아니라 쉬었다. `GOGC=off`로 garbage collection을 끄면 12개에 10.61 ± 0.30배, 16개에 13.83 ± 0.07배였고 CPU를 11.3, 14.9개분 썼다. garbage collection은 thread 수에 비례해 잦아졌다(thread마다 초당 약 17번, 16개에서 초당 약 300번). core 8~15에서 돌린 thread 8개도 6.23 ± 0.06배에 CPU 6.57개분이었다. 다른 사용자의 process는 core에 고정되어 있지 않고 CPU 하나를 계속 쓴다.
+
+더하는 측정(`run.py gc`)은 fine-grained signer(`sync.Mutex`)를 다음 조건으로 다섯 번씩 돌린다. 시험 program이 Go runtime의 값 셋을 함께 적게 했다. garbage collector가 모든 thread를 세운 시간의 비율, collector가 쓴 CPU, runtime이 쉬게 둔 CPU다.
+
+- thread 8개를 core 0~7, core 8~15, core 4~11에서, 기본 설정과 `GOGC=off`로.
+- thread 4개를 core 8~11과 12~15에서.
+- thread 12개와 16개를 `GOGC` 100(기본), 400, 1600, off로. 16개는 `GOGC=off`에 memory limit 1 GiB를 준 설정도.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 18 | thread 12개와 16개에서 `GOGC` 400은 기본보다 처리율이 15% 이상 높고, 1600은 off와 5% 안이다. memory limit 1 GiB 설정도 off와 5% 안이다. | collection 횟수가 `GOGC`에 반비례해 준다. |
+| 19 | 쉰 CPU(thread 수에서 쓴 CPU를 뺀 값)는 collector가 모든 thread를 세운 시간으로 설명된다. thread 수에 세운 시간의 비율을 곱한 값이 쉰 CPU의 0.7~1.3배다. 확신이 낮다. | 세워진 동안 thread는 잠든다. 다시 깨우는 시간은 이 값에 들어가지 않을 수 있다. |
+| 20 | core 8~15의 thread 8개는 `GOGC=off`에서 core 0~7의 값과 5% 안이다. | thread 1개의 속도는 두 묶음이 같았다(8,584개와 8,496개). |
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

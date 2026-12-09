@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"runtime/metrics"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -43,6 +44,19 @@ type result struct {
 	perSecond float64
 	cpus      float64
 	gcCycles  uint32
+	// gcPaused is the share of the measured time the garbage collector had
+	// every thread stopped. gcCPUs and idleCPUs are the CPUs the collector
+	// used and the CPUs the runtime left idle, as the runtime estimates
+	// them.
+	gcPaused, gcCPUs, idleCPUs float64
+}
+
+// runtimeSeconds reads the runtime's totals of garbage collection CPU time
+// and idle CPU time.
+func runtimeSeconds() (gc, idle float64) {
+	samples := []metrics.Sample{{Name: "/cpu/classes/gc/total:cpu-seconds"}, {Name: "/cpu/classes/idle:cpu-seconds"}}
+	metrics.Read(samples)
+	return samples[0].Value.Float64(), samples[1].Value.Float64()
 }
 
 // measure runs one worker per thread for the given time. A worker calls step
@@ -67,6 +81,7 @@ func measure(threads int, duration time.Duration, worker func(w int) (step func(
 	}
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
+	gcBefore, idleBefore := runtimeSeconds()
 	cpuBefore, started := cpuSeconds(), time.Now()
 	close(ready)
 	time.Sleep(duration)
@@ -74,12 +89,17 @@ func measure(threads int, duration time.Duration, worker func(w int) (step func(
 	group.Wait()
 	elapsed := time.Since(started).Seconds()
 	cpus := (cpuSeconds() - cpuBefore) / elapsed
+	gcAfter, idleAfter := runtimeSeconds()
 	runtime.ReadMemStats(&after)
 	var total int64
 	for w := range threads {
 		total += counts[w*8]
 	}
-	return result{float64(total) / elapsed, cpus, after.NumGC - before.NumGC}
+	return result{
+		perSecond: float64(total) / elapsed, cpus: cpus, gcCycles: after.NumGC - before.NumGC,
+		gcPaused: float64(after.PauseTotalNs-before.PauseTotalNs) / 1e9 / elapsed,
+		gcCPUs:   (gcAfter - gcBefore) / elapsed, idleCPUs: (idleAfter - idleBefore) / elapsed,
+	}
 }
 
 func main() {
@@ -110,5 +130,5 @@ func main() {
 		fmt.Fprintln(os.Stderr, "unknown command", os.Args[1])
 		os.Exit(2)
 	}
-	fmt.Printf("%.0f,%.3f,%d\n", r.perSecond, r.cpus, r.gcCycles)
+	fmt.Printf("%.0f,%.3f,%d,%.4f,%.3f,%.3f\n", r.perSecond, r.cpus, r.gcCycles, r.gcPaused, r.gcCPUs, r.idleCPUs)
 }
