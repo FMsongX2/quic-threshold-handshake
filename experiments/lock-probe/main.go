@@ -1,92 +1,26 @@
-// Command bench measures how many FROST signatures one signer answers per
-// second when several threads call it, under different locking schemes.
+// Command bench measures throughput under different locking schemes.
 //
-// One signature costs the signer one Commit and one Sign, as in the signer
-// service. Every worker runs that pair in a loop for a fixed time.
+//	bench signer   signatures per second one FROST signer answers when
+//	               several threads call it. One signature costs the signer one
+//	               Commit and one Sign, as in the signer service.
+//	bench table    register-and-take pairs per second on a table shaped like
+//	               the signer's nonce table, with a fixed amount of unshared
+//	               work between the two operations.
 //
-//	coarse  one lock around every library call (the signer service today)
-//	fine    no outer lock; the library guards only its nonce table
-//
-// The lock is sync.Mutex, a test-and-set spinlock (tas), a
-// test-and-test-and-set spinlock (ttas) or ttas with exponential backoff.
+// One invocation measures one cell and prints one CSV row. Pin the process
+// with taskset; the thread count sets GOMAXPROCS and the number of workers.
 package main
 
 import (
 	"flag"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"runtime"
-	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
-
-	"github.com/bytemare/frost"
-	"github.com/bytemare/frost/debug"
 )
-
-type tasLock struct{ held atomic.Int32 }
-
-func (l *tasLock) Lock() {
-	for l.held.Swap(1) == 1 {
-	}
-}
-func (l *tasLock) Unlock() { l.held.Store(0) }
-
-type ttasLock struct{ held atomic.Int32 }
-
-func (l *ttasLock) Lock() {
-	for {
-		for l.held.Load() == 1 {
-		}
-		if l.held.Swap(1) == 0 {
-			return
-		}
-	}
-}
-func (l *ttasLock) Unlock() { l.held.Store(0) }
-
-// backoffLock is ttas that sleeps a random time after losing the swap and
-// doubles the bound each time, as in the course's BackoffLock.
-type backoffLock struct{ held atomic.Int32 }
-
-const (
-	minBackoff = time.Microsecond
-	maxBackoff = time.Millisecond
-)
-
-func (l *backoffLock) Lock() {
-	limit := minBackoff
-	for {
-		for l.held.Load() == 1 {
-		}
-		if l.held.Swap(1) == 0 {
-			return
-		}
-		time.Sleep(time.Duration(rand.Int64N(int64(limit)) + 1))
-		if limit < maxBackoff {
-			limit *= 2
-		}
-	}
-}
-func (l *backoffLock) Unlock() { l.held.Store(0) }
-
-func newLock(kind string) sync.Locker {
-	switch kind {
-	case "mutex":
-		return new(sync.Mutex)
-	case "tas":
-		return new(tasLock)
-	case "ttas":
-		return new(ttasLock)
-	case "backoff":
-		return new(backoffLock)
-	}
-	panic("unknown lock " + kind)
-}
 
 type noLock struct{}
 
@@ -102,158 +36,73 @@ func cpuSeconds() float64 {
 	return seconds(usage.Utime) + seconds(usage.Stime)
 }
 
-type party struct {
-	conf    *frost.Configuration
-	signers []*frost.Signer
+type result struct {
+	perSecond float64
+	cpus      float64
+	gcCycles  uint32
 }
 
-func deal() party {
-	const suite = frost.Ed25519
-	shares, verificationKey, _ := debug.TrustedDealerKeygen(suite, nil, 2, 2)
-	conf := &frost.Configuration{
-		Ciphersuite:     suite,
-		Threshold:       2,
-		MaxSigners:      2,
-		VerificationKey: verificationKey,
-	}
-	for _, share := range shares {
-		conf.SignerPublicKeyShares = append(conf.SignerPublicKeyShares, share.PublicKeyShare())
-	}
-	if err := conf.Init(); err != nil {
-		panic(err)
-	}
-	p := party{conf: conf}
-	for _, share := range shares {
-		signer, err := conf.Signer(share)
-		if err != nil {
-			panic(err)
-		}
-		p.signers = append(p.signers, signer)
-	}
-	return p
-}
-
-// check makes one full signature and verifies it, then asks the signer to
-// sign 16 times at once with the same commitment: exactly one may succeed.
-func check(p party, outer sync.Locker) error {
-	message := []byte("check")
-	list := frost.CommitmentList{p.signers[0].Commit(), p.signers[1].Commit()}
-	list.Sort()
-	var shares []*frost.SignatureShare
-	for _, signer := range p.signers {
-		share, err := signer.Sign(message, list)
-		if err != nil {
-			return err
-		}
-		shares = append(shares, share)
-	}
-	if _, err := p.conf.AggregateSignatures(message, shares, list, true); err != nil {
-		return err
-	}
-
-	reused := frost.CommitmentList{p.signers[0].Commit(), p.signers[1].Commit()}
-	reused.Sort()
-	var succeeded atomic.Int32
-	var group sync.WaitGroup
-	start := make(chan struct{})
-	for range 16 {
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			mine := append(frost.CommitmentList(nil), reused...)
-			<-start
-			outer.Lock()
-			_, err := p.signers[0].Sign(message, mine)
-			outer.Unlock()
-			if err == nil {
-				succeeded.Add(1)
-			}
-		}()
-	}
-	close(start)
-	group.Wait()
-	if n := succeeded.Load(); n != 1 {
-		return fmt.Errorf("%d of 16 concurrent Sign calls with one commitment succeeded, want 1", n)
-	}
-	return nil
-}
-
-func run(mode, lockKind string, threads int, duration time.Duration) (opsPerSecond, cpus float64) {
-	var outer sync.Locker = noLock{}
-	if mode == "coarse" {
-		outer = newLock(lockKind)
-		frost.NewNonceLock = func() sync.Locker { return new(sync.Mutex) }
-	} else {
-		frost.NewNonceLock = func() sync.Locker { return newLock(lockKind) }
-	}
-	p := deal()
-	if err := check(p, outer); err != nil {
-		panic(fmt.Sprintf("%s/%s: %v", mode, lockKind, err))
-	}
-
+// measure runs one worker per thread for the given time. A worker calls step
+// in a loop; step reports whether it completed one unit of work.
+func measure(threads int, duration time.Duration, worker func(w int) (step func())) result {
 	runtime.GOMAXPROCS(threads)
-	message := []byte("0123456789abcdef0123456789abcdef")
-	signer := p.signers[0]
 	var stop atomic.Bool
 	counts := make([]int64, threads*8) // one counter per worker, a cache line apart
 	var group sync.WaitGroup
 	ready := make(chan struct{})
 	for w := range threads {
-		peer := p.signers[1].Commit()
+		step := worker(w)
 		group.Add(1)
 		go func() {
 			defer group.Done()
 			<-ready
 			for !stop.Load() {
-				outer.Lock()
-				own := signer.Commit()
-				outer.Unlock()
-				list := frost.CommitmentList{own, peer}
-				outer.Lock()
-				_, err := signer.Sign(message, list)
-				outer.Unlock()
-				if err != nil {
-					panic(err)
-				}
+				step()
 				counts[w*8]++
 			}
 		}()
 	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
 	cpuBefore, started := cpuSeconds(), time.Now()
 	close(ready)
 	time.Sleep(duration)
 	stop.Store(true)
 	group.Wait()
 	elapsed := time.Since(started).Seconds()
+	cpus := (cpuSeconds() - cpuBefore) / elapsed
+	runtime.ReadMemStats(&after)
 	var total int64
 	for w := range threads {
 		total += counts[w*8]
 	}
-	return float64(total) / elapsed, (cpuSeconds() - cpuBefore) / elapsed
+	return result{float64(total) / elapsed, cpus, after.NumGC - before.NumGC}
 }
 
 func main() {
-	modes := flag.String("modes", "coarse,fine", "comma separated: coarse, fine")
-	locks := flag.String("locks", "mutex,tas,ttas,backoff", "comma separated lock kinds")
-	threadList := flag.String("threads", "1,2,4,6", "comma separated thread counts")
-	seconds := flag.Float64("seconds", 3, "seconds per cell")
-	repeats := flag.Int("repeats", 1, "runs per cell")
-	flag.Parse()
-
-	fmt.Println("mode,lock,threads,run,signatures_per_s,cpus_used")
-	for _, mode := range strings.Split(*modes, ",") {
-		for _, lock := range strings.Split(*locks, ",") {
-			for _, field := range strings.Split(*threadList, ",") {
-				threads, err := strconv.Atoi(field)
-				if err != nil {
-					fmt.Fprintln(os.Stderr, err)
-					os.Exit(2)
-				}
-				for r := 1; r <= *repeats; r++ {
-					rate, cpus := run(mode, lock, threads, time.Duration(*seconds*float64(time.Second)))
-					fmt.Printf("%s,%s,%d,%d,%.0f,%.2f\n", mode, lock, threads, r, rate, cpus)
-				}
-			}
-		}
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: bench signer|table [flags]")
+		os.Exit(2)
 	}
+	flags := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
+	lock := flags.String("lock", "mutex", "mutex, tas, ttas or backoff")
+	threads := flags.Int("threads", 1, "worker threads")
+	seconds := flags.Float64("seconds", 3, "measured time")
+	mode := flags.String("mode", "fine", "signer: coarse, fine or fine-cow")
+	impl := flags.String("impl", "single", "table: single, striped, striped-packed or syncmap")
+	workNs := flags.Int64("work-ns", 0, "table: unshared work between register and take")
+	_ = flags.Parse(os.Args[2:])
+	duration := time.Duration(*seconds * float64(time.Second))
+
+	var r result
+	switch os.Args[1] {
+	case "signer":
+		r = runSigner(*mode, *lock, *threads, duration)
+	case "table":
+		r = runTable(*impl, *lock, *threads, time.Duration(*workNs), duration)
+	default:
+		fmt.Fprintln(os.Stderr, "unknown command", os.Args[1])
+		os.Exit(2)
+	}
+	fmt.Printf("%.0f,%.3f,%d\n", r.perSecond, r.cpus, r.gcCycles)
 }

@@ -1,55 +1,39 @@
 diff -r a/configuration.go b/configuration.go
---- a/configuration.go	2026-12-09 02:23:02.071454000 +0900
-+++ b/configuration.go	2026-12-09 02:23:02.071839000 +0900
-@@ -13,6 +13,7 @@
- 	"fmt"
- 	"math/big"
- 	"slices"
-+	"sync"
- 
- 	"github.com/bytemare/ecc"
- 	"github.com/bytemare/secret-sharing/keys"
-@@ -87,6 +88,8 @@
+--- a/configuration.go	2026-12-09 14:06:28.045328000 +0900
++++ b/configuration.go	2026-12-09 14:06:28.045669000 +0900
+@@ -87,6 +87,8 @@
  		HidingRandom:     nil,
  		BindingRandom:    nil,
  		Configuration:    c,
 +		nonceMu:          NewNonceLock(),
-+		lambdaMu:         new(sync.RWMutex),
++		lambdas:          new(lambdaState),
  	}, nil
  }
  
 diff -r a/encoding.go b/encoding.go
---- a/encoding.go	2026-12-09 02:23:02.070435000 +0900
-+++ b/encoding.go	2026-12-09 02:23:02.070731000 +0900
-@@ -15,6 +15,7 @@
- 	"encoding/json"
- 	"errors"
- 	"fmt"
-+	"sync"
- 
- 	"github.com/bytemare/ecc"
- 	"github.com/bytemare/secret-sharing/keys"
-@@ -435,6 +436,8 @@
+--- a/encoding.go	2026-12-09 14:06:28.044303000 +0900
++++ b/encoding.go	2026-12-09 14:06:28.044821000 +0900
+@@ -435,6 +435,8 @@
  	s.LambdaRegistry = lambdaRegistry
  	s.NonceCommitments = nonceCommitments
  	s.Configuration = conf
 +	s.nonceMu = NewNonceLock()
-+	s.lambdaMu = new(sync.RWMutex)
++	s.lambdas = new(lambdaState)
  
  	return nil
  }
-@@ -996,6 +999,8 @@
+@@ -996,6 +998,8 @@
  		Configuration:    conf,
  		HidingRandom:     wire.HidingRandom,
  		BindingRandom:    wire.BindingRandom,
 +		nonceMu:          NewNonceLock(),
-+		lambdaMu:         new(sync.RWMutex),
++		lambdas:          new(lambdaState),
  	}, nil
  }
  
 diff -r a/internal/hashing.go b/internal/hashing.go
---- a/internal/hashing.go	2026-12-09 02:23:02.072497000 +0900
-+++ b/internal/hashing.go	2026-12-09 02:23:02.072930000 +0900
+--- a/internal/hashing.go	2026-12-09 14:06:28.046260000 +0900
++++ b/internal/hashing.go	2026-12-09 14:06:28.046660000 +0900
 @@ -27,38 +27,40 @@
  	secp256k1ContextString    = "FROST-secp256k1-SHA256-v1"
  )
@@ -100,17 +84,19 @@ diff -r a/internal/hashing.go b/internal/hashing.go
  	},
  }
 diff -r a/signer.go b/signer.go
---- a/signer.go	2026-12-09 02:23:02.068978000 +0900
-+++ b/signer.go	2026-12-09 02:23:02.069670000 +0900
-@@ -11,6 +11,7 @@
+--- a/signer.go	2026-12-09 14:06:28.042843000 +0900
++++ b/signer.go	2026-12-09 14:06:28.043646000 +0900
+@@ -11,6 +11,9 @@
  import (
  	"encoding/binary"
  	"fmt"
++	"maps"
 +	"sync"
++	"sync/atomic"
  
  	"github.com/bytemare/ecc"
  	"github.com/bytemare/secret-sharing/keys"
-@@ -18,6 +19,10 @@
+@@ -18,6 +21,22 @@
  	"github.com/bytemare/frost/internal"
  )
  
@@ -118,10 +104,22 @@ diff -r a/signer.go b/signer.go
 +// compared; set it before creating signers.
 +var NewNonceLock = func() sync.Locker { return new(sync.Mutex) }
 +
++// LambdaCopyOnWrite makes Sign read the LambdaRegistry from an immutable snapshot instead of taking a read lock, so
++// that the read path writes to no shared memory. Set it before creating signers.
++var LambdaCopyOnWrite bool
++
++// lambdaState guards a Signer's LambdaRegistry, which is written the first time a participant group is seen and read
++// afterwards. It is held by pointer so that a Signer value can be copied while it is being decoded.
++type lambdaState struct {
++	// snapshot is a copy of the registry that is never modified after it is stored.
++	snapshot atomic.Pointer[internal.LambdaRegistry]
++	mu       sync.RWMutex
++}
++
  const (
  	randomNonceSize        = 32
  	randomCommitmentIDSize = 8
-@@ -54,6 +59,13 @@
+@@ -54,6 +73,11 @@
  	// HidingRandom can be set to force the use its value for HidingNonce generation. This is only encouraged for vector
  	// reproduction, but should be left to nil in any production deployments.
  	BindingRandom []byte `json:"bindingRandom,omitempty"`
@@ -129,13 +127,11 @@ diff -r a/signer.go b/signer.go
 +	// nonceMu guards NonceCommitments. It is held for map operations only, never across group operations.
 +	nonceMu sync.Locker
 +
-+	// lambdaMu guards LambdaRegistry, which is written the first time a participant group is seen and read afterwards.
-+	// It is a pointer so that a Signer value can be copied while it is being decoded.
-+	lambdaMu *sync.RWMutex
++	lambdas *lambdaState
  }
  
  // Nonce holds the signing nonces and their commitments. The Signer.Commit() method will generate and record a new nonce
-@@ -68,15 +80,29 @@
+@@ -68,15 +92,29 @@
  
  // ClearNonceCommitment zeroes-out the nonces and their commitments, and unregisters the nonce record.
  func (s *Signer) ClearNonceCommitment(commitmentID uint64) {
@@ -171,7 +167,7 @@ diff -r a/signer.go b/signer.go
  // Identifier returns the Signer's identifier.
  func (s *Signer) Identifier() uint16 {
  	return s.KeyShare.Identifier()
-@@ -108,7 +134,29 @@
+@@ -108,7 +146,29 @@
  func (s *Signer) Sign(message []byte, commitments CommitmentList) (*SignatureShare, error) {
  	commitments.Sort()
  
@@ -202,7 +198,7 @@ diff -r a/signer.go b/signer.go
  		return nil, err
  	}
  
-@@ -117,34 +165,22 @@
+@@ -117,34 +177,22 @@
  		message,
  	)
  
@@ -242,25 +238,39 @@ diff -r a/signer.go b/signer.go
  
  	return &SignatureShare{
  		Group:            s.Configuration.group,
-@@ -153,10 +189,26 @@
+@@ -153,10 +201,40 @@
  	}, nil
  }
  
-+// lambda returns the interpolating value for the participant group. Readers share the lock; only the first call for a
-+// group writes.
++// lambda returns the interpolating value for the participant group. Only the first call for a group writes. The
++// others share a read lock or, with LambdaCopyOnWrite, read a snapshot.
 +func (s *Signer) lambda(id uint16, participants []uint16) (*ecc.Scalar, error) {
-+	s.lambdaMu.RLock()
-+	lambda := s.LambdaRegistry.Get(participants)
-+	s.lambdaMu.RUnlock()
++	if LambdaCopyOnWrite {
++		if snapshot := s.lambdas.snapshot.Load(); snapshot != nil {
++			if lambda := snapshot.Get(participants); lambda != nil {
++				return lambda, nil
++			}
++		}
++	} else {
++		s.lambdas.mu.RLock()
++		lambda := s.LambdaRegistry.Get(participants)
++		s.lambdas.mu.RUnlock()
 +
-+	if lambda != nil {
-+		return lambda, nil
++		if lambda != nil {
++			return lambda, nil
++		}
 +	}
 +
-+	s.lambdaMu.Lock()
-+	defer s.lambdaMu.Unlock()
++	s.lambdas.mu.Lock()
++	defer s.lambdas.mu.Unlock()
 +
-+	return s.LambdaRegistry.GetOrNew(s.Configuration.group, id, participants)
++	lambda, err := s.LambdaRegistry.GetOrNew(s.Configuration.group, id, participants)
++	if err == nil && LambdaCopyOnWrite {
++		snapshot := maps.Clone(s.LambdaRegistry)
++		s.lambdas.snapshot.Store(&snapshot)
++	}
++
++	return lambda, err
 +}
 +
  // Commit generates a signer's nonces and commitment, to be used in the second FROST round. The internal nonce must
@@ -270,7 +280,7 @@ diff -r a/signer.go b/signer.go
  	secret := s.KeyShare.SecretKey()
  	hn := s.generateNonce(secret, s.HidingRandom)
  	bn := s.generateNonce(secret, s.BindingRandom)
-@@ -164,18 +216,15 @@
+@@ -164,18 +242,15 @@
  	com := &Commitment{
  		Group:                  s.Configuration.group,
  		SignerID:               s.KeyShare.Identifier(),
@@ -293,7 +303,7 @@ diff -r a/signer.go b/signer.go
  }
  
  func (s *Signer) generateNonce(secret *ecc.Scalar, random []byte) *ecc.Scalar {
-@@ -192,14 +241,23 @@
+@@ -192,14 +267,23 @@
  	return binary.LittleEndian.Uint64(internal.RandomBytes(randomCommitmentIDSize))
  }
  
@@ -322,7 +332,7 @@ diff -r a/signer.go b/signer.go
  			return cid
  		}
  	}
-@@ -207,16 +265,28 @@
+@@ -207,16 +291,28 @@
  	panic("FATAL: CSPRNG could not generate unique commitment identifiers over 128 iterations")
  }
  

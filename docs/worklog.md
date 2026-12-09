@@ -825,6 +825,32 @@ scalar 곱과 점 곱은 호출마다의 지역 값만 쓴다. 서명 하나에 
 
 다음 순서는 이렇다. core를 고정할 수 있는 host에서 같은 시험을 조건 순서를 섞어 되풀이해 예측 3을 다시 판정한다. signer service에 이 구조를 넣어 서명 rate와 handshake rate의 한계를 이전 측정(process를 나눈 구성)과 같은 방법으로 측정한다. 남은 공유 지점을 하나씩 없애며 thread 수에 따른 비를 본다.
 
+### lock 시험을 16 core host에서 측정하기: 계획과 예측
+
+이전 단계의 처리율을 측정한 host(AMD Ryzen 9 9950X3D, 16 core)에서 세 가지를 측정한다. 조건 하나가 process 하나이고 `taskset`으로 물리 core에 고정한다. thread 수는 1, 2, 4, 8, 12, 16이고 core 0부터 차례로 쓴다. 되풀이마다 조건 순서를 섞는다(`experiments/lock-probe/run.py`). 다섯 번 되풀이한다.
+
+이 host에 대해 측정 전에 확인한 것이 셋 있다. core 0~7과 8~15는 L3 cache가 따로이고 크기가 다르다(96 MB와 32 MB). 그래서 thread 8개까지는 한 L3 안이고 12개부터 둘에 걸친다. 다른 사용자의 process 하나가 CPU 하나를 계속 쓰고 있어, thread 16개 조건은 그 process와 core를 나눠 쓴다. `perf`는 권한이 없어 쓰지 못한다.
+
+1. signer: 개발 장비 시험과 같은 조건(구조 둘 × lock 넷)에 두 가지를 더한다. `LambdaRegistry`를 read lock 없이 snapshot으로 읽는 구조(fine-cow), 그리고 garbage collection을 끈 실행(`GOGC=off`)이다. core 8~15에서 thread 1개와 8개도 측정해 두 L3 묶음의 차이를 본다.
+2. 표만: nonce 표의 두 연산(등록, 찾아서 지우기)만 되풀이한다. 표 하나에 lock 하나(single), 64개로 나눈 표(striped), 그 lock 64개를 memory에 붙여 둔 것(striped-packed), `sync.Map`이다.
+3. 일의 양: single 표의 두 연산 사이에 공유하지 않는 일을 0, 1, 10, 100 μs 넣는다. thread 1개와 8개다. 서명 하나의 계산은 약 110 μs다.
+
+backoff는 수업 숙제의 방식으로 바꿨다. 잠들지 않고 임의의 횟수만큼 빈 반복을 돌며 상한을 두 배씩 올린다(1~1,024회). 개발 장비 시험의 backoff는 1 μs~1 ms를 잠드는 방식이었다.
+
+표 시험의 program이 도는지 개발 장비에서 1초씩 돌려 본 값이 있다(single `sync.Mutex` thread 1개 4,240만, single TTAS thread 4개 1,050만, striped TTAS thread 4개 1,990만, `sync.Map` thread 4개 530만). 아래 예측은 이 값을 본 뒤에 적은 것이다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 6 | signer, coarse: 어느 lock이든 thread를 늘려도 1.1배 이하다. spinlock은 thread 수만큼 CPU를 쓴다. | 개발 장비의 결과 |
+| 7 | signer, fine-grained(`sync.Mutex`): thread 4, 8, 12개에서 3.6배, 6.8배, 9.6배 이상이다(efficiency 0.90, 0.85, 0.80). | process를 나눈 구성이 thread 4개에서 3.73배였다. 한 process는 garbage collector를 함께 쓴다. |
+| 8 | signer, fine-grained: lock 네 종류의 평균 처리율이 thread 12개 이하에서 서로 3% 안이다. | 예측 3을 core를 고정하고 다시 판정한다. lock을 쥐는 시간이 서명 시간의 약 0.1%다. |
+| 9 | signer: fine-cow와 fine-grained의 차이는 thread 12개 이하에서 2% 안이다. | read lock이 서명마다 같은 cache line에 쓰지만, 한 번에 0.1 μs쯤이고 서명은 110 μs다. |
+| 10 | 표만, single: 어느 lock이든 thread 8개의 처리율이 1개보다 낮다. thread 8개에서 TAS가 가장 낮고 backoff가 TTAS 이상이다. | 수업 7강의 그래프. 쥐는 시간이 짧아 lock이 늘 겨뤄진다. |
+| 11 | 표만: striped는 thread 8개에서 single의 3배 이상이다. striped-packed는 striped보다 10% 이상 낮다. | lock을 나누면 겨룸이 준다. 붙여 둔 lock word는 한 cache line을 16개가 나눠 쓴다(false sharing). 뒤쪽 예측은 확신이 낮다. map 자체도 thread 사이를 오간다. |
+| 12 | 일의 양: 100 μs에서는 lock 네 종류가 3% 안이고 thread 8개가 1개의 7배 이상이다. 10 μs에서는 5% 안이다. 1 μs 이하에서는 10% 넘게 갈린다. | thread 8개에서 lock이 쓰이는 비율이 일 1 μs에서 약 1, 10 μs에서 약 0.1, 100 μs에서 약 0.01이다. |
+
+예측 8과 12가 맞으면 "signer의 서명 하나는 lock의 종류와 cache line이 보이지 않을 만큼 길고, 그것들이 갈리는 것은 일이 1 μs 아래인 자료구조다"가 결과가 된다. single 표가 감당하는 초당 연산 수를 서명 하나의 계산 시간으로 나누면, lock 하나짜리 표가 병목이 되는 core 수를 계산할 수 있다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
