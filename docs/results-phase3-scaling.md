@@ -236,7 +236,7 @@ control 단계의 예측은 첫 회차를 본 뒤에 적었다.
 - signer의 CPU는 threshold RSA와 FROST (2, 2)에서 4개까지, (3, 5) 구성에서 2개까지 쟀다. host의 물리 core가 16개여서 signer 5개에 4개씩 줄 수 없었다.
 - lock은 이 구현이 쓴 FROST library가 thread에 안전하지 않아서 둔 것이다. thread에 안전한 구현에서는 4.2절과 5절의 결과가 달라진다.
 - coordinator는 signer의 process를 순서대로 고른다. process마다 걸린 요청 수를 보지 않으며, process 하나가 멈췄을 때의 동작을 재지 않았다. 같은 share를 process 여러 개가 가지므로 nonce 관리와 침해 범위의 분석이 따로 필요하고, 이것은 하지 않았다.
-- fastest의 handshake 한계(process 둘)와 coordinator process 하나의 서명 한계를 정한 곳을 가르지 않았다.
+- fastest의 handshake 한계(process 둘)와 coordinator process 하나의 서명 한계를 정한 곳을 가르지 않았다. 뒤의 측정에서 둘 다 coordinator가 쥐는 lock이었다([results-phase4-locks.md](results-phase4-locks.md) 5.3절).
 - 묶음 조건에서 "그 밖의 시간"을 CPU 대기로 본 것은 CPU를 2개 준 조건과의 비교에 따른 추론이다. signer 안에서 요청이 처리를 시작하기 전에 기다린 시간을 직접 재지 않았다.
 - 서명당 CPU 시간은 한계의 rate에서 잰 값이다. rate가 낮으면 pool을 채운 시간의 몫이 커진다.
 - hedge는 손실이 없는 조건에서 쟀다. 꼬리 지연을 줄이는 효과와 처리율의 비용을 같은 조건에서 함께 재지 않았다.

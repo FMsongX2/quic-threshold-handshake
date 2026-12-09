@@ -1,6 +1,6 @@
 # Phase 4 결과: FROST signer와 coordinator의 lock
 
-측정일은 2026년 12월 9일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 2026-12-09에 있다. library 수준 시험의 program과 원자료는 `experiments/lock-probe/`에 있고, 표의 값은 `experiments/lock-probe/analyze.py`가 만든 것이다.
+측정일은 2026년 12월 9일이다. 용어와 기호는 [problem-definition.md](problem-definition.md) 2절을 따른다. 측정 전의 예측은 [worklog.md](worklog.md)의 2026-12-09에 있다. library 수준 시험의 program과 원자료는 `experiments/lock-probe/`에 있고, 4절의 값은 `experiments/lock-probe/analyze.py`가 만든 것이다. service로 측정한 원자료는 `results/2026-12-09-frost-lock/`에 있고, 5절의 값은 `harness/analyze_scaling.py`가 만든 것이다.
 
 ## 1. 배경과 질문
 
@@ -62,7 +62,7 @@ host는 [results-phase3-scaling.md](results-phase3-scaling.md)와 같다(AMD Ryz
 
 host를 다른 사용자와 함께 썼다. 다른 process 하나가 측정 내내 CPU 하나를 썼고 core에 고정되어 있지 않았다. thread 8개 이하의 조건(core 0~7)에서는 그 process가 남은 core에 있을 수 있었고, 12개와 16개 조건은 core를 나눠 썼다. `perf`는 권한이 없어 쓰지 못했다.
 
-## 4. 결과
+## 4. library 수준의 결과
 
 ### 4.1 처리율을 바꾼 것은 lock의 범위다
 
@@ -194,3 +194,115 @@ coordinator는 signer들의 signature share를 받아 서명 하나로 합친다
 | 3 | 없음 | 11,007 ± 100 | 21,926 (1.99) | 43,038 (3.91) | 83,399 ± 371 (7.58 ± 0.07) |
 
 share 3개를 합치는 호출은 lock 아래에서 thread 수와 무관하게 초당 약 11,000번이었다. 이전 측정에서 FROST (3, 5)의 coordinator process 하나가 유지한 한계가 초당 9,565개였고, 그때 coordinator는 core 6개 가운데 CPU 2.4개분만 썼다. 한계가 이 lock이 허용하는 횟수의 0.87~0.88배였다는 뜻이다.
+
+## 5. service에 넣은 결과
+
+### 5.1 구현과 단계
+
+signer service와 coordinator에 lock의 범위를 고르는 선택지를 넣었다(`-frost-lock coarse|fine`). coarse는 이전과 같이 process 전역 lock 하나로 library 호출을 감싼다. fine은 바깥 lock을 쥐지 않는다. signer에서는 library가 nonce 표만 잠그고, coordinator에서는 합치는 호출이 lock 없이 돈다. 기본값은 coarse다.
+
+측정은 [results-phase3-scaling.md](results-phase3-scaling.md)와 같은 host, 같은 CPU 배치, 같은 한계 탐색으로 했다(`harness/campaigns/locks.sh`). 한계는 10초 동안 유지된 가장 높은 rate다. 다섯 회차의 평균과 95% 신뢰구간의 반폭을 적는다. 비는 같은 회차 안의 비의 평균이다. 실행 file은 이전과 같이 Go 1.27.2로 만들었다.
+
+| 단계 | 요청 | 구성 |
+| --- | --- | --- |
+| base | 서명, coordinator process 8개 | FROST (2, 2). signer가 process 하나에 CPU 1, 2, 4개. coarse에서는 CPU 4개에 process 4개도. |
+| onecoord | 서명, coordinator process 하나(core 8개) | FROST (2, 2). signer마다 CPU 4개에 process 4개. |
+| coord | 서명, coordinator process 하나(core 6개) | FROST (3, 5) fastest, 지연 5/5/20/20/80 ms. signer마다 CPU 2개에 process 둘. fine에서는 process 하나도. |
+| front | handshake, quic-go front server(core 3개) | coord와 같다. coordinator는 front server process 안에 있다. |
+
+### 5.2 signer: process를 나누지 않아도 CPU 수만큼 확장된다
+
+FROST (2, 2), coordinator process 8개의 서명 한계다.
+
+| lock | signer의 구성 | 초당 서명 | CPU 1개 대비 | 서명당 signer CPU 시간 |
+| --- | --- | --- | --- | --- |
+| coarse | process 하나, CPU 1개 | 7,182 ± 100 | 1.00 | 0.144 ms |
+| coarse | process 하나, CPU 2개 | 7,371 ± 395 | 1.03 ± 0.05 | 0.159 ms |
+| coarse | process 하나, CPU 4개 | 7,480 ± 132 | 1.04 ± 0.02 | 0.173 ms |
+| coarse | process 4개, CPU 4개 | 27,040 ± 524 | 3.76 ± 0.05 | 0.157 ms |
+| fine | process 하나, CPU 1개 | 7,080 ± 412 | 1.00 | 0.144 ms |
+| fine | process 하나, CPU 2개 | 14,149 ± 243 | 2.00 ± 0.11 | 0.143 ms |
+| fine | process 하나, CPU 4개 | 26,504 ± 1,232 | 3.75 ± 0.30 | 0.149 ms |
+
+- coarse의 값은 이전 측정(7,091개, 7,422개, 7,422개, 26,432개)과 2.3% 안에서 같았다.
+- fine은 process 하나로 CPU 4개에 3.75 ± 0.30배였다. 같은 CPU 4개에서 coarse의 process 하나보다 3.54 ± 0.14배 높았고, process를 4개로 나눈 구성의 0.98 ± 0.04배였다.
+- 서명당 signer의 CPU 시간은 CPU 4개에서 0.149 ms로 1개일 때보다 4% 길었다. CPU 4개 가운데 3.91개분을 썼다.
+- fine의 CPU 1개 값에는 낮은 회차가 하나 있다(6,488개, 나머지는 7,192~7,248개). 그 회차를 분모로 쓴 비가 커서 신뢰구간이 넓다.
+
+process를 나눈 구성은 한 서명의 commitment와 sign 요청을 같은 process로 보내야 했다. nonce가 commitment를 만든 process에만 있기 때문이다. process 하나에서는 nonce 표를 모든 thread가 함께 쓰므로 그 제약이 없다.
+
+### 5.3 coordinator: 가르지 못했던 한계는 같은 lock이었다
+
+| 단계 | lock | signer의 구성 | 한계 | coarse 대비 | coordinator 또는 front server가 쓴 CPU | 가장 바쁜 signer가 쓴 CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| onecoord | coarse | process 4개 | 14,158 ± 693 | 1.00 | 2.65 | 2.13 / 4 |
+| onecoord | fine | process 4개 | 27,207 ± 335 | 1.92 ± 0.08 | 5.91 | 3.88 / 4 |
+| coord | coarse | process 둘 | 9,540 ± 192 | 1.00 | 2.37 | 1.75 / 2 |
+| coord | fine | process 둘 | 11,334 ± 153 | 1.19 ± 0.02 | 3.52 | 2.02 / 2 |
+| coord | fine | process 하나 | 10,665 ± 190 | 1.12 ± 0.02 | 3.39 | 1.93 / 2 |
+| front | coarse | process 둘 | 6,602 ± 369 | 1.00 | 4.47 | 1.24 / 2 |
+| front | fine | process 둘 | 7,711 ± 951 | 1.17 ± 0.09 | 5.43 | 1.40 / 2 |
+| front | fine | process 하나 | 8,001 ± 320 | 1.21 ± 0.03 | 5.61 | 1.46 / 2 |
+
+- coordinator process 하나의 한계는 coarse에서 lock이 정했다. FROST (2, 2)의 14,158개와 (3, 5)의 9,540개는 4.6절에서 share 2개와 3개를 lock 아래에서 합친 횟수(약 16,200번, 약 11,000번)의 0.86~0.88배다. 이때 coordinator는 CPU를 2.4~2.7개분만 썼고 signer도 한계가 아니었다.
+- lock을 없애면 FROST (2, 2)에서 coordinator process 하나가 27,207 ± 335개를 유지했다(1.92 ± 0.08배). coordinator process를 8개 쓴 구성의 한계(27,040개)와 같고, 이때 한계는 signer의 CPU다(4개 가운데 3.88개).
+- FROST (3, 5) fastest는 11,334 ± 153개가 됐다(1.19 ± 0.02배). 이전 측정에서 coordinator process를 둘로 늘렸을 때의 값(11,024 ± 150개)과 같은 수준이고, 가장 바쁜 signer가 CPU 2개를 모두 썼다.
+- handshake의 한계는 1.17 ± 0.09배(process 둘), 1.21 ± 0.03배(process 하나)가 됐다. front server가 thread 6개 가운데 5.4~5.6개분을 썼고 signer는 CPU 2개 가운데 1.4~1.5개분을 썼다. 한계가 front server의 CPU로 옮겨 갔다.
+- fine에서 signer를 process 하나로 둔 구성은 process 둘인 구성에 비해 서명에서 0.94 ± 0.02배, handshake에서 1.04 ± 0.11배였다.
+
+### 5.4 회차를 고르는 규칙에 대한 확인
+
+이전 측정은 조건을 시작하기 전의 1분 load average가 12를 넘은 조건이 있는 회차를 뺐다. 이번에는 그 규칙을 미리 정하지 않았고 다섯 회차를 모두 썼다. 그 규칙을 적용하면 run2와 run4가 빠진다(최대 13.8, 13.3). 12를 넘은 조건은 모두 fine 단계에 있고 같은 campaign의 바로 앞 조건이 CPU를 더 쓴 뒤였다. 남는 세 회차로 계산한 비는 다음과 같고, 판정이 달라지는 것은 없다.
+
+| 비 | 다섯 회차 | run1, run3, run5 |
+| --- | --- | --- |
+| base, fine: CPU 4개 / CPU 1개 | 3.75 ± 0.30 | 3.62 ± 0.39 |
+| base, CPU 4개: fine의 process 하나 / coarse의 process 4개 | 0.98 ± 0.04 | 0.96 ± 0.07 |
+| onecoord: fine / coarse | 1.92 ± 0.08 | 1.90 ± 0.07 |
+| coord: fine / coarse | 1.19 ± 0.02 | 1.18 ± 0.04 |
+| coord, fine: process 하나 / process 둘 | 0.94 ± 0.02 | 0.95 ± 0.00 |
+| front: fine / coarse (process 둘) | 1.17 ± 0.09 | 1.18 ± 0.15 |
+| front: fine의 process 하나 / coarse | 1.21 ± 0.03 | 1.20 ± 0.04 |
+
+## 6. 예측과 판정
+
+측정 전에 적은 예측이다. 1~5는 개발 장비 시험의 예측이고 판정은 [worklog.md](worklog.md)에 있다. 10~12는 개발 장비에서 표 시험을 1초씩 돌려 본 뒤에, 13~17은 측정 host에서 signer 시험을 1초씩 돌려 본 뒤에, 18~21은 앞선 측정의 결과를 본 뒤에 적었다.
+
+| 예측 | 결과 | 판정 |
+| --- | --- | --- |
+| 6. signer, 전역 lock: 어느 lock이든 thread를 늘려도 1.1배 이하다. spinlock은 thread 수만큼 CPU를 쓴다. | 0.83~1.00배. spinlock은 thread 8개에 7.97~7.99개분 | 맞음 |
+| 7. signer, nonce 표만 lock(`sync.Mutex`): thread 4, 8, 12개에서 3.6배, 6.8배, 9.6배 이상이다. | 3.92 ± 0.01배, 7.61 ± 0.07배, 7.85 ± 1.15배 | 4개와 8개는 맞음. 12개는 틀림. garbage collection과 core 나눠 쓰기를 예측에 넣지 않았다. |
+| 8. signer, nonce 표만 lock: lock 네 종류의 평균 처리율이 thread 12개 이하에서 서로 3% 안이다. | 2, 4, 8개에서 0.8%, 0.2%, 0.3%. 12개에서 13% | 8개까지 맞음. 12개는 범위 밖이지만 조건 안의 신뢰구간(±8~19%)이 더 넓어 종류의 차이로 볼 수 없다. |
+| 9. signer: snapshot 읽기 구조와의 차이는 thread 12개 이하에서 2% 안이다. | 2, 4, 8개에서 0.6%, 0.2%, 0.0%. 12개에서 2.1% | 8개까지 맞음. 12개는 신뢰구간 안의 차이다. |
+| 10. 표만, single: 어느 lock이든 thread 8개의 처리율이 1개보다 낮다. thread 8개에서 TAS가 가장 낮고 backoff가 TTAS 이상이다. | 0.06~0.44배. TAS 1.98, TTAS 2.76, backoff 2.92(백만 쌍) | 맞음. 다만 thread 4개와 12개에서는 backoff가 TTAS보다 낮았다. |
+| 11. 표만: striped는 thread 8개에서 single의 3배 이상이다. striped-packed는 striped보다 10% 이상 낮다. | 3.9배(`sync.Mutex`), 18배(TTAS). 14%, 36% 낮음 | 맞음. thread 4개에서 `sync.Mutex`는 7% 낮았다. |
+| 12. 일의 양: 100 μs에서는 lock 네 종류가 3% 안이고 thread 8개가 1개의 7배 이상이다. 10 μs에서는 5% 안이다. 1 μs 이하에서는 10% 넘게 갈린다. | 0.1%와 7.99~8.00배. 0.2%. 72% | 맞음 |
+| 13. share 3개를 합치는 호출은 lock 하나 아래에서 thread 수와 무관하게 초당 9,000~11,000개다. lock이 없으면 thread 4개에서 1개의 3.4배 이상이다. | 10,840~11,031개. 3.91배 | 맞음. thread 1개의 값이 범위의 위쪽 끝을 0.3% 넘었다. |
+| 14. base: coarse는 이전 값을 5% 안에서 되풀이한다. fine은 process 하나로 CPU 2개에 1.8배 이상, 4개에 3.3배 이상이고, CPU 4개에서 process 4개 구성의 0.9배 이상이다. | 2.3% 안. 2.00 ± 0.11배, 3.75 ± 0.30배, 0.98 ± 0.04배 | 맞음 |
+| 15. coord: coarse는 9,565개를 5% 안에서 되풀이한다. fine은 10,800개 이상이다. fine에서 signer가 process 하나인 구성은 process 둘인 구성과 5% 안이다. | 9,540 ± 192개. 11,334 ± 153개. 0.94 ± 0.02배 | 앞의 둘은 맞음. 셋째는 틀림(5.9% 낮았다). |
+| 16. onecoord: coarse의 한계는 share 2개를 lock 하나 아래에서 합친 초당 횟수의 0.9~1.0배다. fine은 coarse의 1.5배 이상이다. | 0.86~0.88배. 1.92 ± 0.08배 | 첫째는 틀림. 둘째는 맞음. |
+| 17. front: fine의 handshake 한계는 coarse의 1.1배 이상이다. | 1.17 ± 0.09배, 1.21 ± 0.03배 | 맞음. process 둘인 구성은 신뢰구간의 아래 끝이 1.08배다. |
+| 18. thread 12개와 16개에서 `GOGC` 400은 기본보다 15% 이상 높고, 1600은 off와 5% 안이다. memory limit 1 GiB 설정도 off와 5% 안이다. | 23%, 42% 높음. 2.9%, 2.7% 낮음. 0.8% 높음 | 맞음 |
+| 19. 쉰 CPU는 collector가 모든 thread를 세운 시간으로 설명된다(0.7~1.3배). | 0.12배(12개), 0.16배(16개) | 틀림 |
+| 20. core 8~15의 thread 8개는 `GOGC=off`에서 core 0~7의 값과 5% 안이다. | 7.6% 낮음 | 틀림. core를 다른 process와 나눠 쓴 손실이 collection과 무관하게도 있었다. |
+| 21. 빈 반복 하나와 core 8개를 나눠 쓰면 `GOGC=off`에서 0.85~0.93배이고 기본 설정에서는 0.80배 이하다. | 0.88배, 0.82배 | 첫째는 맞음. 둘째는 틀림. collection이 손실을 키우기는 했으나 예측보다 작았다. |
+
+## 7. 한계
+
+- host를 다른 사용자와 함께 썼다. thread 12개와 16개의 library 수준 값은 다른 process와 core를 나눠 쓴 조건이다. 다른 process가 없는 16 core에서는 측정하지 못했다.
+- thread 12개와 16개에서 CPU를 쓰지 않은 시간의 내용을 가르지 못했다. collection을 줄이면 사라진다는 것까지만 확인했다. `perf`를 쓸 수 없었다.
+- Go의 결과다. `sync.Mutex`는 기다리는 thread를 재우고, spinlock 셋은 goroutine이 CPU를 내놓지 않고 돈다. backoff의 빈 반복은 `pause`가 아니고 그보다 짧다. C로 쓴 수업 숙제의 값과 직접 비교하지 않는다.
+- 표 시험은 넣고 지우기만 하고, 식별자가 고르게 퍼져 있으며, stripe 수는 64 하나만 측정했다.
+- 4.4절의 "core 900~4,000개"는 측정한 두 값을 나눈 계산이다.
+- library의 patch는 library의 시험, race detector, 같은 commitment의 동시 `Sign` 시험으로 확인했다. 보안 검토를 받은 것이 아니다. `Sign`이 검증에 실패했을 때의 동작이 원래와 다르다(2.2절).
+- service 측정은 이전 단계와 같은 한계가 있다. host 한 대의 loopback이고, 조건은 10초이며, signer의 CPU는 FROST (2, 2)에서 4개, (3, 5)에서 2개까지다.
+- service 측정에서 회차를 빼는 규칙을 미리 정하지 않았다(5.4절).
+- lock의 범위를 줄이는 것과 여기서 쓴 lock들은 알려진 기법이다. 이 문서가 더한 것은 이 system에서 그 기법들이 처리율을 바꾸는 곳과 바꾸지 않는 곳을 측정한 값이다.
+
+## 8. 설계에 주는 영향
+
+- FROST signer의 한계는 lock의 종류가 아니라 범위에서 나왔다. 전역 lock을 spinlock으로 바꾸면 처리율은 그대로이고 CPU만 thread 수만큼 쓴다. library가 공유하는 상태 셋을 고치면 process 하나가 CPU 4개에서 3.75배가 되고, process를 CPU마다 나눈 구성과 같아진다.
+- nonce 표의 lock은 `sync.Mutex` 하나로 충분하다. lock의 종류, 표를 나누는 것, cache line 배치는 두 연산 사이의 일이 10 μs보다 짧을 때 처리율을 갈랐고, 서명 하나는 약 117 μs다.
+- lock 밖으로 계산을 꺼낼 때에는 nonce를 찾는 일과 지우는 일을 한 번에 해야 한다. 둘이 떨어지면 같은 nonce로 두 번 서명할 수 있다.
+- coordinator의 합치는 계산에는 lock이 필요 없다. lock을 없애면 coordinator process 하나의 한계가 FROST (2, 2)에서 1.92배가 됐고, 그 뒤의 한계는 signer의 CPU(서명)와 front server의 CPU(handshake)였다.
+- process 하나에 thread를 8개 넘게 주려면 garbage collection을 줄인다. thread 16개에서 `GOGC`를 400으로 올리면 1.42배, memory limit만 두면 1.60배였다. heap을 함께 쓰는 process는 다른 일과 core를 나눠 쓸 때 손실이 더 컸다. process를 나누는 구성은 heap이 따로여서 이 문제가 없다.

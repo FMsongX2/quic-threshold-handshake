@@ -904,6 +904,19 @@ fine-grained signer는 thread 8개(core 0~7)까지 7.61 ± 0.07배였는데 12�
 | --- | --- | --- |
 | 21 | 빈 반복 하나와 core 8개를 나눠 쓰면, `GOGC=off`에서는 처리율이 혼자 쓸 때의 0.85~0.93배이고 기본 설정에서는 0.80배 이하다. | thread 9개가 core 8개를 고르게 나누면 0.89배다. core 8~15에서는 기본 설정의 손실이 `GOGC=off`의 약 2.5배였다. |
 
+### lock 측정의 결과
+
+결과와 예측별 판정은 [results-phase4-locks.md](results-phase4-locks.md)에 있다. 예측 6~21 가운데 6, 10, 11, 12, 13, 14, 17, 18이 맞았고, 7, 8, 9는 thread 8개까지 맞았으며, 15, 16, 21은 일부가 틀렸고, 19와 20은 틀렸다.
+
+- 전역 lock은 종류를 바꾸어도 thread를 늘린 효과가 없었다(0.83~1.00배). lock을 nonce 표로 줄이면 thread 8개에서 7.61 ± 0.07배였다.
+- lock의 범위를 줄인 signer에서는 lock의 종류가 보이지 않았다(thread 8개까지 0.8% 안). 표만 측정하면 갈렸다. 두 연산 사이의 일이 1 μs일 때 72% 벌어졌고 10 μs부터 0.2% 안이었다. 서명 하나는 약 117 μs다.
+- lock 64개를 memory에 붙여 두면 thread 8개에서 14%(`sync.Mutex`), 36%(TTAS) 낮아졌다.
+- thread 12개와 16개에서는 CPU를 쓰지 않은 시간이 생겼다. garbage collection을 줄이면 사라졌다(thread 16개에서 `GOGC` off가 기본의 1.60배). collector가 thread를 세운 시간으로는 설명되지 않았고 내용을 가르지 못했다. core 8~15의 값이 낮았던 것은 다른 process와 core를 나눠 썼기 때문이었다(같은 core에 빈 반복 하나를 두면 같은 값이 나왔다).
+- service에서 signer는 process 하나로 CPU 4개에 3.75 ± 0.30배였고 process 4개 구성의 0.98 ± 0.04배였다.
+- coordinator process 하나의 한계는 coordinator가 쥐던 같은 lock에서 나왔다. lock을 없애면 FROST (2, 2)에서 1.92 ± 0.08배, FROST (3, 5) fastest의 서명에서 1.19 ± 0.02배, handshake에서 1.17~1.21배였다. handshake의 한계는 front server의 CPU로 옮겨 갔다.
+
+측정 중에 바로잡은 것이 둘 있다. 표 시험의 첫 판은 worker들이 같은 식별자를 뽑아 서로의 기록을 가져갔고, 시험이 스스로 멈춰서 측정 전에 고쳤다. service 측정의 실행 file을 처음에 Go 1.26.11로 만들었다가, 이전 측정이 1.27.2였음을 확인하고 2분 만에 멈춰 1.27.2로 다시 만들어 처음부터 측정했다. 앞의 2분 기록은 지웠다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
@@ -920,7 +933,9 @@ fine-grained signer는 thread 8개(core 0~7)까지 7.61 ± 0.07배였는데 12�
 - nudge의 지연 시간에 signer 계산 시간을 반영하지 않았다. RTT_s의 jitter가 크면 nudge가 서명마다 발동한다.
 - load는 여유 signer를 쓰지 않는다. 걸린 요청 수를 보면서 여유 signer도 고르는 정책을 만들지 않았다. coordinator가 여럿일 때 요청 수를 어떻게 셀지도 정하지 않았다.
 - FROST signer의 process를 고를 때 순서만 쓴다. process마다 걸린 요청 수를 보지 않고, process 하나가 멈췄을 때의 동작을 재지 않았다. 같은 share를 process 여러 개가 가질 때의 nonce 관리와 침해 범위를 분석하지 않았다.
-- coordinator process 하나가 fastest의 서명을 초당 약 9,500개에서 더 처리하지 못하는 원인을 재지 않았다. coordinator의 lock을 계측하지 않는다.
+- lock 시험의 thread 12개와 16개를 다른 process가 없는 host에서 측정하지 못했다. garbage collection이 잦을 때 CPU를 쓰지 않는 시간의 내용을 가르지 못했다.
+- FROST library의 patch를 library 쪽에 제안하지 않았고 보안 검토를 받지 않았다. `-frost-lock`의 기본값은 coarse 그대로다. hedge, 묶음 요청, threshold RSA는 fine으로 측정하지 않았다.
+- lock을 없앤 뒤 handshake의 한계를 정한 front server의 CPU 사용을 분해하지 않았다.
 - hedge의 폭과 예산에 따른 처리율, loss가 있을 때 꼬리 지연과 처리율을 함께 잰 값이 없다. weak scaling과 signer의 CPU 4개를 넘는 조건을 재지 않았다.
 - rate 탐색에 유지되지 않은 조건을 다시 확인하는 절차가 없다.
 - 실제 WAN에서 측정하지 않았다.
