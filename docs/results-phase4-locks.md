@@ -231,7 +231,7 @@ FROST (2, 2), coordinator process 8개의 서명 한계다.
 
 process를 나눈 구성은 한 서명의 commitment와 sign 요청을 같은 process로 보내야 했다. nonce가 commitment를 만든 process에만 있기 때문이다. process 하나에서는 nonce 표를 모든 thread가 함께 쓰므로 그 제약이 없다.
 
-### 5.3 coordinator: 가르지 못했던 한계는 같은 lock이었다
+### 5.3 coordinator: 가르지 못했던 서명 한계는 같은 lock이었다
 
 | 단계 | lock | signer의 구성 | 한계 | coarse 대비 | coordinator 또는 front server가 쓴 CPU | 가장 바쁜 signer가 쓴 CPU |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -247,7 +247,7 @@ process를 나눈 구성은 한 서명의 commitment와 sign 요청을 같은 pr
 - coordinator process 하나의 한계는 coarse에서 lock이 정했다. FROST (2, 2)의 14,158개와 (3, 5)의 9,540개는 4.6절에서 share 2개와 3개를 lock 아래에서 합친 횟수(약 16,200번, 약 11,000번)의 0.86~0.88배다. 이때 coordinator는 CPU를 2.4~2.7개분만 썼고 signer도 한계가 아니었다.
 - lock을 없애면 FROST (2, 2)에서 coordinator process 하나가 27,207 ± 335개를 유지했다(1.92 ± 0.08배). coordinator process를 8개 쓴 구성의 한계(27,040개)와 같고, 이때 한계는 signer의 CPU다(4개 가운데 3.88개).
 - FROST (3, 5) fastest는 11,334 ± 153개가 됐다(1.19 ± 0.02배). 이전 측정에서 coordinator process를 둘로 늘렸을 때의 값(11,024 ± 150개)과 같은 수준이고, 가장 바쁜 signer가 CPU 2개를 모두 썼다.
-- handshake의 한계는 1.17 ± 0.09배(process 둘), 1.21 ± 0.03배(process 하나)가 됐다. front server가 thread 6개 가운데 5.4~5.6개분을 썼고 signer는 CPU 2개 가운데 1.4~1.5개분을 썼다. 한계가 front server의 CPU로 옮겨 갔다.
+- handshake의 한계는 1.17 ± 0.09배(process 둘), 1.21 ± 0.03배(process 하나)가 됐다. front server가 thread 6개 가운데 5.4~5.6개분을 썼고 signer는 CPU 2개 가운데 1.4~1.5개분을 썼다. 한계가 front server의 CPU로 옮겨 갔다. coarse의 handshake 한계(6,602개)는 lock이 허용하는 횟수의 0.60배여서, 그 한계를 lock만으로 설명할 수는 없다. lock을 기다리는 시간과 front server의 CPU가 함께 정한 것으로 보이고, 둘의 몫은 가르지 않았다.
 - fine에서 signer를 process 하나로 둔 구성은 process 둘인 구성에 비해 서명에서 0.94 ± 0.02배, handshake에서 1.04 ± 0.11배였다.
 
 ### 5.4 회차를 고르는 규칙에 대한 확인
