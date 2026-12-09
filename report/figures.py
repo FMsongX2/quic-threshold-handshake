@@ -3,10 +3,10 @@
 
 usage: figures.py
 
-Reads experiments/lock-probe/results-16core/summary.csv,
-results/2026-12-09-frost-fast/limits-summary.csv and
-results/2026-12-09-frost-lock/limits-summary.csv, and writes PNG files to
-report/figures/.
+Reads experiments/lock-probe/results-16core/summary.csv, the limits-summary.csv
+of results/2026-12-09-frost-fast and results/2026-12-09-frost-lock,
+results/2026-12-09-frost-fast/rate-cells.csv and results/geo/E1/table.csv, and
+writes PNG files to report/figures/.
 """
 
 import csv
@@ -317,11 +317,65 @@ def service(limits: list[dict], earlier: list[dict]) -> None:
     plt.close(fig)
 
 
+def placement(table: list[dict]) -> None:
+    """Connection time by user location: one key server against the split key (quic-go)."""
+    fig, ax = plt.subplots(figsize=(4.6, 1.55))
+    names = {"Canada Central": "Canada", "East US": "East US", "West US 2": "West US", "North Europe": "N. Europe",
+             "France Central": "France", "Germany West Central": "Germany", "Japan East": "Japan",
+             "Korea Central": "Korea", "Southeast Asia": "SE Asia"}
+    series = [("일반 서버", "ed25519", "key in one region (Canada)", GREY),
+              ("쪼갬 t=3", "frost-pre", "key split, 3 of 9 signers (FROST)", BLUE)]
+    cells = {label: {r["사용자 위치"]: float(r["연결 시간 중앙값(ms)"]) for r in table
+                     if r["구현체"] == "quic-go" and r["구성"] == kind and r["서명 방식"] == scheme}
+             for kind, scheme, label, _ in series}
+    order = sorted(names, key=lambda place: cells[series[0][2]][place])
+    for i, (_, _, label, color) in enumerate(series):
+        if set(cells[label]) != set(names):
+            raise SystemExit(f"expected nine user locations for {label}")
+        values = [cells[label][place] for place in order]
+        ax.bar([x + (i - 0.5) * 0.38 for x in range(len(order))], values, width=0.38, color=color,
+               label=f"{label}, mean {sum(values) / len(values):.1f} ms")
+    ax.set_xticks(range(len(order)), [names[place] for place in order], rotation=30, ha="right", rotation_mode="anchor")
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("connection time (ms)")
+    ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+    fig.savefig(OUT / "placement.png")
+    plt.close(fig)
+
+
+def latency(cells: list[dict]) -> None:
+    """Handshake time against the arrival rate; hollow markers are rates that were not sustained."""
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.3), sharex=True, sharey=True)
+    modes = [("coarse", GREY, "s"), ("fine", BLUE, "o"), ("fast-signer", GREEN, "v"), ("fast", ORANGE, "^")]
+    for ax, (column, title) in zip(axes, (("request_p50", "(a) median"), ("request_p99", "(b) 99th percentile"))):
+        for mode, color, marker in modes:
+            points = sorted((float(r["rate"]) / 1e3, float(r[column]), r["sustained"] == "True")
+                            for r in cells if r["stage"] == f"front-{mode}")
+            ax.plot([p[0] for p in points], [p[1] for p in points], color=color, linewidth=0.6)
+            held = [p for p in points if p[2]]
+            lost = [p for p in points if not p[2]]
+            ax.plot([p[0] for p in held], [p[1] for p in held], color=color, marker=marker, markersize=3,
+                    linestyle="none", label=mode)
+            ax.plot([p[0] for p in lost], [p[1] for p in lost], color=color, marker=marker, markersize=3,
+                    linestyle="none", markerfacecolor="white", markeredgewidth=0.6)
+        ax.set_yscale("log")
+        ax.set_yticks([20, 50, 100, 1000, 10000], ["20", "50", "100", "1,000", "10,000"])
+        ax.minorticks_off()
+        ax.set_xlabel("handshakes offered per second (thousands)")
+        ax.set_title(title)
+    axes[0].set_ylabel("handshake time (ms)")
+    axes[0].legend(loc="upper left")
+    fig.tight_layout()
+    fig.savefig(OUT / "latency.png")
+    plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     summary = rows(ROOT / "experiments" / "lock-probe" / "results-16core" / "summary.csv")
     limits = rows(ROOT / "results" / "2026-12-09-frost-fast" / "limits-summary.csv")
     earlier = rows(ROOT / "results" / "2026-12-09-frost-lock" / "limits-summary.csv")
+    placement(rows(ROOT / "results" / "geo" / "E1" / "table.csv"))
     system()
     structures()
     slots()
@@ -330,6 +384,7 @@ def main() -> None:
     slot_rates(summary)
     scaling(summary)
     service(limits, earlier)
+    latency(rows(ROOT / "results" / "2026-12-09-frost-fast" / "rate-cells.csv"))
 
 
 if __name__ == "__main__":
