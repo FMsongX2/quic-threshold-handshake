@@ -1,0 +1,207 @@
+version: "2"
+linters:
+  default: none
+  disable:
+    - embeddedstructfieldcheck
+    - err113
+    - exhaustruct
+    - exhaustive
+    - gochecknoglobals
+    - noinlineerr
+    - nonamedreturns
+    - staticcheck
+    - varnamelen
+  enable:
+    - arangolint
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - canonicalheader
+    - containedctx
+    - contextcheck
+    - copyloopvar
+    - cyclop
+    - decorder
+    - depguard
+    - dogsled
+    - dupl
+    - dupword
+    - durationcheck
+    - err113
+    - errcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exhaustive
+    - exhaustruct
+    - exptostd
+    - fatcontext
+    - forbidigo
+    - forcetypeassert
+    - funcorder
+    - funlen
+    - ginkgolinter
+    - gocheckcompilerdirectives
+    - gochecknoinits
+    - gochecksumtype
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godoclint
+    - godot
+    - godox
+    - goheader
+    - gomoddirectives
+    - gomodguard
+    - goprintffuncname
+    - gosec
+    - gosmopolitan
+    - govet
+    - grouper
+    - iface
+    - importas
+    - inamedparam
+    - ineffassign
+    - interfacebloat
+    - intrange
+    - iotamixing
+    - ireturn
+    - lll
+    - loggercheck
+    - maintidx
+    - makezero
+    - mirror
+    - misspell
+    - mnd
+    - musttag
+    - nakedret
+    - nestif
+    - nilerr
+    - nilnesserr
+    - nilnil
+    - nlreturn
+    - noctx
+    - nolintlint
+    - nonamedreturns
+    - nosprintfhostport
+    - paralleltest
+    - perfsprint
+    - prealloc
+    - predeclared
+    - promlinter
+    - protogetter
+    - reassign
+    - recvcheck
+    - revive
+    - rowserrcheck
+    - sloglint
+    - spancheck
+    - sqlclosecheck
+    - staticcheck
+    - tagalign
+    - tagliatelle
+    - testableexamples
+    - testifylint
+    - testpackage
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - unqueryvet
+    - unused
+    - usestdlibvars
+    - usetesting
+    - wastedassign
+    - whitespace
+    - wrapcheck
+    - wsl_v5
+    - zerologlint
+  settings:
+    cyclop:
+      max-complexity: 14
+    depguard:
+      rules:
+        main:
+          list-mode: lax
+          allow:
+            - golang.org/x/crypto/*
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    funlen:
+      lines: 70
+    gocognit:
+        min-complexity: 15
+    gocritic:
+      enable-all: true
+      disabled-checks:
+        - sloppyReassign
+        - unnamedResult
+    gosec:
+      excludes:
+        - G115
+    govet:
+      enable-all: true
+      settings:
+        shadow:
+          strict: true
+    interfacebloat:
+      max: 11
+    lll:
+        line-length: 140
+    mnd:
+      checks:
+        - argument
+        - case
+        - condition
+        - operation
+        - return
+        - assign
+      ignored-numbers:
+        - '2'
+        - '3'
+        - '5'
+        - '6'
+        - '7'
+        - '8'
+        - '11'
+        - '32'
+    nlreturn:
+      block-size: 2
+    prealloc:
+      simple: false
+      for-loops: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+    - goimports
+    - golines
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/bytemare/frost)
+        - blank
+        - dot
+        - alias
+      no-inline-comments: true
+      no-prefix-comments: true
+      custom-order: true
+    goimports:
+      local-prefixes:
+        - github.com/bytemare/frost
+    golines:
+      max-len: 200
+output:
+  sort-order:
+    - file
+run:
+  tests: false

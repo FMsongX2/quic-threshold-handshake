@@ -89,7 +89,7 @@ def coordinator_flags(args, config: dict, policy: str, pool: int) -> list[str]:
     return [
         "-policy", policy, "-transport", kind, "-signer-conns", conns or "1",
         *(["-precompute"] if config["precompute"] else []), *(["-commit-pool", str(pool)] if pool else []),
-        *(["-commit-batch", str(args.commit_batch)] if args.commit_batch else []),
+        *(["-commit-batch", str(args.commit_batch)] if args.commit_batch else []), "-frost-lock", args.frost_lock,
     ]
 
 
@@ -112,7 +112,7 @@ def run_cell(args, cell: Path, config: dict, policy: str, delays: list[float], c
     backends = 1 if args.layout == "one" else cores
     meta = {
         **config, "policy": policy, "transport": args.transport, "signer_delays_ms": delays,
-        "cores_per_signer": cores, "layout": args.layout, "processes_per_signer": backends,
+        "cores_per_signer": cores, "layout": args.layout, "processes_per_signer": backends, "frost_lock": args.frost_lock,
         "signer_groups": [group[:cores] for group in groups[:config["n"]]], "front": args.front,
         "coord_cpus": coordinator_cpus, "server_cpus": args.server_cpus if args.front else "",
         "client_cpus": args.client_cpus if args.front else "", "commit_pool": pool,
@@ -129,7 +129,7 @@ def run_cell(args, cell: Path, config: dict, policy: str, delays: list[float], c
                 process = spawn(cpus, [
                     str(args.bin / "signer"), "-share", str(keys / f"share-{i + 1}.json"), "-listen", addr,
                     "-tls-listen", "", "-quic-listen", addr, "-reply-delay", f"{delay}ms",
-                    "-stats", str(cell / f"signer-{i + 1}-{b}.stats.json"),
+                    "-stats", str(cell / f"signer-{i + 1}-{b}.stats.json"), "-frost-lock", args.frost_lock,
                 ], log)
                 signers.append(process)
                 wait_ready(process, log)
@@ -282,7 +282,7 @@ def find_limit(args) -> None:
             else:
                 high = rate
         result = {**config, "policy": args.policy, "cores_per_signer": cores, "layout": args.layout,
-                  "front": args.front, "sustained_rate": low, "unsustained_rate": high}
+                  "frost_lock": args.frost_lock, "front": args.front, "sustained_rate": low, "unsustained_rate": high}
         (args.out / args.stage / f"{name}.limit.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result), flush=True)
 
@@ -315,6 +315,8 @@ def main() -> None:
     parser.add_argument("--signer-groups", required=True, help="CPUs of each signer in ID order: groups separated by semicolons, CPUs by commas")
     parser.add_argument("--cores", default="1", help="CPUs per signer, comma separated")
     parser.add_argument("--layout", choices=LAYOUTS, default="one", help="processes of a signer and how coordinators use them")
+    parser.add_argument("--frost-lock", choices=["coarse", "fine"], default="coarse",
+                        help="lock around the frost library in signers and coordinators: one for the process, or the nonce table alone")
     parser.add_argument("--coord-cpus", default="", help="taskset CPU list of each coordinator process, separated by semicolons")
     parser.add_argument("--front", action="store_true", help="offer handshakes to a quic-go front server instead of signatures (limit)")
     parser.add_argument("--server-cpus", default="", help="taskset CPU list of the front server (--front)")

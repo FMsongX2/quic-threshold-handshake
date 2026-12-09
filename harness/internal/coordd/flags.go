@@ -44,6 +44,7 @@ func RegisterCoordinatorFlags(fs *flag.FlagSet) *CoordinatorFlags {
 	fs.IntVar(&o.CommitPool, "commit-pool", 0, "precomputed FROST commitments kept per signer; 0 means the default")
 	fs.IntVar(&o.CommitBatch, "commit-batch", 0, "FROST commitments per refill request; 0 means a quarter of the pool")
 	fs.StringVar(&o.SignerQlogDir, "signer-qlog", "", "existing directory for qlog files of the QUIC signer connections")
+	fs.StringVar(&o.FrostLock, "frost-lock", tsig.FrostLockCoarse, "lock around the aggregation of a FROST signature: coarse (one for the process) or fine (none)")
 	fs.StringVar(&f.TracePath, "trace-out", "", "JSON lines file for per-signature traces")
 	return f
 }

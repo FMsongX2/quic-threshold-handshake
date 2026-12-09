@@ -20,8 +20,6 @@ github.com/bwesterb/go-ristretto v1.2.4 h1:8HUl/bYdUaLakTdT2mfYomzPego+qjs5dOrYg
 github.com/bwesterb/go-ristretto v1.2.4/go.mod h1:fUIoIZaG73pV5biE2Blr2xEzDoMj7NFEuV9ekS419A0=
 github.com/bytemare/ecc v0.10.0 h1:Se2rzndqxAp8Fqv6SGaboaJzMxB4czbAPcPq9RPS8H8=
 github.com/bytemare/ecc v0.10.0/go.mod h1:oXkYi15gIPFizplNVm7wxJML1tRreqzl89acIZLJSzA=
-github.com/bytemare/frost v0.0.0-20260616005703-316cadd937fd h1:95FzGpmHmuon+FqfM6NDUOz9spPf1OrpnebHGTgWOR0=
-github.com/bytemare/frost v0.0.0-20260616005703-316cadd937fd/go.mod h1:PKK4B4PezVHowB8RnkaXRjLc1dDLYzcu7yd9PdlM22Y=
 github.com/bytemare/hash v0.6.3 h1:6/lxKQTm0zJlNvrzRPHWKqdiHcIbSOEdN9jn4Ych2no=
 github.com/bytemare/hash v0.6.3/go.mod h1:DBaB71J+8dVhJg9+sItoVOkV724buQ+2e0sp4uNSS4Y=
 github.com/bytemare/secp256k1 v0.5.0 h1:8sOG8jTWJSpnvjeLMbEZVs/4RNDOCy9YbMEy32DIt+4=

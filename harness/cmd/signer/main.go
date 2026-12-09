@@ -21,6 +21,7 @@ func main() {
 	quicListen := flag.String("quic-listen", ":7000", "UDP listen address of the QUIC transport; empty disables it")
 	replyDelay := flag.Duration("reply-delay", 0, "time every response is held back, standing in for the round trip to this signer")
 	statsPath := flag.String("stats", "", "JSON file for the lock accounting of a FROST signer, written on SIGTERM")
+	frostLock := flag.String("frost-lock", tsig.FrostLockCoarse, "lock around the frost library: coarse (one for the process) or fine (the nonce table alone)")
 	flag.Parse()
 
 	share, err := tsig.LoadShare(*sharePath)
@@ -32,6 +33,9 @@ func main() {
 		log.Fatal(err)
 	}
 	signer.ReplyDelay = *replyDelay
+	if err := signer.SetFrostLock(*frostLock); err != nil {
+		log.Fatal(err)
+	}
 	if *statsPath != "" {
 		stop := make(chan os.Signal, 1)
 		signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)

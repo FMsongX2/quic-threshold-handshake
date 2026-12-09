@@ -48,6 +48,7 @@ func main() {
 	commitPool := flag.Int("commit-pool", 0, "precomputed FROST commitments kept per signer; 0 means the default")
 	commitBatch := flag.Int("commit-batch", 0, "FROST commitments per refill request; 0 means a quarter of the pool")
 	qlogDir := flag.String("signer-qlog", "", "existing directory for qlog files of the QUIC signer connections")
+	frostLock := flag.String("frost-lock", tsig.FrostLockCoarse, "lock around the aggregation of a FROST signature: coarse (one for the process) or fine (none)")
 	n := flag.Int("n", 200, "number of measured signatures")
 	warmup := flag.Int("warmup", 5, "signatures made one at a time before measuring")
 	gap := flag.Duration("gap", 10*time.Millisecond, "pause between signatures, or between waves with -burst")
@@ -68,7 +69,7 @@ func main() {
 	coordinator, err := tsig.NewCoordinator(pub, strings.Split(*signers, ","), tsig.Options{
 		Policy: *policy, HedgeWidth: *hedgeWidth, HedgeDelayFactor: *hedgeDelay, HedgeBudget: *hedgeBudget,
 		NudgeDelayFactor: *nudgeDelay, Transport: *transport, Conns: *conns, Precompute: *precompute,
-		CommitPool: *commitPool, CommitBatch: *commitBatch, SignerQlogDir: *qlogDir,
+		CommitPool: *commitPool, CommitBatch: *commitBatch, SignerQlogDir: *qlogDir, FrostLock: *frostLock,
 	})
 	if err != nil {
 		log.Fatal(err)

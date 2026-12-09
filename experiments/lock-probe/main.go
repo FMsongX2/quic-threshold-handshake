@@ -6,6 +6,9 @@
 //	bench table    register-and-take pairs per second on a table shaped like
 //	               the signer's nonce table, with a fixed amount of unshared
 //	               work between the two operations.
+//	bench aggregate
+//	               aggregations per second: the step a coordinator runs on
+//	               the signature shares of a quorum.
 //
 // One invocation measures one cell and prints one CSV row. Pin the process
 // with taskset; the thread count sets GOMAXPROCS and the number of workers.
@@ -81,14 +84,15 @@ func measure(threads int, duration time.Duration, worker func(w int) (step func(
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: bench signer|table [flags]")
+		fmt.Fprintln(os.Stderr, "usage: bench signer|table|aggregate [flags]")
 		os.Exit(2)
 	}
 	flags := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
 	lock := flags.String("lock", "mutex", "mutex, tas, ttas or backoff")
 	threads := flags.Int("threads", 1, "worker threads")
 	seconds := flags.Float64("seconds", 3, "measured time")
-	mode := flags.String("mode", "fine", "signer: coarse, fine or fine-cow")
+	mode := flags.String("mode", "fine", "signer: coarse, fine or fine-cow; aggregate: coarse or fine")
+	quorum := flags.Int("quorum", 3, "aggregate: signers whose shares are combined")
 	impl := flags.String("impl", "single", "table: single, striped, striped-packed or syncmap")
 	workNs := flags.Int64("work-ns", 0, "table: unshared work between register and take")
 	_ = flags.Parse(os.Args[2:])
@@ -100,6 +104,8 @@ func main() {
 		r = runSigner(*mode, *lock, *threads, duration)
 	case "table":
 		r = runTable(*impl, *lock, *threads, time.Duration(*workNs), duration)
+	case "aggregate":
+		r = runAggregate(*mode, *lock, *quorum, *threads, duration)
 	default:
 		fmt.Fprintln(os.Stderr, "unknown command", os.Args[1])
 		os.Exit(2)

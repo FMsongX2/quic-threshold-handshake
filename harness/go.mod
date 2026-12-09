@@ -12,6 +12,9 @@ require (
 	github.com/quic-go/quic-go v0.65.0
 )
 
+// The copy in forks/frost lets several threads call one signer at a time; see forks/frost/FORK.md.
+replace github.com/bytemare/frost => ./forks/frost
+
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/btcsuite/btcd v0.21.0-beta.0.20201114000516-e9c7a5ac6401 // indirect

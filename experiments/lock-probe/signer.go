@@ -15,13 +15,13 @@ type party struct {
 	signers []*frost.Signer
 }
 
-func deal() party {
+func deal(threshold, signers uint16) party {
 	const suite = frost.Ed25519
-	shares, verificationKey, _ := debug.TrustedDealerKeygen(suite, nil, 2, 2)
+	shares, verificationKey, _ := debug.TrustedDealerKeygen(suite, nil, threshold, signers)
 	conf := &frost.Configuration{
 		Ciphersuite:     suite,
-		Threshold:       2,
-		MaxSigners:      2,
+		Threshold:       threshold,
+		MaxSigners:      signers,
 		VerificationKey: verificationKey,
 	}
 	for _, share := range shares {
@@ -105,7 +105,7 @@ func runSigner(mode, lockKind string, threads int, duration time.Duration) resul
 	default:
 		panic("unknown mode " + mode)
 	}
-	p := deal()
+	p := deal(2, 2)
 	if err := check(p, outer); err != nil {
 		panic(fmt.Sprintf("%s/%s: %v", mode, lockKind, err))
 	}
@@ -121,6 +121,50 @@ func runSigner(mode, lockKind string, threads int, duration time.Duration) resul
 			list := frost.CommitmentList{own, peer}
 			outer.Lock()
 			_, err := signer.Sign(message, list)
+			outer.Unlock()
+			if err != nil {
+				panic(err)
+			}
+		}
+	})
+}
+
+// runAggregate measures aggregations per second: what a coordinator computes
+// once it holds the signature shares of a quorum. The call reads the
+// configuration and writes no shared state. In mode coarse one lock of the
+// given kind is around it, as in the coordinator; in mode fine nothing is.
+func runAggregate(mode, lockKind string, quorum, threads int, duration time.Duration) result {
+	var outer sync.Locker = noLock{}
+	switch mode {
+	case "coarse":
+		outer = newLock(lockKind)
+	case "fine":
+	default:
+		panic("unknown mode " + mode)
+	}
+	p := deal(uint16(quorum), uint16(quorum))
+	message := []byte("0123456789abcdef0123456789abcdef")
+	var list frost.CommitmentList
+	for _, signer := range p.signers {
+		list = append(list, signer.Commit())
+	}
+	list.Sort()
+	var shares []*frost.SignatureShare
+	for _, signer := range p.signers {
+		share, err := signer.Sign(message, list)
+		if err != nil {
+			panic(err)
+		}
+		shares = append(shares, share)
+	}
+	if _, err := p.conf.AggregateSignatures(message, shares, list, true); err != nil {
+		panic(err)
+	}
+	return measure(threads, duration, func(int) func() {
+		mine := append(frost.CommitmentList(nil), list...)
+		return func() {
+			outer.Lock()
+			_, err := p.conf.AggregateSignatures(message, shares, mine, false)
 			outer.Unlock()
 			if err != nil {
 				panic(err)

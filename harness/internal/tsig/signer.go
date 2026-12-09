@@ -30,13 +30,43 @@ const maxSignerStreams = 1 << 16
 // pssOptions is the padding TLS 1.3 uses for rsa_pss_rsae_sha256.
 var pssOptions = &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: crypto.SHA256}
 
-// frostMu serializes every call into the frost library. The library hashes
-// with one shared hasher per ciphersuite and keeps signer nonces in plain
-// maps, so concurrent calls in one process corrupt its state.
+// frostMu is the lock of the coarse scope: it serializes every call into the
+// frost library made in this process. The library as published hashes with
+// one shared hasher per ciphersuite and keeps signer nonces in plain maps, so
+// concurrent calls corrupted its state. The copy in forks/frost guards that
+// state itself, which makes this lock optional.
 var frostMu sync.Mutex
 
-// LockStats counts the requests of one kind a FROST signer answered and the
-// time they spent waiting for and holding frostMu.
+// Scopes of the lock around calls into the frost library.
+const (
+	// FrostLockCoarse takes one process-wide lock around every call.
+	FrostLockCoarse = "coarse"
+	// FrostLockFine takes no lock around a call. The library locks its
+	// nonce table for the lookups alone.
+	FrostLockFine = "fine"
+)
+
+type noLock struct{}
+
+func (noLock) Lock()   {}
+func (noLock) Unlock() {}
+
+// frostLock returns the lock a caller takes around a call into the frost
+// library. The empty scope is FrostLockCoarse.
+func frostLock(scope string) (sync.Locker, error) {
+	switch scope {
+	case "", FrostLockCoarse:
+		return &frostMu, nil
+	case FrostLockFine:
+		return noLock{}, nil
+	}
+	return nil, fmt.Errorf("tsig: unknown frost lock scope %q", scope)
+}
+
+// LockStats counts the requests of one kind a FROST signer answered, the
+// time they waited for the lock around the frost library and the time they
+// then spent in the library. With FrostLockCoarse the second is the time the
+// lock was held.
 type LockStats struct {
 	Requests int64 `json:"requests"`
 	// Items is the number of commitments made or signature shares computed.
@@ -45,11 +75,14 @@ type LockStats struct {
 	HoldNs int64 `json:"hold_ns"`
 }
 
-func (s *LockStats) add(items int, asked, held time.Time) {
-	s.Requests++
-	s.Items += int64(items)
-	s.WaitNs += held.Sub(asked).Nanoseconds()
-	s.HoldNs += time.Since(held).Nanoseconds()
+func (s *Signer) record(stats *LockStats, items int, asked, held time.Time) {
+	wait, hold := held.Sub(asked).Nanoseconds(), time.Since(held).Nanoseconds()
+	s.statsMu.Lock()
+	stats.Requests++
+	stats.Items += int64(items)
+	stats.WaitNs += wait
+	stats.HoldNs += hold
+	s.statsMu.Unlock()
 }
 
 // Signer answers signing requests with one key share.
@@ -60,16 +93,30 @@ type Signer struct {
 	// where the link delay cannot be shaped; the delay is not part of the
 	// compute time the signer reports. Set it before serving.
 	ReplyDelay time.Duration
+	// frostLock is taken around every call into the frost library.
+	frostLock sync.Locker
 	// commits and signs describe the FROST requests answered so far;
-	// frostMu guards them.
+	// statsMu guards them.
+	statsMu        sync.Mutex
 	commits, signs LockStats
+}
+
+// SetFrostLock chooses the scope of the lock a FROST signer takes around the
+// frost library, FrostLockCoarse unless set. Call it before serving.
+func (s *Signer) SetFrostLock(scope string) error {
+	lock, err := frostLock(scope)
+	if err != nil {
+		return err
+	}
+	s.frostLock = lock
+	return nil
 }
 
 // FrostLockStats returns the lock accounting of a FROST signer by request
 // kind.
 func (s *Signer) FrostLockStats() map[string]LockStats {
-	frostMu.Lock()
-	defer frostMu.Unlock()
+	s.statsMu.Lock()
+	defer s.statsMu.Unlock()
 	return map[string]LockStats{"commit": s.commits, "sign": s.signs}
 }
 
@@ -131,11 +178,11 @@ func NewSigner(share *Share) (*Signer, error) {
 		if err != nil {
 			return nil, err
 		}
-		s := &Signer{}
+		s := &Signer{frostLock: &frostMu}
 		s.handle = func(op Op, payload []byte) ([]byte, error) {
 			asked := time.Now()
-			frostMu.Lock()
-			defer frostMu.Unlock()
+			s.frostLock.Lock()
+			defer s.frostLock.Unlock()
 			held := time.Now()
 			switch op {
 			case OpFrostCommit:
@@ -150,7 +197,7 @@ func NewSigner(share *Share) (*Signer, error) {
 				for range count {
 					out = append(out, signer.Commit().Encode()...)
 				}
-				s.commits.add(int(count), asked, held)
+				s.record(&s.commits, int(count), asked, held)
 				return out, nil
 			case OpFrostSign:
 				message, lists, err := decodeFrostSign(payload)
@@ -165,7 +212,7 @@ func NewSigner(share *Share) (*Signer, error) {
 					}
 					out = append(out, sigShare.Encode()...)
 				}
-				s.signs.add(len(lists), asked, held)
+				s.record(&s.signs, len(lists), asked, held)
 				return out, nil
 			}
 			return nil, errUnsupportedOp(op)

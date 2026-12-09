@@ -107,6 +107,7 @@ def main() -> None:
         first, last = map(int, text.split("-"))
         return list(range(first, last + 1))
 
+    bench = args.bench.resolve()  # a bare name would be looked up in PATH
     todo = cells(args.experiment, [int(v) for v in args.threads.split(",")], span(args.cores), span(args.second_group))
     done = set()
     if args.out.exists():
@@ -121,7 +122,7 @@ def main() -> None:
         for index, cell in enumerate(order):
             if (str(repeat), str(index)) in done:
                 continue
-            row = {**cell, "repeat": repeat, "order": index, **run_cell(args.bench, cell, args.seconds)}
+            row = {**cell, "repeat": repeat, "order": index, **run_cell(bench, cell, args.seconds)}
             with args.out.open("a", newline="") as f:
                 csv.DictWriter(f, FIELDS).writerow(row)
         print(f"repeat {repeat} done, {len(order)} cells", flush=True)

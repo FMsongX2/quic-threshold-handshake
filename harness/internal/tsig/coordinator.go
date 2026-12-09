@@ -73,6 +73,9 @@ type Options struct {
 	// message-independent ECDSA rounds ahead of time, which leaves one round
 	// trip per signature.
 	Precompute bool
+	// FrostLock is the scope of the lock around the aggregation of a FROST
+	// signature: FrostLockCoarse, the default, or FrostLockFine.
+	FrostLock string
 	// CommitPool is the number of precomputed FROST commitments kept per
 	// signer. A pool is refilled, CommitBatch commitments per request, as
 	// soon as it is at most half full. Zero means defaultCommitPool; the
@@ -146,6 +149,7 @@ type Coordinator struct {
 	opts      Options
 	peers     []*peer
 	frostConf *frost.Configuration
+	frostLock sync.Locker
 	// pools holds precomputed commitments per signer and shard, the first
 	// index like peers.
 	pools [][]chan *frost.Commitment
@@ -183,6 +187,10 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Conns < 0 {
 		return nil, errors.New("tsig: negative connection count")
+	}
+	aggregateLock, err := frostLock(opts.FrostLock)
+	if err != nil {
+		return nil, err
 	}
 	if opts.Policy == PolicyFirst && pub.Scheme != SchemeRSA {
 		return nil, errors.New("tsig: policy first needs the rsa scheme")
@@ -225,7 +233,7 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	c := &Coordinator{
 		pub: pub, public: public, opts: opts, hedgeTokens: hedgeBurst,
-		ecdsaPools: make(map[string]*ecdsaPool),
+		ecdsaPools: make(map[string]*ecdsaPool), frostLock: aggregateLock,
 	}
 	if pub.Scheme == SchemeFrost {
 		if c.frostConf, err = pub.frostConfig(); err != nil {
@@ -688,9 +696,9 @@ func decodeShares(payload []byte, count int) ([]*frost.SignatureShare, error) {
 // signature. Shares are not verified one by one; SignTraced verifies the
 // combined signature, which fails if any share is wrong.
 func (c *Coordinator) aggregateFrost(message []byte, shares []*frost.SignatureShare, list frost.CommitmentList) ([]byte, error) {
-	frostMu.Lock()
+	c.frostLock.Lock()
 	signature, err := c.frostConf.AggregateSignatures(message, shares, list, false)
-	frostMu.Unlock()
+	c.frostLock.Unlock()
 	if err != nil {
 		return nil, err
 	}

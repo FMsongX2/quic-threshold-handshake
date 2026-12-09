@@ -851,6 +851,31 @@ backoff는 수업 숙제의 방식으로 바꿨다. 잠들지 않고 임의의 �
 
 예측 8과 12가 맞으면 "signer의 서명 하나는 lock의 종류와 cache line이 보이지 않을 만큼 길고, 그것들이 갈리는 것은 일이 1 μs 아래인 자료구조다"가 결과가 된다. single 표가 감당하는 초당 연산 수를 서명 하나의 계산 시간으로 나누면, lock 하나짜리 표가 병목이 되는 core 수를 계산할 수 있다.
 
+### lock의 범위를 service에 넣어 측정하기: 계획과 예측
+
+signer service와 coordinator에 lock의 범위를 고르는 선택지를 넣었다(`-frost-lock coarse|fine`, 기본은 이전과 같은 coarse). patch한 library는 `harness/forks/frost`에 두고 `go.mod`의 `replace`로 쓴다. fine에서는 signer가 library 호출 바깥에서 lock을 쥐지 않는다.
+
+code를 읽다가 coordinator도 같은 process 전역 lock을 쥔다는 것을 확인했다. signature share를 합치는 호출(`AggregateSignatures`)을 감싼다. 이 호출은 공유 상태에 쓰지 않으므로 patch한 library에서는 lock이 필요 없다. 이전 측정에서 coordinator process 하나의 서명 한계가 초당 9,565개였고 그때 coordinator는 core 6개 가운데 CPU 2.4개분만 썼는데, 한계를 정한 곳을 가르지 못했다([results-phase3-scaling.md](results-phase3-scaling.md)). 이 lock이 그 원인이라는 것이 이번의 가설이다. 합치는 호출만 되풀이하는 시험을 `experiments/lock-probe`에 더했다(`bench aggregate`).
+
+측정은 `harness/campaigns/locks.sh`로 하고 이전 측정과 같은 host, 같은 CPU 배치, 같은 한계 탐색을 쓴다. 다섯 번 되풀이한다.
+
+| 단계 | 구성 |
+| --- | --- |
+| base | FROST (2, 2), coordinator process 8개. signer가 process 하나에 CPU 1, 2, 4개. coarse에서는 CPU 4개에 process 4개인 구성도 측정한다. |
+| onecoord | FROST (2, 2), signer마다 process 4개, coordinator process 하나에 core 8개. |
+| coord | FROST (3, 5) fastest, coordinator process 하나. signer마다 CPU 2개에 process 둘, fine에서는 process 하나도. |
+| front | coord와 같은 구성을 quic-go front server 뒤에서 handshake로. |
+
+예측을 적기 전에 본 값은 다음과 같다. 개발 장비에서 합치는 호출만 되풀이한 값(signer 3명분, coarse thread 1개 초당 6,778개, 4개 7,604개, fine thread 4개 32,911개). 측정 host에서 program이 도는지 1초씩 돌려 본 값(signer 시험 coarse thread 4개 8,585개, fine thread 1개 8,728개, 4개 33,906개). 측정 host의 본 측정은 도는 중이고 결과는 아직 보지 않았다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 13 | 측정 host에서 signer 3명분을 합치는 호출은 lock 하나 아래에서 thread 수와 무관하게 초당 9,000~11,000개다. lock이 없으면 thread 4개에서 1개의 3.4배 이상이다. | 이전의 coordinator 한계 9,565개가 이 lock에서 나왔다면 호출 하나가 약 0.1 ms여야 한다. |
+| 14 | base: coarse는 이전 값을 5% 안에서 되풀이한다(CPU 1, 2, 4개에 7,091, 7,422, 7,422개, process 4개에 26,432개). fine은 process 하나로 CPU 2개에 1개의 1.8배 이상, 4개에 3.3배 이상이고, CPU 4개에서 process 4개 구성의 0.9배 이상이다. | 개발 장비 시험에서 thread 4개에 3.4~3.9배였다. service에는 network 경로가 더 있다. |
+| 15 | coord: coarse는 9,565개를 5% 안에서 되풀이한다. fine은 10,800개 이상이다. fine에서 signer가 process 하나인 구성은 process 둘인 구성과 5% 안이다. | coordinator process를 둘로 늘렸을 때 11,024개였고 그 한계는 signer가 정했다. |
+| 16 | onecoord: coarse의 한계는 signer 2명분을 합치는 호출을 lock 하나 아래에서 되풀이한 초당 횟수의 0.9~1.0배다. fine은 coarse의 1.5배 이상이다. | 한계가 lock에서 나온다면 lock을 쥐는 시간의 역수를 넘지 못한다. signer 쪽 한계는 26,432개다. |
+| 17 | front: fine의 handshake 한계는 coarse의 1.1배 이상이다(이전 값 6,648개). 확신이 낮다. | 이전 측정에서 front server가 thread 6개 가운데 CPU 4.5개분을 썼다. lock을 없애도 CPU가 곧 한계가 될 수 있다. |
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
