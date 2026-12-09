@@ -21,7 +21,7 @@ from pathlib import Path
 # Two-sided 95% quantiles of Student's t by degrees of freedom.
 T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}
 # Measured seconds per cell (run.py --seconds) of the runs in results-16core; rows do not carry it.
-SECONDS = {"signer": 3, "gc": 3, "share": 3, "table": 2, "work": 2, "aggregate": 2}
+SECONDS = {"signer": 3, "gc": 3, "share": 3, "fast": 3, "table": 2, "work": 2, "aggregate": 2, "slots": 2, "echo": 2}
 NAN = float("nan")
 
 
