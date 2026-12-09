@@ -967,6 +967,12 @@ coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 �
 
 만드는 동안 바로잡은 것이 둘 있다. 표 시험의 slot 표가 record를 slot에서 읽어 돌려주었는데, slot이 새 번호로 넘어가는 순간에 다른 record를 돌려줄 수 있었다. 번호를 먼저 무효로 만든 뒤 record를 쓰도록 고쳤다. fastfrost는 nonce를 slot에서 읽지 않고 번호에서 유도하므로 이 문제가 없다. 번호를 함께 쓰는 counter 하나에서 받던 것을 thread마다 64개씩 받도록 바꿨다.
 
+### 보고서
+
+[report/report.md](../report/report.md)에 term project 보고서를 썼다. 채점 기준표는 찾지 못해 강의계획서의 "Improve performance using techniques that we will learn"을 기준으로 삼았다. 보고서는 lock과 공유 자원의 측정 결과(phase 4)만 다루고, 병목이 lock의 범위, 함께 쓰는 heap, coordinator의 중복 계산 순서로 옮겨 가는 과정을 뼈대로 한다. 계산 방법의 변경은 강의 내용이 아니므로 효과를 따로 적었다. 지역 배치 실험은 넣지 않았다.
+
+`report/build.sh`가 그림을 `experiments/lock-probe/results-16core`와 `results/2026-12-09-frost-fast`의 기록에서 다시 그리고 PDF를 만든다. 저장소의 원고와 PDF에는 작성자 이름을 넣지 않았다. 제출본은 `REPORT_AUTHORS`를 주어 저장소 밖에 만든다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
