@@ -21,6 +21,8 @@ import (
 	"github.com/bytemare/secret-sharing/keys"
 	trsa "github.com/cloudflare/circl/tss/rsa"
 	"github.com/quic-go/quic-go"
+
+	"github.com/FMsongX2/quic-threshold-handshake/harness/fastfrost"
 )
 
 // maxSignerStreams is the number of requests a coordinator may have in
@@ -95,6 +97,8 @@ type Signer struct {
 	ReplyDelay time.Duration
 	// frostLock is taken around every call into the frost library.
 	frostLock sync.Locker
+	// newFast builds the fastfrost signer of a FROST share.
+	newFast func() (*fastfrost.Signer, error)
 	// commits and signs describe the FROST requests answered so far;
 	// statsMu guards them.
 	statsMu        sync.Mutex
@@ -179,6 +183,10 @@ func NewSigner(share *Share) (*Signer, error) {
 			return nil, err
 		}
 		s := &Signer{frostLock: &frostMu}
+		s.newFast = func() (*fastfrost.Signer, error) {
+			return fastfrost.NewSigner(keyShare.Identifier(), int(conf.Threshold), int(conf.MaxSigners),
+				keyShare.SecretKey().Encode(), conf.VerificationKey.Encode(), fastfrost.Options{})
+		}
 		s.handle = func(op Op, payload []byte) ([]byte, error) {
 			asked := time.Now()
 			s.frostLock.Lock()
@@ -232,19 +240,21 @@ func errUnsupportedOp(op Op) error {
 // encodeFrostSign builds a sign request: one message and the commitment list
 // of every session the signer takes part in. The response carries one
 // signature share per list, in order.
-func encodeFrostSign(message []byte, lists []frost.CommitmentList) []byte {
+func encodeFrostSign(message []byte, lists []rawList) []byte {
 	out := binary.BigEndian.AppendUint16(nil, uint16(len(message)))
 	out = append(out, message...)
 	out = binary.BigEndian.AppendUint16(out, uint16(len(lists)))
 	for _, list := range lists {
-		encoded := list.Encode()
+		encoded := list.encode()
 		out = binary.BigEndian.AppendUint16(out, uint16(len(encoded)))
 		out = append(out, encoded...)
 	}
 	return out
 }
 
-func decodeFrostSign(payload []byte) ([]byte, []frost.CommitmentList, error) {
+// splitFrostSign returns the message of a sign request and its encoded
+// commitment lists.
+func splitFrostSign(payload []byte) ([]byte, [][]byte, error) {
 	malformed := errors.New("tsig: malformed sign request")
 	next := func() ([]byte, bool) {
 		if len(payload) < 2 {
@@ -267,17 +277,25 @@ func decodeFrostSign(payload []byte) ([]byte, []frost.CommitmentList, error) {
 	if count == 0 || count > maxCommitBatch {
 		return nil, nil, malformed
 	}
-	lists := make([]frost.CommitmentList, count)
+	lists := make([][]byte, count)
 	for i := range lists {
-		encoded, ok := next()
-		if !ok {
+		if lists[i], ok = next(); !ok {
 			return nil, nil, malformed
 		}
-		list, err := frost.DecodeList(encoded)
-		if err != nil {
+	}
+	return message, lists, nil
+}
+
+func decodeFrostSign(payload []byte) ([]byte, []frost.CommitmentList, error) {
+	message, encoded, err := splitFrostSign(payload)
+	if err != nil {
+		return nil, nil, err
+	}
+	lists := make([]frost.CommitmentList, len(encoded))
+	for i := range lists {
+		if lists[i], err = frost.DecodeList(encoded[i]); err != nil {
 			return nil, nil, err
 		}
-		lists[i] = list
 	}
 	return message, lists, nil
 }

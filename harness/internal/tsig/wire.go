@@ -31,6 +31,10 @@ const (
 	OpRSAShare
 	// OpECDSARound runs one round of a threshold ECDSA session.
 	OpECDSARound
+	// OpFrostSignEcho returns a FROST signature share followed by the group
+	// commitment the signer computed. Only signers that run the fast
+	// implementation answer it.
+	OpFrostSignEcho
 )
 
 const (

@@ -917,6 +917,44 @@ fine-grained signer는 thread 8개(core 0~7)까지 7.61 ± 0.07배였는데 12�
 
 측정 중에 바로잡은 것이 둘 있다. 표 시험의 첫 판은 worker들이 같은 식별자를 뽑아 서로의 기록을 가져갔고, 시험이 스스로 멈춰서 측정 전에 고쳤다. service 측정의 실행 file을 처음에 Go 1.26.11로 만들었다가, 이전 측정이 1.27.2였음을 확인하고 2분 만에 멈춰 1.27.2로 다시 만들어 처음부터 측정했다. 앞의 2분 기록은 지웠다.
 
+### 공유를 없앤 signer와 coordinator: 설계, 계획, 예측
+
+앞의 결과는 알려진 기법을 적용해 측정한 것이다. library의 공유 hasher 문제는 library 저장소에 이미 보고되어 있었다([bytemare/frost #30](https://github.com/bytemare/frost/pull/30), 2026-04-04). 측정 전에 확인하지 않았다. 그래서 측정이 가리킨 곳을 고친 구현을 만들어 다시 측정한다.
+
+앞의 측정이 가리킨 것은 넷이다. nonce 표의 lock은 한계가 아니다(서명 하나가 경계보다 열 배 길다). thread 8개 너머의 한계는 함께 쓰는 heap이다. coordinator는 signer들이 이미 계산한 group commitment를 다시 계산하고, 그 계산이 lock 안에 있었다. 나머지는 계산 자체다.
+
+구현은 `harness/fastfrost`다. RFC 9591의 FROST(Ed25519, SHA-512) signer이고 만드는 signature share는 RFC가 정한 값 그대로다. 달라진 것은 상태를 두는 곳과 계산 방법이다.
+
+| 바꾼 것 | 내용 | 겨냥한 곳 |
+| --- | --- | --- |
+| nonce를 저장하지 않는다 | commitment마다 번호를 주고, nonce 둘을 process의 비밀 seed, key share, 번호에서 유도한다. commitment를 만들 때 한 번, 서명할 때 한 번 더 계산한다. | 표에 넣을 비밀이 없어진다 |
+| lock 없는 사용 표시 | commitment마다 word 둘(번호와 사용 여부, commitment의 tag)만 둔다. `Sign`은 compare-and-swap 한 번으로 번호를 차지한다. 번호는 thread마다 64개씩 받아 쓴다. | lock과 map, 함께 쓰는 counter |
+| heap 할당 없음 | 호출 하나가 쓰는 값을 모두 stack에 둔다. | garbage collection |
+| group commitment의 계산 | signer 자신의 몫은 nonce에서 fixed-base 곱셈 한 번으로 계산한다(비밀 값이므로 constant-time). 다른 signer의 몫은 공개 값이므로 variable-time 곱셈을 쓴다. | 계산 시간 |
+| coordinator가 다시 계산하지 않는다 | signer가 share와 함께 group commitment를 돌려주고(`OpFrostSignEcho`), coordinator는 share를 더해 서명을 만든다. commitment는 점으로 풀지 않고 byte 그대로 signer에게 넘긴다. 합친 서명은 이전처럼 표준 library로 검증한다. | coordinator의 lock과 CPU |
+
+이 가운데 variable-time 곱셈으로 FROST를 빠르게 하는 것은 알려져 있다(Zcash Foundation, "Speeding up FROST with multi-scalar multiplication", 2023). nonce를 유도하는 방식도 다른 구현에 있다. coordinator가 signer의 group commitment를 받아 쓰는 방식은 찾아본 범위에서 같은 것을 찾지 못했다.
+
+확인한 것은 다음과 같다. signature share를 frost library가 signer의 public key share로 하나씩 검증한다(fastfrost signer와 library signer를 한 session에 섞은 경우 포함). 같은 commitment로 동시에 부른 `Sign` 16개 가운데 하나만 성공한다. 틀린 list는 commitment를 소모하지 않는다. window를 벗어난 commitment는 거절된다. 호출당 heap 할당이 0이다. race detector에서 경고가 없다. 보안 검토는 받지 않았다. nonce를 유도하는 방식은 RFC의 방식(매번 새 난수)과 다르고, seed가 드러나지 않고 번호가 되풀이되지 않는다는 데 의존한다.
+
+coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 점으로 푼다. 그래서 coarse와 fine의 값도 같은 실행 file로 다시 측정한다.
+
+측정은 둘이다. library 수준은 `run.py fast`, `slots`, `echo`로, service 수준은 `harness/campaigns/fast.sh`로 한다. host와 방법은 앞과 같고 다섯 번 되풀이한다. service 수준의 방식은 넷이다. coarse(12월 9일 이전의 구조, signer는 CPU마다 process), fine(patch한 library, signer는 process 하나), fast-signer(fastfrost signer에 fine의 coordinator), fast(fastfrost signer에 group commitment를 받아 쓰는 coordinator)다.
+
+예측을 적기 전에 본 값은 개발 장비의 값이다. signer 시험 thread 1개에서 fine 8,570개, fast 16,982~17,387개. thread 6개에서 fine 42,454개, fast 76,333~91,555개, fast-locked 72,320개. 표 시험 thread 1개에서 slots 8,500만~1억 9천만, thread 6개에서 slots 2,600만~3,800만, slots-counter 1,500만, striped 1,800만. share를 더하기만 하는 계산은 thread 1개에 초당 1,270만 번.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 22 | library 수준, thread 1개: fast는 fine의 1.5배 이상이다. | 개발 장비에서 1.98배였다. 측정 host는 field 연산이 assembly여서 비가 다를 수 있다. |
+| 23 | library 수준: fast는 garbage collector의 기본 설정에서 thread 8개에 1개의 7.5배 이상, 16개에 13배 이상이다. collection 횟수는 0이다. | heap을 쓰지 않으면 `GOGC=off`의 선(13.83배)을 따른다. 16개 조건은 다른 process와 core를 나눠 쓴다. |
+| 24 | library 수준: fast와 fast-locked(같은 signer에 mutex와 map)의 차이는 thread 8개 이하에서 3% 안이다. | lock의 종류가 보이지 않은 것과 같은 까닭이다. lock을 없앤 것만으로는 이 signer의 처리율이 오르지 않는다. |
+| 25 | 표만: slots는 thread 1개에서 single(`sync.Mutex`)의 2배 이상이다. thread 8개에서 slots는 single의 2배 이상이고 slots-counter보다 높다. thread 8개의 예측은 확신이 낮다. | 개발 장비에서 slot 표는 thread를 늘리면 처리율이 내려갔다. slot을 다음 바퀴에 다른 thread가 쓴다. |
+| 26 | share를 더하기만 하는 계산은 thread 1개에 초당 100만 번 이상이다. | lock 아래의 합치는 계산은 초당 약 11,000번이었다. |
+| 27 | service, base: fast는 CPU 1개에서 fine의 1.4배 이상이고, CPU 4개에서 1개의 3.5배 이상이다. 서명당 signer CPU 시간은 0.10 ms 이하다(fine 0.144 ms). | service에는 network 경로의 CPU가 더 있어 library 수준보다 비가 작다. |
+| 28 | service, onecoord: fast는 fine의 1.3배 이상이다. coarse는 12월 9일 측정(14,158개)의 10% 안이다. | fine에서 한계는 signer의 CPU였다. |
+| 29 | service, coord: fast는 fine의 1.3배 이상이다. | 위와 같다. |
+| 30 | service, front: fast의 handshake 한계는 fine의 1.15배 이상이고 fast-signer보다 높다. | fine에서 한계는 front server의 CPU였다. coordinator가 commitment를 풀고 group commitment를 계산하는 일이 front server 안에서 없어진다. |
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

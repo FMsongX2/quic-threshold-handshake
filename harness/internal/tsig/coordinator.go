@@ -76,6 +76,11 @@ type Options struct {
 	// FrostLock is the scope of the lock around the aggregation of a FROST
 	// signature: FrostLockCoarse, the default, or FrostLockFine.
 	FrostLock string
+	// FrostEcho asks the signers for the group commitment along with their
+	// shares and builds the signature from what they report, instead of
+	// computing the group commitment again. The signers must run the fast
+	// implementation. The combined signature is verified either way.
+	FrostEcho bool
 	// CommitPool is the number of precomputed FROST commitments kept per
 	// signer. A pool is refilled, CommitBatch commitments per request, as
 	// soon as it is at most half full. Zero means defaultCommitPool; the
@@ -152,7 +157,7 @@ type Coordinator struct {
 	frostLock sync.Locker
 	// pools holds precomputed commitments per signer and shard, the first
 	// index like peers.
-	pools [][]chan *frost.Commitment
+	pools [][]chan []byte
 	// refills wakes the goroutine that tops up the pool of the same indexes.
 	refills [][]chan struct{}
 	// ecdsaPools, guarded by ecdsaMu, holds presignatures per signer set,
@@ -294,10 +299,10 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 	}
 	if opts.Precompute && pub.Scheme == SchemeFrost {
 		for _, p := range c.peers {
-			pools := make([]chan *frost.Commitment, len(p.addrs))
+			pools := make([]chan []byte, len(p.addrs))
 			wakes := make([]chan struct{}, len(p.addrs))
 			for shard := range p.addrs {
-				pools[shard] = make(chan *frost.Commitment, opts.CommitPool)
+				pools[shard] = make(chan []byte, opts.CommitPool)
 				wakes[shard] = make(chan struct{}, 1)
 				for len(pools[shard]) <= opts.CommitPool/2 {
 					if err := c.refill(ctx, p, shard, pools[shard]); err != nil {
@@ -314,7 +319,7 @@ func NewCoordinator(pub *Public, addrs []string, opts Options) (*Coordinator, er
 }
 
 // refill fetches one batch of commitments from a shard of p.
-func (c *Coordinator) refill(ctx context.Context, p *peer, shard int, pool chan *frost.Commitment) error {
+func (c *Coordinator) refill(ctx context.Context, p *peer, shard int, pool chan []byte) error {
 	commitments, _, err := c.fetchCommitments(ctx, p, shard, uint16(c.opts.CommitBatch))
 	if err != nil {
 		return err
@@ -329,7 +334,7 @@ func (c *Coordinator) refill(ctx context.Context, p *peer, shard int, pool chan 
 }
 
 // keepFilled tops up pool whenever a signature took a commitment from it.
-func (c *Coordinator) keepFilled(p *peer, shard int, pool chan *frost.Commitment, wake chan struct{}) {
+func (c *Coordinator) keepFilled(p *peer, shard int, pool chan []byte, wake chan struct{}) {
 	for range wake {
 		for len(pool) <= c.opts.CommitPool/2 {
 			ctx, cancel := context.WithTimeout(context.Background(), signTimeout)
@@ -342,22 +347,21 @@ func (c *Coordinator) keepFilled(p *peer, shard int, pool chan *frost.Commitment
 	}
 }
 
-func (c *Coordinator) fetchCommitments(ctx context.Context, p *peer, shard int, count uint16) ([]*frost.Commitment, Call, error) {
+// fetchCommitments asks a shard of p for count commitments. The coordinator
+// keeps them encoded: it hands them to the signers of a signature and never
+// needs the points itself unless it computes the group commitment.
+func (c *Coordinator) fetchCommitments(ctx context.Context, p *peer, shard int, count uint16) ([][]byte, Call, error) {
 	r, elapsed, err := p.callShard(ctx, shard, OpFrostCommit, binary.BigEndian.AppendUint16(nil, count))
 	call := p.record(r, elapsed)
 	if err != nil {
 		return nil, call, err
 	}
-	if len(r.payload) == 0 || len(r.payload)%int(count) != 0 {
+	if len(r.payload) != int(count)*frostCommitmentSize {
 		return nil, call, errors.New("tsig: malformed commitment batch")
 	}
-	size := len(r.payload) / int(count)
-	commitments := make([]*frost.Commitment, count)
+	commitments := make([][]byte, count)
 	for i := range commitments {
-		commitments[i] = new(frost.Commitment)
-		if err := commitments[i].Decode(r.payload[i*size : (i+1)*size]); err != nil {
-			return nil, call, err
-		}
+		commitments[i] = r.payload[i*frostCommitmentSize : (i+1)*frostCommitmentSize]
 	}
 	return commitments, call, nil
 }
@@ -618,7 +622,7 @@ func (c *Coordinator) signRSA(ctx context.Context, digest []byte, trace *Trace) 
 
 func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trace) ([]byte, error) {
 	peers := c.choose()
-	list := make(frost.CommitmentList, 0, len(peers))
+	list := make(rawList, 0, len(peers))
 	// The commitment and the sign request of a signer go to one shard.
 	shards := make(map[*peer]int, len(peers))
 	for _, p := range peers {
@@ -651,23 +655,22 @@ func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trac
 			return nil, err
 		}
 		for _, result := range done {
-			commitment := new(frost.Commitment)
-			if err := commitment.Decode(result.reply.payload); err != nil {
-				return nil, err
+			if len(result.reply.payload) != frostCommitmentSize {
+				return nil, errors.New("tsig: malformed commitment")
 			}
-			list = append(list, commitment)
+			list = append(list, result.reply.payload)
 		}
 	}
-	list.Sort()
+	list.sort()
 
-	request := encodeFrostSign(message, []frost.CommitmentList{list})
-	done, err := c.fanOut(ctx, "sign", peers, shards, len(peers), OpFrostSign, func(*peer) []byte { return request }, trace)
+	request := encodeFrostSign(message, []rawList{list})
+	done, err := c.fanOut(ctx, "sign", peers, shards, len(peers), c.frostSignOp(), func(*peer) []byte { return request }, trace)
 	if err != nil {
 		return nil, err
 	}
-	var shares []*frost.SignatureShare
+	var shares []frostShare
 	for _, result := range done {
-		received, err := decodeShares(result.reply.payload, 1)
+		received, err := decodeShares(result.reply.payload, 1, c.opts.FrostEcho)
 		if err != nil {
 			return nil, err
 		}
@@ -676,28 +679,37 @@ func (c *Coordinator) signFrost(ctx context.Context, message []byte, trace *Trac
 	return c.aggregateFrost(message, shares, list)
 }
 
-// decodeShares splits a sign response into its count signature shares.
-func decodeShares(payload []byte, count int) ([]*frost.SignatureShare, error) {
-	if len(payload) == 0 || len(payload)%count != 0 {
-		return nil, errors.New("tsig: malformed signature share batch")
+func (c *Coordinator) frostSignOp() Op {
+	if c.opts.FrostEcho {
+		return OpFrostSignEcho
 	}
-	size := len(payload) / count
-	shares := make([]*frost.SignatureShare, count)
-	for i := range shares {
-		shares[i] = new(frost.SignatureShare)
-		if err := shares[i].Decode(payload[i*size : (i+1)*size]); err != nil {
-			return nil, err
-		}
-	}
-	return shares, nil
+	return OpFrostSign
 }
 
 // aggregateFrost combines the shares of one session into an Ed25519
 // signature. Shares are not verified one by one; SignTraced verifies the
 // combined signature, which fails if any share is wrong.
-func (c *Coordinator) aggregateFrost(message []byte, shares []*frost.SignatureShare, list frost.CommitmentList) ([]byte, error) {
+//
+// With FrostEcho the signature is the group commitment the signers reported
+// and the sum of their shares. If the signers disagree on the group
+// commitment the coordinator computes it itself.
+func (c *Coordinator) aggregateFrost(message []byte, shares []frostShare, list rawList) ([]byte, error) {
+	if signature, ok := aggregateEchoed(shares); ok {
+		return signature, nil
+	}
+	commitments, err := frost.DecodeList(list.encode())
+	if err != nil {
+		return nil, err
+	}
+	decoded := make([]*frost.SignatureShare, len(shares))
+	for i, share := range shares {
+		decoded[i] = new(frost.SignatureShare)
+		if err := decoded[i].Decode(share.encoded); err != nil {
+			return nil, err
+		}
+	}
 	c.frostLock.Lock()
-	signature, err := c.frostConf.AggregateSignatures(message, shares, list, false)
+	signature, err := c.frostConf.AggregateSignatures(message, decoded, commitments, false)
 	c.frostLock.Unlock()
 	if err != nil {
 		return nil, err

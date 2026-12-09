@@ -111,9 +111,9 @@ func main() {
 	lock := flags.String("lock", "mutex", "mutex, tas, ttas or backoff")
 	threads := flags.Int("threads", 1, "worker threads")
 	seconds := flags.Float64("seconds", 3, "measured time")
-	mode := flags.String("mode", "fine", "signer: coarse, fine or fine-cow; aggregate: coarse or fine")
+	mode := flags.String("mode", "fine", "signer: coarse, fine, fine-cow, fast or fast-locked; aggregate: coarse, fine or echo")
 	quorum := flags.Int("quorum", 3, "aggregate: signers whose shares are combined")
-	impl := flags.String("impl", "single", "table: single, striped, striped-packed or syncmap")
+	impl := flags.String("impl", "single", "table: single, striped, striped-packed, syncmap or slots")
 	workNs := flags.Int64("work-ns", 0, "table: unshared work between register and take")
 	_ = flags.Parse(os.Args[2:])
 	duration := time.Duration(*seconds * float64(time.Second))
@@ -121,11 +121,19 @@ func main() {
 	var r result
 	switch os.Args[1] {
 	case "signer":
-		r = runSigner(*mode, *lock, *threads, duration)
+		if *mode == "fast" || *mode == "fast-locked" {
+			r = runFast(*mode, *threads, duration)
+		} else {
+			r = runSigner(*mode, *lock, *threads, duration)
+		}
 	case "table":
 		r = runTable(*impl, *lock, *threads, time.Duration(*workNs), duration)
 	case "aggregate":
-		r = runAggregate(*mode, *lock, *quorum, *threads, duration)
+		if *mode == "echo" {
+			r = runEcho(*quorum, *threads, duration)
+		} else {
+			r = runAggregate(*mode, *lock, *quorum, *threads, duration)
+		}
 	default:
 		fmt.Fprintln(os.Stderr, "unknown command", os.Args[1])
 		os.Exit(2)

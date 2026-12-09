@@ -13,6 +13,9 @@ work       the single-lock table with unshared work between its two operations, 
 aggregate  the coordinator's aggregation of 2 and 3 signature shares, under one lock and under none
 gc         the signer without an outer lock under settings of the garbage collector, on several sets of cores
 share      the same signer on cores it has to itself and on cores a busy loop is pinned to as well
+fast       the fastfrost signer next to the library under one lock and under the nonce-table lock
+slots      the slot array of the fastfrost signer next to the locked tables
+echo       what a coordinator computes per signature: aggregation under one lock, under none, and the sum of shares
 
 Every cell is a fresh process pinned with taskset to the first cores of --cores. A repeat runs
 every cell once in an order shuffled with --seed, so that slow drift of the host does not line up
@@ -101,14 +104,30 @@ def cells(experiment: str, threads: list[int], cores: list[int], second_group: l
                 add("fine", "mutex", 8, gogc=gogc, competitors=competitors)
             for gogc in ("", "off"):
                 add("fine", "mutex", 4, gogc=gogc, competitors=competitors)
+    elif experiment == "fast":
+        for count in threads:
+            add("coarse", "mutex", count)
+            add("fine", "mutex", count)
+            add("fast", "", count)
+            add("fast-locked", "", count)
+    elif experiment == "slots":
+        for count in threads:
+            add("single", "mutex", count)
+            add("striped", "mutex", count)
+            add("slots", "", count)
+            add("slots-counter", "", count)
+    elif experiment == "echo":
+        for count in (1, 8):
+            for mode in ("coarse", "fine", "echo"):
+                add(mode, "mutex", count, quorum=3)
     return out
 
 
 def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
     command = ["taskset", "-c", cell["cpus"], str(bench)]
-    if cell["experiment"] in ("signer", "gc", "share"):
+    if cell["experiment"] in ("signer", "gc", "share", "fast"):
         command += ["signer", "-mode", cell["variant"]]
-    elif cell["experiment"] == "aggregate":
+    elif cell["experiment"] in ("aggregate", "echo"):
         command += ["aggregate", "-mode", cell["variant"], "-quorum", str(cell["quorum"])]
     else:
         command += ["table", "-impl", cell["variant"], "-work-ns", str(cell["work_ns"])]
@@ -139,7 +158,8 @@ def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("experiment", choices=["signer", "table", "work", "aggregate", "gc", "share"])
+    parser.add_argument("experiment", choices=["signer", "table", "work", "aggregate", "gc", "share", "fast", "slots",
+                                               "echo"])
     parser.add_argument("--bench", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--threads", default="1,2,4,8,12,16")

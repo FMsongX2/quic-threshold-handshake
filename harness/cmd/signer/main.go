@@ -22,6 +22,7 @@ func main() {
 	replyDelay := flag.Duration("reply-delay", 0, "time every response is held back, standing in for the round trip to this signer")
 	statsPath := flag.String("stats", "", "JSON file for the lock accounting of a FROST signer, written on SIGTERM")
 	frostLock := flag.String("frost-lock", tsig.FrostLockCoarse, "lock around the frost library: coarse (one for the process) or fine (the nonce table alone)")
+	frostImpl := flag.String("frost-impl", tsig.FrostImplLibrary, "FROST implementation: library, or fast (no lock, no stored nonces, reports the group commitment)")
 	flag.Parse()
 
 	share, err := tsig.LoadShare(*sharePath)
@@ -34,6 +35,9 @@ func main() {
 	}
 	signer.ReplyDelay = *replyDelay
 	if err := signer.SetFrostLock(*frostLock); err != nil {
+		log.Fatal(err)
+	}
+	if err := signer.SetFrostImpl(*frostImpl); err != nil {
 		log.Fatal(err)
 	}
 	if *statsPath != "" {

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"time"
-
-	"github.com/bytemare/frost"
 )
 
 // combinations returns every k-element subset of {0, ..., n-1}.
@@ -34,8 +32,8 @@ func combinations(n, k int) [][]int {
 
 // takeCommitments removes up to count precomputed commitments of a shard of
 // p from its pool without waiting.
-func (c *Coordinator) takeCommitments(p *peer, shard, count int) []*frost.Commitment {
-	var taken []*frost.Commitment
+func (c *Coordinator) takeCommitments(p *peer, shard, count int) [][]byte {
+	var taken [][]byte
 	for len(taken) < count {
 		select {
 		case commitment := <-c.pools[p.id-1][shard]:
@@ -57,7 +55,7 @@ type hedgeEvent struct {
 	// sessions lists the sessions a sign response answers; nil marks a
 	// commit response.
 	sessions []int
-	commits  []*frost.Commitment
+	commits  [][]byte
 	reply    reply
 	call     Call
 	err      error
@@ -123,7 +121,7 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 
 	events := make(chan hedgeEvent, 2*len(members)+len(sessions)*t)
 	pending := 0
-	commits := make([][]*frost.Commitment, len(members))
+	commits := make([][][]byte, len(members))
 	commitCall := make([]*Call, len(members))
 	// shards[i] is the shard of member i that serves this signature.
 	shards := make([]int, len(members))
@@ -155,8 +153,8 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 
 	// used[i] counts the commitments of member i already given to a session.
 	used := make([]int, len(members))
-	lists := make([]frost.CommitmentList, len(sessions))
-	shares := make([][]*frost.SignatureShare, len(sessions))
+	lists := make([]rawList, len(sessions))
+	shares := make([][]frostShare, len(sessions))
 	signCalls := make([][]Call, len(sessions))
 	startedAt := make([]time.Duration, len(sessions))
 	started := make([]bool, len(sessions))
@@ -184,20 +182,20 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 				used[i]++
 				batch[i] = append(batch[i], s)
 			}
-			lists[s].Sort()
+			lists[s].sort()
 		}
 		for i, ready := range batch {
 			if len(ready) == 0 {
 				continue
 			}
-			request := make([]frost.CommitmentList, len(ready))
+			request := make([]rawList, len(ready))
 			for k, s := range ready {
 				request[k] = lists[s]
 			}
 			trace.HedgeShares += len(ready)
 			pending++
 			go func() {
-				r, elapsed, err := members[i].callShard(ctx, shards[i], OpFrostSign, encodeFrostSign(message, request))
+				r, elapsed, err := members[i].callShard(ctx, shards[i], c.frostSignOp(), encodeFrostSign(message, request))
 				events <- hedgeEvent{member: i, sessions: ready, reply: r, err: err, call: members[i].record(r, elapsed)}
 			}()
 		}
@@ -257,7 +255,7 @@ func (c *Coordinator) signFrostHedged(ctx context.Context, message []byte, trace
 			startReady()
 			continue
 		}
-		received, err := decodeShares(ev.reply.payload, len(ev.sessions))
+		received, err := decodeShares(ev.reply.payload, len(ev.sessions), c.opts.FrostEcho)
 		if err != nil {
 			return nil, err
 		}

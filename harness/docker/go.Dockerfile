@@ -5,6 +5,7 @@ COPY forks ./forks
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
+COPY fastfrost ./fastfrost
 RUN for name in client server-quicgo dealer signer signbench coordd; do \
       CGO_ENABLED=0 go build -o /out/qth-$name ./cmd/$name || exit 1; \
     done
