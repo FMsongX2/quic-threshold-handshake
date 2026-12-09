@@ -894,6 +894,16 @@ fine-grained signer는 thread 8개(core 0~7)까지 7.61 ± 0.07배였는데 12�
 | 19 | 쉰 CPU(thread 수에서 쓴 CPU를 뺀 값)는 collector가 모든 thread를 세운 시간으로 설명된다. thread 수에 세운 시간의 비율을 곱한 값이 쉰 CPU의 0.7~1.3배다. 확신이 낮다. | 세워진 동안 thread는 잠든다. 다시 깨우는 시간은 이 값에 들어가지 않을 수 있다. |
 | 20 | core 8~15의 thread 8개는 `GOGC=off`에서 core 0~7의 값과 5% 안이다. | thread 1개의 속도는 두 묶음이 같았다(8,584개와 8,496개). |
 
+### core를 다른 일과 나눠 쓸 때의 측정: 계획과 예측
+
+위 측정(`gc.csv`)에서 예측 18은 맞았고 19와 20은 틀렸다. collector가 모든 thread를 세운 시간은 쉰 CPU의 12~16%만 설명했다. core 8~15의 thread 8개는 `GOGC=off`에서도 core 0~7보다 7.6% 낮았고 CPU 0.61개분이 비었다. 기본 설정에서는 1.43개분이 비었다. 다른 사용자의 process가 그 core들을 함께 쓰고 있었다는 것이 남은 설명인데, 그 process가 어느 core에 있었는지는 기록하지 않았다.
+
+그래서 조건을 직접 만든다(`run.py share`). core 0~7에 thread 8개(그리고 core 0~3에 4개)를 돌리면서, 같은 core들에 고정한 thread 하나짜리 빈 반복 process를 함께 돌린 경우와 아닌 경우를 `GOGC` 기본, 400, off로 다섯 번씩 측정한다.
+
+| 번호 | 예측 | 근거 |
+| --- | --- | --- |
+| 21 | 빈 반복 하나와 core 8개를 나눠 쓰면, `GOGC=off`에서는 처리율이 혼자 쓸 때의 0.85~0.93배이고 기본 설정에서는 0.80배 이하다. | thread 9개가 core 8개를 고르게 나누면 0.89배다. core 8~15에서는 기본 설정의 손실이 `GOGC=off`의 약 2.5배였다. |
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.

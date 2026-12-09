@@ -12,6 +12,7 @@ table      the nonce table alone under each implementation and lock kind, by thr
 work       the single-lock table with unshared work between its two operations, 1 and 8 threads
 aggregate  the coordinator's aggregation of 2 and 3 signature shares, under one lock and under none
 gc         the signer without an outer lock under settings of the garbage collector, on several sets of cores
+share      the same signer on cores it has to itself and on cores a busy loop is pinned to as well
 
 Every cell is a fresh process pinned with taskset to the first cores of --cores. A repeat runs
 every cell once in an order shuffled with --seed, so that slow drift of the host does not line up
@@ -25,13 +26,14 @@ import csv
 import os
 import random
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 LOCKS = ["mutex", "tas", "ttas", "backoff"]
-FIELDS = ["experiment", "variant", "lock", "threads", "work_ns", "quorum", "gogc", "cpus", "repeat", "order",
-          "per_second", "cpus_used", "gc_cycles", "gc_paused", "gc_cpus", "idle_cpus", "others_cpus", "load_1min",
-          "started"]
+FIELDS = ["experiment", "variant", "lock", "threads", "work_ns", "quorum", "gogc", "competitors", "cpus", "repeat",
+          "order", "per_second", "cpus_used", "gc_cycles", "gc_paused", "gc_cpus", "idle_cpus", "others_cpus",
+          "load_1min", "started"]
 HZ = os.sysconf("SC_CLK_TCK")
 
 
@@ -44,9 +46,10 @@ def busy_ticks() -> int:
 def cells(experiment: str, threads: list[int], cores: list[int], second_group: list[int]) -> list[dict]:
     out = []
 
-    def add(variant, lock, count, work_ns=0, gogc="", cpus=None, quorum=0):
+    def add(variant, lock, count, work_ns=0, gogc="", cpus=None, quorum=0, competitors=0):
         out.append({"experiment": experiment, "variant": variant, "lock": lock, "threads": count, "work_ns": work_ns,
-                    "quorum": quorum, "gogc": gogc, "cpus": ",".join(map(str, cpus or cores[:count]))})
+                    "quorum": quorum, "gogc": gogc, "competitors": competitors,
+                    "cpus": ",".join(map(str, cpus or cores[:count]))})
 
     if experiment == "signer":
         for count in threads:
@@ -92,12 +95,18 @@ def cells(experiment: str, threads: list[int], cores: list[int], second_group: l
             for gogc in ("", "400", "1600", "off"):
                 add("fine", "mutex", count, gogc=gogc)
         add("fine", "mutex", 16, gogc="off/1GiB")
+    elif experiment == "share":
+        for competitors in (0, 1):
+            for gogc in ("", "400", "off"):
+                add("fine", "mutex", 8, gogc=gogc, competitors=competitors)
+            for gogc in ("", "off"):
+                add("fine", "mutex", 4, gogc=gogc, competitors=competitors)
     return out
 
 
 def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
     command = ["taskset", "-c", cell["cpus"], str(bench)]
-    if cell["experiment"] in ("signer", "gc"):
+    if cell["experiment"] in ("signer", "gc", "share"):
         command += ["signer", "-mode", cell["variant"]]
     elif cell["experiment"] == "aggregate":
         command += ["aggregate", "-mode", cell["variant"], "-quorum", str(cell["quorum"])]
@@ -109,9 +118,17 @@ def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
         env["GOGC"], _, limit = cell["gogc"].partition("/")
         if limit:
             env["GOMEMLIMIT"] = limit
+    # A competitor is a single-threaded busy loop pinned to the same CPUs as the cell.
+    spin = ["taskset", "-c", cell["cpus"], sys.executable, "-c", "while True: pass"]
+    competitors = [subprocess.Popen(spin) for _ in range(cell["competitors"])]
     load = os.getloadavg()[0]
     started, ticks = time.time(), busy_ticks()
-    output = subprocess.run(command, env=env, check=True, capture_output=True, text=True).stdout
+    try:
+        output = subprocess.run(command, env=env, check=True, capture_output=True, text=True).stdout
+    finally:
+        for process in competitors:
+            process.kill()
+            process.wait()
     elapsed, busy = time.time() - started, (busy_ticks() - ticks) / HZ
     measured = dict(zip(["per_second", "cpus_used", "gc_cycles", "gc_paused", "gc_cpus", "idle_cpus"],
                         output.strip().split(",")))
@@ -122,7 +139,7 @@ def run_cell(bench: Path, cell: dict, seconds: float) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("experiment", choices=["signer", "table", "work", "aggregate", "gc"])
+    parser.add_argument("experiment", choices=["signer", "table", "work", "aggregate", "gc", "share"])
     parser.add_argument("--bench", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--threads", default="1,2,4,8,12,16")
