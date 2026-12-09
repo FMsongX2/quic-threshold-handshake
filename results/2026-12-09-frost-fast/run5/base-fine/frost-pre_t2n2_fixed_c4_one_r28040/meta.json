@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 280400,
+  "commit": "2d13baf0",
+  "started_unix": 1796814699.0483222,
+  "loadavg_before": [
+    9.7958984375,
+    6.89794921875,
+    6.98828125
+  ],
+  "rate": 28040,
+  "rate_per_generator": 3505.0,
+  "seconds": 10,
+  "load_wall_s": 10.680982112884521,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    8.656487,
+    8.639558999999998,
+    8.623588999999999,
+    8.608042,
+    8.660929,
+    8.654224000000001,
+    8.610151,
+    8.626425000000001
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    41.166945999999996,
+    41.512705
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 59450,
+        "items": 286145,
+        "wait_ns": 2152161,
+        "hold_ns": 40795324675
+      },
+      "sign": {
+        "requests": 280440,
+        "items": 280440,
+        "wait_ns": 34530314,
+        "hold_ns": 117059069542
+      }
+    },
+    {
+      "commit": {
+        "requests": 113144,
+        "items": 286544,
+        "wait_ns": 4262087,
+        "hold_ns": 33827249157
+      },
+      "sign": {
+        "requests": 280440,
+        "items": 280440,
+        "wait_ns": 49522903,
+        "hold_ns": 62616916867
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.790908575057983,
+  "loadavg_after": [
+    10.64453125,
+    7.1806640625,
+    7.080078125
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 399360,
+  "commit": "2d13baf0",
+  "started_unix": 1796808870.2674432,
+  "loadavg_before": [
+    8.35546875,
+    6.728515625,
+    6.84912109375
+  ],
+  "rate": 39936,
+  "rate_per_generator": 4992.0,
+  "seconds": 10,
+  "load_wall_s": 16.222493648529053,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    14.900038,
+    14.643148,
+    14.742119,
+    14.501182,
+    14.794965000000001,
+    14.744117,
+    15.030636,
+    14.929984999999999
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    62.010805999999995,
+    62.119384000000004
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 369986,
+        "items": 405431,
+        "wait_ns": 13317567,
+        "hold_ns": 43980449748
+      },
+      "sign": {
+        "requests": 399400,
+        "items": 399400,
+        "wait_ns": 36649428,
+        "hold_ns": 105615922976
+      }
+    },
+    {
+      "commit": {
+        "requests": 365254,
+        "items": 405544,
+        "wait_ns": 72810825,
+        "hold_ns": 237533633173
+      },
+      "sign": {
+        "requests": 399400,
+        "items": 399400,
+        "wait_ns": 14447208,
+        "hold_ns": 198141685758
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 16.3406822681427,
+  "loadavg_after": [
+    9.4794921875,
+    7.04931640625,
+    6.94970703125
+  ]
+}

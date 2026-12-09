@@ -1,0 +1,114 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 1,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0"
+    ],
+    [
+      "4"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 84320,
+  "commit": "2d13baf0",
+  "started_unix": 1796810580.8069663,
+  "loadavg_before": [
+    5.861328125,
+    5.91650390625,
+    6.7705078125
+  ],
+  "rate": 8432,
+  "rate_per_generator": 1054.0,
+  "seconds": 10,
+  "load_wall_s": 12.374404907226562,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    2.659382,
+    2.6696969999999998,
+    2.6637280000000003,
+    2.6596649999999995,
+    2.6757660000000003,
+    2.664492,
+    2.6371659999999997,
+    2.663257
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    12.085808,
+    12.091244999999999
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 42053,
+        "items": 90248,
+        "wait_ns": 1441510,
+        "hold_ns": 10403975416
+      },
+      "sign": {
+        "requests": 84360,
+        "items": 84360,
+        "wait_ns": 2891154,
+        "hold_ns": 6411882894
+      }
+    },
+    {
+      "commit": {
+        "requests": 40269,
+        "items": 90504,
+        "wait_ns": 1378770,
+        "hold_ns": 9727972826
+      },
+      "sign": {
+        "requests": 84360,
+        "items": 84360,
+        "wait_ns": 2902588,
+        "hold_ns": 6415039947
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 12.484501123428345,
+  "loadavg_after": [
+    5.3408203125,
+    5.80322265625,
+    6.72412109375
+  ]
+}

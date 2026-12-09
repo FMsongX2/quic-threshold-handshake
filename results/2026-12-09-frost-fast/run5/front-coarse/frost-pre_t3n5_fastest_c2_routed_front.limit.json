@@ -1,0 +1,14 @@
+{
+  "scheme": "frost",
+  "t": 3,
+  "n": 5,
+  "precompute": true,
+  "policy": "fastest",
+  "cores_per_signer": 2,
+  "layout": "routed",
+  "frost_lock": "coarse",
+  "frost_impl": "library",
+  "front": true,
+  "sustained_rate": 6743,
+  "unsustained_rate": 6916
+}

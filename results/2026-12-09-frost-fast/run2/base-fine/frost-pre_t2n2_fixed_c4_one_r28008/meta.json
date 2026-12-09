@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 280080,
+  "commit": "2d13baf0",
+  "started_unix": 1796808914.6010358,
+  "loadavg_before": [
+    11.09423828125,
+    7.6123046875,
+    7.138671875
+  ],
+  "rate": 28008,
+  "rate_per_generator": 3501.0,
+  "seconds": 10,
+  "load_wall_s": 10.648920059204102,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    8.658341,
+    8.695234,
+    8.670688,
+    8.637457000000001,
+    8.654037,
+    8.64197,
+    8.716679,
+    8.659007
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    41.447918,
+    41.481629999999996
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 92334,
+        "items": 285879,
+        "wait_ns": 3345803,
+        "hold_ns": 38903433355
+      },
+      "sign": {
+        "requests": 280120,
+        "items": 280120,
+        "wait_ns": 29419224,
+        "hold_ns": 101522356976
+      }
+    },
+    {
+      "commit": {
+        "requests": 102843,
+        "items": 286188,
+        "wait_ns": 3858590,
+        "hold_ns": 46435788585
+      },
+      "sign": {
+        "requests": 280120,
+        "items": 280120,
+        "wait_ns": 10491690,
+        "hold_ns": 130959605227
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.759706258773804,
+  "loadavg_after": [
+    10.998046875,
+    7.775390625,
+    7.20068359375
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "fast",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 634720,
+  "commit": "2d13baf0",
+  "started_unix": 1796807932.595579,
+  "loadavg_before": [
+    11.015625,
+    8.24169921875,
+    6.99560546875
+  ],
+  "rate": 63472,
+  "rate_per_generator": 7934.0,
+  "seconds": 10,
+  "load_wall_s": 11.228723287582397,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    10.375753,
+    10.43049,
+    10.336736,
+    10.921405,
+    10.485989,
+    10.588091,
+    10.541131,
+    10.540795000000001
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    43.973906,
+    44.242954
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 459292,
+        "items": 640597,
+        "wait_ns": 0,
+        "hold_ns": 15524037527
+      },
+      "sign": {
+        "requests": 634760,
+        "items": 634760,
+        "wait_ns": 0,
+        "hold_ns": 30001900396
+      }
+    },
+    {
+      "commit": {
+        "requests": 481009,
+        "items": 640894,
+        "wait_ns": 0,
+        "hold_ns": 15770923602
+      },
+      "sign": {
+        "requests": 634760,
+        "items": 634760,
+        "wait_ns": 0,
+        "hold_ns": 30853696009
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.348102807998657,
+  "loadavg_after": [
+    11.388671875,
+    8.41455078125,
+    7.06591796875
+  ]
+}

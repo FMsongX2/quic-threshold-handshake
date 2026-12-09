@@ -13,6 +13,9 @@
 3. 범위를 줄인 뒤에는 무엇이 한계를 정하는가.
 4. lock의 종류와 cache line 배치가 처리율을 가르는 조건은 무엇이고, signer는 그 조건에 드는가.
 5. coordinator에도 같은 lock이 있다. 이전 측정에서 원인을 가르지 못한 coordinator process 하나의 한계가 이 lock에서 나왔는가.
+6. 위의 측정이 가리킨 곳을 고친 구현은 얼마나 더 나은가.
+
+1~5는 알려진 기법을 이 system에 적용해 측정한 것이다(4절, 5절). library의 공유 hasher 문제는 library 저장소에 이미 보고되어 있었다([bytemare/frost #30](https://github.com/bytemare/frost/pull/30)). 6은 그 측정을 바탕으로 만든 구현의 결과다(6절).
 
 ## 2. 구현
 
@@ -180,7 +183,7 @@ core의 위치와 다른 process를 가르는 측정이다. thread 8개이고 `s
 - core를 나눠 쓸 때의 손실은 collection이 잦을수록 컸다. 빈 반복 하나와 core 8개를 나눠 쓰면 `GOGC` off에서 0.88배, 400에서 0.87배, 100에서 0.82배였다. thread 9개가 core 8개를 고르게 나누면 0.89배다.
 - 다른 사용자의 process가 어느 core에 있었는지는 기록하지 않았다. core 8~15와 4~11의 줄은 값이 빈 반복 조건과 같다는 데서 나온 추정이다.
 
-thread 12개와 16개의 손실에는 두 가지가 겹쳐 있다. thread 수에 비례해 잦아진 collection, 그리고 다른 process와 나눠 쓴 core다. 16개에서 collection을 끄면 쓰지 않은 CPU가 6.2개에서 1.1개로 줄었으므로 대부분은 collection 쪽이다. 다른 process가 없는 16 core에서는 측정하지 못했다.
+thread 12개와 16개의 손실에는 두 가지가 겹쳐 있다. thread 수에 비례해 잦아진 collection, 그리고 다른 process와 나눠 쓴 core다. 16개에서 collection을 끄면 쓰지 않은 CPU가 6.2개에서 1.1개로 줄었으므로 대부분은 collection 쪽이다. 뒤에 다른 process가 없는 상태에서 같은 구조를 다시 측정했고(6.2절), 그때에도 thread 12개에 9.28 ± 1.47배, 16개에 9.79 ± 0.89배였으며 CPU 1.9개분과 5.0개분을 쓰지 않았다. 손실은 다른 process가 없어도 생긴다.
 
 ### 4.6 coordinator가 share를 합치는 계산
 
@@ -264,9 +267,117 @@ process를 나눈 구성은 한 서명의 commitment와 sign 요청을 같은 pr
 | front: fine / coarse (process 둘) | 1.17 ± 0.09 | 1.18 ± 0.15 |
 | front: fine의 process 하나 / coarse | 1.21 ± 0.03 | 1.20 ± 0.04 |
 
-## 6. 예측과 판정
+## 6. 공유를 없앤 구현
 
-측정 전에 적은 예측이다. 1~5는 개발 장비 시험의 예측이고 판정은 [worklog.md](worklog.md)에 있다. 10~12는 개발 장비에서 표 시험을 1초씩 돌려 본 뒤에, 13~17은 측정 host에서 signer 시험을 1초씩 돌려 본 뒤에, 18~21은 앞선 측정의 결과를 본 뒤에 적었다.
+### 6.1 설계
+
+4절과 5절이 가리킨 것은 넷이다. nonce 표의 lock은 한계가 아니다. thread 8개 너머의 한계는 thread들이 함께 쓰는 heap이다. coordinator는 signer들이 이미 계산한 group commitment를 다시 계산한다. 나머지는 계산 자체다. 이 넷을 고친 signer를 `harness/fastfrost`에 만들었다. RFC 9591의 FROST(Ed25519, SHA-512)이고, 만드는 signature share는 RFC가 정한 값 그대로다. 달라진 것은 상태를 두는 곳과 계산 방법이다.
+
+| 바꾼 것 | 내용 |
+| --- | --- |
+| nonce를 저장하지 않는다 | commitment마다 번호를 주고, nonce 둘을 process의 비밀 seed, key share, 번호에서 hash로 유도한다. commitment를 만들 때 한 번, 서명할 때 한 번 더 계산한다. 표에 넣을 비밀이 없다. |
+| lock 없는 사용 표시 | commitment마다 word 둘을 둔다. 하나는 번호와 사용 여부이고 하나는 commitment의 tag다. `Sign`은 compare-and-swap 한 번으로 번호를 차지하므로, 같은 commitment를 든 호출 가운데 하나만 서명한다. 번호를 slot 수로 나눈 나머지가 slot의 위치이고, slot 수만큼 새 번호가 나가면 옛 commitment는 만료된다. |
+| 함께 쓰는 counter를 줄인다 | 번호를 thread마다 64개씩 받아 쓴다. |
+| heap 할당 없음 | 호출 하나가 쓰는 값을 모두 stack에 둔다. |
+| group commitment의 계산 | signer 자신의 몫 D + ρE는 nonce에서 (d + ρe)B로 한 번에 계산한다. 비밀 값이므로 constant-time fixed-base 곱셈이다. 다른 signer의 몫은 공개 값이므로 variable-time 곱셈을 쓴다. |
+| coordinator가 다시 계산하지 않는다 | signer가 share와 함께 자기가 계산한 group commitment를 돌려준다. coordinator는 그 값이 signer마다 같은지 보고 share를 더해 서명을 만든다. commitment는 점으로 풀지 않고 받은 byte 그대로 signer에게 넘긴다. 합친 서명은 이전처럼 표준 library로 검증하므로, signer가 틀린 값을 주면 검증이 실패한다. signer들의 값이 서로 다르면 이전 방식으로 계산한다. |
+
+알려진 것과 아닌 것을 나눈다. variable-time 곱셈으로 FROST를 빠르게 하는 것은 알려져 있다(Zcash Foundation, "Speeding up FROST with multi-scalar multiplication", 2023). nonce를 유도하는 방식도 다른 구현에 있다. coordinator가 signer의 group commitment를 받아 쓰는 것, 그리고 이 다섯을 thread가 서로 쓰는 memory가 없도록 묶은 것은 찾아본 범위에서 같은 것을 찾지 못했다. 찾아본 범위는 검색 몇 번이다.
+
+확인한 것은 다음과 같다(`harness/fastfrost`와 `harness/internal/tsig`의 시험).
+
+- signature share를 frost library가 signer의 public key share로 하나씩 검증한다. fastfrost signer와 library signer를 한 session에 섞은 경우도 통과한다.
+- 같은 commitment로 동시에 부른 `Sign` 16개 가운데 하나만 성공한다.
+- 자기 commitment가 바뀐 list와 형식이 틀린 list는 거절하고, 그때 commitment를 소모하지 않는다.
+- 만료된 commitment는 거절한다.
+- `Commit`과 `Sign`의 heap 할당이 0이다.
+- service에서 서명 200개를 겹쳐 만들어 표준 library로 검증한다. race detector에서 경고가 없다.
+
+### 6.2 library 수준
+
+4.1절과 같은 시험이다. 이 측정 때에는 host에 다른 process가 없었다(그 밖의 CPU 사용 0.23개분 이하). fast-locked는 fastfrost에서 사용 표시만 `sync.Mutex`와 map으로 바꾼 것이다. fastfrost는 다른 signer의 commitment를 `Sign`마다 byte에서 풀고, library 쪽 시험은 이미 푼 값을 받는다. 그만큼 fastfrost에 불리한 비교다.
+
+| 구현 | thread 1개 | 2개 | 4개 | 8개 | 12개 | 16개 |
+| --- | --- | --- | --- | --- | --- | --- |
+| library, 전역 lock | 8,741 ± 57 | 8,658 (0.99) | 8,634 (0.99) | 8,614 (0.99) | 8,688 (0.99) | 8,668 (0.99) |
+| library, nonce 표만 lock | 8,731 ± 57 | 17,336 (1.99) | 33,939 (3.89) | 65,635 ± 495 (7.52 ± 0.03) | 80,970 ± 12,554 (9.28 ± 1.47) | 85,497 ± 7,651 (9.79 ± 0.89) |
+| fast-locked | 18,228 ± 69 | 36,237 (1.99) | 71,585 (3.93) | 139,790 ± 699 (7.67 ± 0.06) | 194,573 ± 7,028 (10.68 ± 0.42) | 264,266 ± 3,351 (14.50 ± 0.20) |
+| fastfrost | 18,254 ± 69 | 36,300 (1.99) | 71,463 (3.91) | 140,025 ± 534 (7.67 ± 0.04) | 207,517 ± 1,226 (11.37 ± 0.09) | 271,624 ± 248 (14.88 ± 0.06) |
+
+- thread 16개에서 fastfrost는 초당 271,624개로, nonce 표만 잠근 library의 3.18배, 전역 lock의 31배다.
+- fastfrost는 thread 16개까지 CPU를 모두 썼고(16.00개분) collection이 한 번도 없었다. nonce 표만 잠근 library는 thread 16개에서 collection이 초당 316번이었고 CPU를 11.0개분만 썼다.
+- 얻은 것을 나누면 다음과 같다. thread 1개의 2.09배는 계산 방법에서 왔다. thread 16개에서 1개 대비 비가 9.79배에서 14.88배로 오른 것(1.52배)은 heap을 쓰지 않는 데서 왔다. 둘을 곱하면 3.18배다.
+- lock 없는 사용 표시는 thread 8개까지 차이를 만들지 않았다(fast-locked와 0.2% 안). 12개에서 6.7%, 16개에서 2.8% 높았다. fast-locked는 그때 CPU를 0.8개분, 0.3개분 쓰지 않았다.
+
+사용 표시만 떼어 측정한 값이다(4.3절의 시험, 초당 백만 쌍). slots는 fastfrost의 구조이고 slots-counter는 번호를 매번 함께 쓰는 counter에서 받는 것이다.
+
+| 구현 | thread 1개 | 2개 | 4개 | 8개 | 12개 | 16개 |
+| --- | --- | --- | --- | --- | --- | --- |
+| single, `sync.Mutex` | 34.7 | 28.6 | 19.6 | 14.4 ± 0.9 | 7.2 | 8.5 |
+| striped, `sync.Mutex` | 34.6 | 33.0 | 42.3 | 56.7 ± 5.7 | 31.6 | 45.2 ± 15.0 |
+| slots-counter | 49.0 | 30.7 | 32.2 | 37.6 ± 2.3 | 23.1 | 26.5 |
+| slots | 47.6 | 45.1 ± 8.4 | 48.3 ± 5.9 | 47.9 ± 19.1 | 37.1 ± 3.9 | 42.8 ± 6.7 |
+
+- slot 표는 thread 1개에서 map과 lock의 1.37배였고, thread 8개에서 lock 하나짜리 표의 3.3배였다.
+- thread를 늘려도 slot 표의 처리율은 오르지 않았다. lock은 없지만 slot을 다음 바퀴에 다른 thread가 쓰므로 cache line이 thread 사이를 오간다. 64개로 나눈 lock 표보다 높지 않았다.
+- 번호를 함께 쓰는 counter에서 받으면 thread 2개에서 0.63배로 내려갔다. 64개씩 받으면 0.95배였다.
+- 이 차이들은 연산 하나가 수십 ns일 때의 것이다. signer의 서명 하나는 fastfrost에서 약 55 μs여서 4.4절의 경계 안쪽에 있다.
+
+coordinator의 계산이다. share 3개를 lock 아래에서 합치면 thread 수와 무관하게 초당 11,081~11,222번, lock 없이 thread 8개에 84,535번이었다. group commitment를 받아 share만 더하면 thread 하나에 초당 1,319만 번이었다.
+
+### 6.3 service
+
+`harness/campaigns/fast.sh`로 측정했다. 방법은 5절과 같고 다섯 회차다. coordinator의 code가 바뀌었으므로(commitment를 byte로 들고 있다) 네 방식을 모두 같은 실행 file로 측정했다.
+
+| 방식 | signer | coordinator |
+| --- | --- | --- |
+| coarse | library, 전역 lock. CPU가 여럿이면 CPU마다 process | library, 전역 lock |
+| fine | library, nonce 표만 lock. process 하나 | library, lock 없음 |
+| fast-signer | fastfrost. process 하나 | fine과 같다 |
+| fast | fastfrost. process 하나 | group commitment를 받아 쓴다 |
+
+FROST (2, 2), coordinator process 8개의 서명 한계다.
+
+| 방식 | signer의 CPU | 초당 서명 | CPU 1개 대비 | 서명당 signer CPU 시간 |
+| --- | --- | --- | --- | --- |
+| coarse | 1개 | 7,219 ± 36 | 1.00 | 0.143 ms |
+| fine | 1개 | 7,219 ± 36 | 1.00 | 0.143 ms |
+| fine | 2개 | 14,219 ± 237 | 1.97 ± 0.03 | 0.142 ms |
+| fine | 4개 | 27,309 ± 487 | 3.78 ± 0.05 | 0.147 ms |
+| fast | 1개 | 16,242 ± 81 | 1.00 | 0.063 ms |
+| fast | 2개 | 30,728 ± 852 | 1.89 ± 0.05 | 0.065 ms |
+| fast | 4개 | 60,216 ± 299 | 3.71 ± 0.00 | 0.067 ms |
+
+fast는 같은 CPU에서 fine의 2.25배(1개), 2.16 ± 0.06배(2개), 2.21 ± 0.03배(4개)였다. 5.2절에서 측정한, process 하나에 전역 lock인 구성의 CPU 4개 값(7,480개)에 대해서는 8.1배다.
+
+coordinator process 하나, 그리고 handshake다.
+
+| 단계 | 방식 | 한계 | coarse 대비 | fine 대비 | coordinator 또는 front server가 쓴 CPU | 가장 바쁜 signer가 쓴 CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| onecoord, FROST (2, 2) 서명 | coarse | 14,867 ± 75 | 1.00 | | 2.69 | 2.22 / 4 |
+| | fine | 26,224 ± 323 | 1.76 ± 0.03 | 1.00 | 6.32 | 3.94 / 4 |
+| | fast-signer | 53,861 ± 983 | 3.62 ± 0.06 | 2.05 ± 0.06 | 12.90 | 3.77 / 4 |
+| | fast | 57,234 ± 288 | 3.85 ± 0.00 | 2.18 ± 0.03 | 5.96 | 3.95 / 4 |
+| coord, FROST (3, 5) fastest 서명 | coarse | 9,835 ± 167 | 1.00 | | 2.33 | 1.79 / 2 |
+| | fine | 10,774 ± 133 | 1.10 ± 0.02 | 1.00 | 3.19 | 1.94 / 2 |
+| | fast-signer | 20,105 ± 908 | 2.04 ± 0.10 | 1.87 ± 0.10 | 6.48 | 1.86 / 2 |
+| | fast | 19,330 ± 1,584 | 1.97 ± 0.17 | 1.79 ± 0.15 | 2.51 | 1.79 / 2 |
+| front, FROST (3, 5) fastest handshake | coarse | 6,803 ± 77 | 1.00 | | 4.52 | 1.27 / 2 |
+| | fine | 8,371 ± 94 | 1.23 ± 0.00 | 1.00 | 5.78 | 1.52 / 2 |
+| | fast-signer | 8,544 ± 42 | 1.26 ± 0.02 | 1.02 ± 0.01 | 5.79 | 0.83 / 2 |
+| | fast | 11,008 ± 54 | 1.62 ± 0.02 | 1.32 ± 0.02 | 5.69 | 1.04 / 2 |
+
+- 서명의 한계는 signer가 정했고, signer를 바꾼 만큼 올랐다. FROST (2, 2)에서 coordinator process 하나로 초당 57,234개(coarse의 3.85배), FROST (3, 5) fastest에서 19,330개(1.97배)였다.
+- coordinator가 group commitment를 받아 쓰면 서명 하나에 드는 coordinator의 CPU 시간이 0.24 ms에서 0.10 ms로 줄었다(FROST (2, 2), 12.90개분에서 5.96개분). 서명의 한계는 6% 올랐거나(FROST (2, 2)) 그대로였다(FROST (3, 5), 0.96 ± 0.12배). 그 단계의 한계는 signer였다.
+- handshake에서는 반대였다. signer만 바꾸면 2%만 올랐고(fine의 1.02배), coordinator까지 바꾸자 1.32 ± 0.02배가 됐다. handshake의 한계는 front server의 CPU이고(thread 6개 가운데 5.7~5.8개분), coordinator는 front server 안에 있다. coordinator의 일을 줄인 것이 handshake에 쓸 CPU가 됐다.
+- handshake의 한계는 coarse의 6,803개에서 11,008개가 됐다(1.62 ± 0.02배). 이때 client도 thread 6개 가운데 5.7개분을 썼다. fast의 handshake 한계에는 측정 도구인 client의 한계가 섞였을 수 있다.
+- coarse와 fine의 값은 5절의 같은 구성과 5% 안에서 같고 대부분 조금 높다. host에 다른 process가 없었고 coordinator의 code가 바뀌었다. 방식 사이의 비교는 이 절의 값끼리 한다.
+
+이 측정에서는 모든 회차에 조건을 시작하기 전의 1분 load average가 12를 넘은 조건이 있었다(최대 13.6~16.8). 같은 campaign의 바로 앞 조건이 CPU를 16개분 가까이 쓴 뒤다. 측정을 시작하기 전의 load average는 0.04였다. 회차를 빼지 않았다.
+
+## 7. 예측과 판정
+
+측정 전에 적은 예측이다. 1~5는 개발 장비 시험의 예측이고 판정은 [worklog.md](worklog.md)에 있다. 10~12는 개발 장비에서 표 시험을 1초씩 돌려 본 뒤에, 13~17은 측정 host에서 signer 시험을 1초씩 돌려 본 뒤에, 18~21은 앞선 측정의 결과를 본 뒤에, 22~30은 개발 장비에서 fastfrost를 돌려 본 뒤에 적었다.
 
 | 예측 | 결과 | 판정 |
 | --- | --- | --- |
@@ -286,23 +397,37 @@ process를 나눈 구성은 한 서명의 commitment와 sign 요청을 같은 pr
 | 19. 쉰 CPU는 collector가 모든 thread를 세운 시간으로 설명된다(0.7~1.3배). | 0.12배(12개), 0.16배(16개) | 틀림 |
 | 20. core 8~15의 thread 8개는 `GOGC=off`에서 core 0~7의 값과 5% 안이다. | 7.6% 낮음 | 틀림. core를 다른 process와 나눠 쓴 손실이 collection과 무관하게도 있었다. |
 | 21. 빈 반복 하나와 core 8개를 나눠 쓰면 `GOGC=off`에서 0.85~0.93배이고 기본 설정에서는 0.80배 이하다. | 0.88배, 0.82배 | 첫째는 맞음. 둘째는 틀림. collection이 손실을 키우기는 했으나 예측보다 작았다. |
+| 22. library 수준, thread 1개: fastfrost는 nonce 표만 잠근 library의 1.5배 이상이다. | 2.09배 | 맞음 |
+| 23. fastfrost는 collector의 기본 설정에서 thread 8개에 1개의 7.5배 이상, 16개에 13배 이상이다. collection 횟수는 0이다. | 7.67 ± 0.04배, 14.88 ± 0.06배, 0번 | 맞음 |
+| 24. fastfrost와 fast-locked의 차이는 thread 8개 이하에서 3% 안이다. | 0.2% 안. 12개에서 6.7%, 16개에서 2.8% | 맞음 |
+| 25. 표만: slots는 thread 1개에서 single의 2배 이상이다. thread 8개에서 single의 2배 이상이고 slots-counter보다 높다. | 1.37배. 3.3배, 47.9 ± 19.1과 37.6 ± 2.3(백만 쌍) | 첫째는 틀림. 둘째는 맞음. 셋째는 평균만 높고 신뢰구간이 겹친다. |
+| 26. share를 더하기만 하는 계산은 thread 1개에 초당 100만 번 이상이다. | 1,319만 번 | 맞음 |
+| 27. service, base: fast는 CPU 1개에서 fine의 1.4배 이상이고 CPU 4개에서 1개의 3.5배 이상이다. 서명당 signer CPU 시간은 0.10 ms 이하다. | 2.25배, 3.71배, 0.063~0.067 ms | 맞음 |
+| 28. service, onecoord: fast는 fine의 1.3배 이상이다. coarse는 14,158개의 10% 안이다. | 2.18 ± 0.03배. 14,867개(5.0% 높음) | 맞음 |
+| 29. service, coord: fast는 fine의 1.3배 이상이다. | 1.79 ± 0.15배 | 맞음 |
+| 30. service, front: fast의 handshake 한계는 fine의 1.15배 이상이고 fast-signer보다 높다. | 1.32 ± 0.02배. 11,008개와 8,544개 | 맞음 |
 
-## 7. 한계
+## 8. 한계
 
-- host를 다른 사용자와 함께 썼다. thread 12개와 16개의 library 수준 값은 다른 process와 core를 나눠 쓴 조건이다. 다른 process가 없는 16 core에서는 측정하지 못했다.
-- thread 12개와 16개에서 CPU를 쓰지 않은 시간의 내용을 가르지 못했다. collection을 줄이면 사라진다는 것까지만 확인했다. `perf`를 쓸 수 없었다.
+- 4절의 측정은 host를 다른 사용자와 함께 쓴 때의 것이다. thread 12개와 16개의 값은 다른 process와 core를 나눠 쓴 조건이다. 6.2절의 측정 때에는 다른 process가 없었다.
+- thread 12개와 16개에서 CPU를 쓰지 않은 시간의 내용을 가르지 못했다. collection을 줄이거나 heap을 쓰지 않으면 사라진다는 것까지만 확인했다. `perf`를 쓸 수 없었다.
 - Go의 결과다. `sync.Mutex`는 기다리는 thread를 재우고, spinlock 셋은 goroutine이 CPU를 내놓지 않고 돈다. backoff의 빈 반복은 `pause`가 아니고 그보다 짧다. C로 쓴 수업 숙제의 값과 직접 비교하지 않는다.
 - 표 시험은 넣고 지우기만 하고, 식별자가 고르게 퍼져 있으며, stripe 수는 64 하나만 측정했다.
 - 4.4절의 "core 900~4,000개"는 측정한 두 값을 나눈 계산이다.
-- library의 patch는 library의 시험, race detector, 같은 commitment의 동시 `Sign` 시험으로 확인했다. 보안 검토를 받은 것이 아니다. `Sign`이 검증에 실패했을 때의 동작이 원래와 다르다(2.2절).
+- library의 patch와 fastfrost는 시험으로만 확인했다. 보안 검토를 받은 것이 아니다. patch는 `Sign`이 검증에 실패했을 때의 동작이 원래와 다르다(2.2절).
+- fastfrost가 nonce를 유도하는 방식은 RFC 9591의 방식(nonce마다 새 난수)과 다르다. 안전성은 process의 seed가 드러나지 않고 번호가 되풀이되지 않는다는 데 의존한다. variable-time 곱셈은 공개 값에만 쓰지만, 비밀 값의 연산이 constant-time인지는 쓰는 library(`filippo.io/edwards25519`)에 달려 있다.
+- fastfrost는 Ed25519만, signer 16명까지만 다룬다. commitment는 번호가 약 100만 개 나아가면 만료된다. message가 약 450 byte를 넘으면 heap을 쓴다.
+- coordinator가 받아 쓰는 group commitment는 signer가 틀리게 줄 수 있다. 그때 합친 서명의 검증이 실패하고 서명은 나가지 않는다. 틀린 값을 준 signer를 가려내는 절차는 만들지 않았다.
 - service 측정은 이전 단계와 같은 한계가 있다. host 한 대의 loopback이고, 조건은 10초이며, signer의 CPU는 FROST (2, 2)에서 4개, (3, 5)에서 2개까지다.
-- service 측정에서 회차를 빼는 규칙을 미리 정하지 않았다(5.4절).
-- lock의 범위를 줄이는 것과 여기서 쓴 lock들은 알려진 기법이다. 이 문서가 더한 것은 이 system에서 그 기법들이 처리율을 바꾸는 곳과 바꾸지 않는 곳을 측정한 값이다.
+- service 측정에서 회차를 빼는 규칙을 미리 정하지 않았다(5.4절, 6.3절). fast의 handshake 한계에서는 client가 CPU를 거의 다 썼다.
+- hedge, 묶음 요청, signer의 process를 나눈 구성은 fastfrost로 측정하지 않았다.
+- lock의 범위를 줄이는 것, 여기서 쓴 lock들, variable-time 곱셈은 알려진 기법이다. 4절과 5절이 더한 것은 이 system에서 그 기법들이 처리율을 바꾸는 곳과 바꾸지 않는 곳을 측정한 값이고, 6절이 더한 것은 그 측정에 따라 공유를 없앤 구현과 그 결과다.
 
-## 8. 설계에 주는 영향
+## 9. 설계에 주는 영향
 
 - FROST signer의 한계는 lock의 종류가 아니라 범위에서 나왔다. 전역 lock을 spinlock으로 바꾸면 처리율은 그대로이고 CPU만 thread 수만큼 쓴다. library가 공유하는 상태 셋을 고치면 process 하나가 CPU 4개에서 3.75배가 되고, process를 CPU마다 나눈 구성과 같아진다.
-- nonce 표의 lock은 `sync.Mutex` 하나로 충분하다. lock의 종류, 표를 나누는 것, cache line 배치는 두 연산 사이의 일이 10 μs보다 짧을 때 처리율을 갈랐고, 서명 하나는 약 117 μs다.
-- lock 밖으로 계산을 꺼낼 때에는 nonce를 찾는 일과 지우는 일을 한 번에 해야 한다. 둘이 떨어지면 같은 nonce로 두 번 서명할 수 있다.
-- coordinator의 합치는 계산에는 lock이 필요 없다. lock을 없애면 coordinator process 하나의 한계가 FROST (2, 2)에서 1.92배가 됐고, 그 뒤의 한계는 signer의 CPU(서명)와 front server의 CPU(handshake)였다.
-- process 하나에 thread를 8개 넘게 주려면 garbage collection을 줄인다. thread 16개에서 `GOGC`를 400으로 올리면 1.42배, memory limit만 두면 1.60배였다. heap을 함께 쓰는 process는 다른 일과 core를 나눠 쓸 때 손실이 더 컸다. process를 나누는 구성은 heap이 따로여서 이 문제가 없다.
+- nonce 표의 lock은 `sync.Mutex` 하나로 충분하다. lock의 종류, 표를 나누는 것, cache line 배치, lock 없는 구조는 두 연산 사이의 일이 10 μs보다 짧을 때 처리율을 갈랐고, 서명 하나는 55~117 μs다. lock을 없앤 것만으로는 thread 8개까지 처리율이 오르지 않았다.
+- lock 밖으로 계산을 꺼낼 때에는 nonce를 찾는 일과 지우는 일을 한 번에 해야 한다. 둘이 떨어지면 같은 nonce로 두 번 서명할 수 있다. compare-and-swap 한 번으로도 같은 보장을 얻는다.
+- thread 8개 너머에서 처리율을 정한 것은 lock이 아니라 함께 쓰는 heap이었다. `GOGC`를 올리거나 memory limit만 두면 thread 16개에서 1.42~1.60배가 되고, heap을 쓰지 않게 만들면 설정 없이 thread 16개가 1개의 14.88배가 된다.
+- coordinator는 signer가 계산한 group commitment를 받아 쓰면 된다. 서명이 한계인 구성에서는 coordinator의 CPU를 절반 아래로 줄이고, front server가 한계인 handshake에서는 한계를 1.29배 올렸다. signer만 빠르게 하는 것은 handshake의 한계를 2%만 올렸다.
+- 세 단계를 거친 값은 다음과 같다. signer process 하나에 CPU 4개인 서명 한계가 초당 7,480개에서 27,309개, 60,216개가 됐다. coordinator process 하나의 FROST (2, 2) 서명 한계가 14,867개에서 26,224개, 57,234개가 됐다. FROST (3, 5) fastest의 handshake 한계가 6,803개에서 8,371개, 11,008개가 됐다.

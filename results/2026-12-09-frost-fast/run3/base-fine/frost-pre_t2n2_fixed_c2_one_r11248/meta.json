@@ -1,0 +1,116 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 2,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "4",
+      "5"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 112480,
+  "commit": "2d13baf0",
+  "started_unix": 1796810641.6714492,
+  "loadavg_before": [
+    4.11669921875,
+    5.3876953125,
+    6.53271484375
+  ],
+  "rate": 11248,
+  "rate_per_generator": 1406.0,
+  "seconds": 10,
+  "load_wall_s": 10.374863862991333,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    2.9285069999999997,
+    2.9324689999999998,
+    2.9210589999999996,
+    2.9309309999999997,
+    2.944197,
+    2.940678,
+    2.9572890000000003,
+    2.953333
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    16.562798,
+    16.559283999999998
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 456,
+        "items": 116736,
+        "wait_ns": 16040,
+        "hold_ns": 8208992827
+      },
+      "sign": {
+        "requests": 112520,
+        "items": 112520,
+        "wait_ns": 3909018,
+        "hold_ns": 10868736067
+      }
+    },
+    {
+      "commit": {
+        "requests": 456,
+        "items": 116736,
+        "wait_ns": 16410,
+        "hold_ns": 8875901871
+      },
+      "sign": {
+        "requests": 112520,
+        "items": 112520,
+        "wait_ns": 4278800,
+        "hold_ns": 26399911308
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.47980785369873,
+  "loadavg_after": [
+    5.08251953125,
+    5.5556640625,
+    6.57568359375
+  ]
+}

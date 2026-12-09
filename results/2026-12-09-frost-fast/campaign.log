@@ -1,0 +1,767 @@
+== run1 coarse 17:53:31
+done frost-pre_t2n2_fixed_c1_one_r5472 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8208 failed=0 12.3s
+done frost-pre_t2n2_fixed_c1_one_r6704 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7416 failed=0 10.9s
+done frost-pre_t2n2_fixed_c1_one_r7048 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7232 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 7232, "unsustained_rate": 7416}
+done frost-pre_t2n2_fixed_c4_routed_r18245 failed=0 13.3s
+done frost-pre_t2n2_fixed_c4_routed_r12163 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_routed_r14897 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r16486 failed=0 12.1s
+done frost-pre_t2n2_fixed_c4_routed_r15671 failed=0 11.5s
+done frost-pre_t2n2_fixed_c4_routed_r15279 failed=0 11.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 14897, "unsustained_rate": 15279}
+done frost-pre_t3n5_fastest_c2_routed_r4561 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r6842 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10263 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_r8380 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9274 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9756 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10006 failed=0 14.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 10006, "unsustained_rate": 10263}
+done frost-pre_t3n5_fastest_c2_routed_front_r2281 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r3422 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r5133 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7700 failed=0 17.1s
+done frost-pre_t3n5_fastest_c2_routed_front_r6287 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6958 failed=0 14.9s
+done frost-pre_t3n5_fastest_c2_routed_front_r6614 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6784 failed=0 14.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": true, "sustained_rate": 6784, "unsustained_rate": 6958}
+== run1 fine 17:59:53
+done frost-pre_t2n2_fixed_c1_one_r5472 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8208 failed=0 12.0s
+done frost-pre_t2n2_fixed_c1_one_r6704 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7416 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7048 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7232 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 7232, "unsustained_rate": 7416}
+done frost-pre_t2n2_fixed_c2_one_r10944 failed=0 10.4s
+done frost-pre_t2n2_fixed_c2_one_r16416 failed=0 12.2s
+done frost-pre_t2n2_fixed_c2_one_r13400 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r14832 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r14096 failed=0 10.4s
+done frost-pre_t2n2_fixed_c2_one_r14456 failed=0 10.5s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 14456, "unsustained_rate": 14832}
+done frost-pre_t2n2_fixed_c4_one_r21896 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r32848 failed=0 13.3s
+done frost-pre_t2n2_fixed_c4_one_r26816 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r29680 failed=0 11.7s
+done frost-pre_t2n2_fixed_c4_one_r28208 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r27504 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 27504, "unsustained_rate": 28208}
+done frost-pre_t2n2_fixed_c4_one_r21894 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r32841 failed=0 13.6s
+done frost-pre_t2n2_fixed_c4_one_r26815 failed=0 10.4s
+done frost-pre_t2n2_fixed_c4_one_r24230 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r25490 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26144 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 26144, "unsustained_rate": 26815}
+done frost-pre_t3n5_fastest_c2_one_r5473 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r8210 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r12315 failed=0 13.7s
+done frost-pre_t3n5_fastest_c2_one_r10055 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r11128 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_r10578 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r10850 failed=0 12.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 10850, "unsustained_rate": 11128}
+done frost-pre_t3n5_fastest_c2_one_front_r2737 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r4106 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r6159 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r9238 failed=37 42.4s
+done frost-pre_t3n5_fastest_c2_one_front_r7543 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8348 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8782 failed=5 41.6s
+done frost-pre_t3n5_fastest_c2_one_front_r8562 failed=0 14.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": true, "sustained_rate": 8348, "unsustained_rate": 8562}
+== run1 fast-signer 18:09:07
+done frost-pre_t2n2_fixed_c4_one_r32841 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r49262 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r73893 failed=0 18.8s
+done frost-pre_t2n2_fixed_c4_one_r60333 failed=0 14.7s
+done frost-pre_t2n2_fixed_c4_one_r54517 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r57351 failed=0 13.0s
+done frost-pre_t2n2_fixed_c4_one_r55916 failed=0 12.6s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 54517, "unsustained_rate": 55916}
+done frost-pre_t3n5_fastest_c2_one_r8210 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12315 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18472 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r27708 failed=0 17.9s
+done frost-pre_t3n5_fastest_c2_one_r22623 failed=0 13.1s
+done frost-pre_t3n5_fastest_c2_one_r20442 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r21505 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_r20967 failed=0 12.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 20442, "unsustained_rate": 20967}
+done frost-pre_t3n5_fastest_c2_one_front_r4105 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6158 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9237 failed=15 39.1s
+done frost-pre_t3n5_fastest_c2_one_front_r7542 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8347 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r8781 failed=2 39.4s
+done frost-pre_t3n5_fastest_c2_one_front_r8561 failed=0 12.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": true, "sustained_rate": 8561, "unsustained_rate": 8781}
+== run1 fast 18:15:05
+done frost-pre_t2n2_fixed_c1_one_r8208 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r12312 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r18464 failed=0 12.3s
+done frost-pre_t2n2_fixed_c1_one_r15080 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16688 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r15864 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16272 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 16272, "unsustained_rate": 16688}
+done frost-pre_t2n2_fixed_c2_one_r16424 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r24640 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r36960 failed=0 12.8s
+done frost-pre_t2n2_fixed_c2_one_r30176 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r33400 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_one_r31744 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r32560 failed=0 11.0s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 31744, "unsustained_rate": 32560}
+done frost-pre_t2n2_fixed_c4_one_r32840 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r49264 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r73896 failed=0 13.9s
+done frost-pre_t2n2_fixed_c4_one_r60336 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r66776 failed=0 12.2s
+done frost-pre_t2n2_fixed_c4_one_r63472 failed=0 11.3s
+done frost-pre_t2n2_fixed_c4_one_r61888 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 60336, "unsustained_rate": 61888}
+done frost-pre_t2n2_fixed_c4_one_r32841 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r49262 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r73893 failed=0 16.4s
+done frost-pre_t2n2_fixed_c4_one_r60333 failed=0 12.2s
+done frost-pre_t2n2_fixed_c4_one_r54517 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r57351 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58823 failed=0 11.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 57351, "unsustained_rate": 58823}
+done frost-pre_t3n5_fastest_c2_one_r8210 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12315 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18472 failed=0 12.1s
+done frost-pre_t3n5_fastest_c2_one_r15083 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r16692 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r17559 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18010 failed=0 12.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 18010, "unsustained_rate": 18472}
+done frost-pre_t3n5_fastest_c2_one_front_r4105 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6158 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9237 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r13856 failed=4135 45.5s
+done frost-pre_t3n5_fastest_c2_one_front_r11313 failed=0 17.0s
+done frost-pre_t3n5_fastest_c2_one_front_r10222 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r10754 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r11030 failed=0 12.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": true, "sustained_rate": 11030, "unsustained_rate": 11313}
+== run2 coarse 18:24:43
+done frost-pre_t2n2_fixed_c1_one_r6656 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r9984 failed=0 15.5s
+done frost-pre_t2n2_fixed_c1_one_r8152 failed=0 12.4s
+done frost-pre_t2n2_fixed_c1_one_r7368 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7000 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r7184 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 7184, "unsustained_rate": 7368}
+done frost-pre_t2n2_fixed_c4_routed_r22189 failed=0 16.1s
+done frost-pre_t2n2_fixed_c4_routed_r14793 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r18117 failed=0 13.3s
+done frost-pre_t2n2_fixed_c4_routed_r16371 failed=0 12.0s
+done frost-pre_t2n2_fixed_c4_routed_r15562 failed=0 11.5s
+done frost-pre_t2n2_fixed_c4_routed_r15173 failed=0 11.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 14793, "unsustained_rate": 15173}
+done frost-pre_t3n5_fastest_c2_routed_r5547 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r8320 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r12480 failed=0 17.1s
+done frost-pre_t3n5_fastest_c2_routed_r10190 failed=0 14.4s
+done frost-pre_t3n5_fastest_c2_routed_r9208 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9687 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9935 failed=0 14.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 9687, "unsustained_rate": 9935}
+done frost-pre_t3n5_fastest_c2_routed_front_r2774 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r4161 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r6242 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r9363 failed=11020 42.1s
+done frost-pre_t3n5_fastest_c2_routed_front_r7645 failed=0 16.9s
+done frost-pre_t3n5_fastest_c2_routed_front_r6908 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7267 failed=0 15.8s
+done frost-pre_t3n5_fastest_c2_routed_front_r7085 failed=0 15.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": true, "sustained_rate": 6908, "unsustained_rate": 7085}
+== run2 fine 18:31:47
+done frost-pre_t2n2_fixed_c1_one_r6656 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r9984 failed=0 14.9s
+done frost-pre_t2n2_fixed_c1_one_r8152 failed=0 11.9s
+done frost-pre_t2n2_fixed_c1_one_r7368 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7000 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7184 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 7184, "unsustained_rate": 7368}
+done frost-pre_t2n2_fixed_c2_one_r13312 failed=0 10.4s
+done frost-pre_t2n2_fixed_c2_one_r19968 failed=0 15.2s
+done frost-pre_t2n2_fixed_c2_one_r16304 failed=0 12.2s
+done frost-pre_t2n2_fixed_c2_one_r14736 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r14008 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r14368 failed=0 10.5s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 14008, "unsustained_rate": 14368}
+done frost-pre_t2n2_fixed_c4_one_r26624 failed=0 10.4s
+done frost-pre_t2n2_fixed_c4_one_r39936 failed=0 16.3s
+done frost-pre_t2n2_fixed_c4_one_r32608 failed=0 13.3s
+done frost-pre_t2n2_fixed_c4_one_r29464 failed=0 11.6s
+done frost-pre_t2n2_fixed_c4_one_r28008 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r27304 failed=0 10.6s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 26624, "unsustained_rate": 27304}
+done frost-pre_t2n2_fixed_c4_one_r26627 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r17751 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r21741 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r24060 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r25311 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r25961 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 25961, "unsustained_rate": 26627}
+done frost-pre_t3n5_fastest_c2_one_r6657 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r9986 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r14979 failed=0 16.3s
+done frost-pre_t3n5_fastest_c2_one_r12230 failed=0 13.6s
+done frost-pre_t3n5_fastest_c2_one_r11051 failed=0 12.4s
+done frost-pre_t3n5_fastest_c2_one_r10505 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r10775 failed=0 12.3s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 10775, "unsustained_rate": 11051}
+done frost-pre_t3n5_fastest_c2_one_front_r3328 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r4992 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r7488 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r11232 failed=16335 47.0s
+done frost-pre_t3n5_fastest_c2_one_front_r9171 failed=14 42.7s
+done frost-pre_t3n5_fastest_c2_one_front_r8287 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8718 failed=0 16.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8500 failed=0 13.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": true, "sustained_rate": 8500, "unsustained_rate": 8718}
+== run2 fast-signer 18:41:24
+done frost-pre_t2n2_fixed_c4_one_r39940 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r59910 failed=0 14.4s
+done frost-pre_t2n2_fixed_c4_one_r48916 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r54135 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r56949 failed=0 13.1s
+done frost-pre_t2n2_fixed_c4_one_r55524 failed=0 11.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 54135, "unsustained_rate": 55524}
+done frost-pre_t3n5_fastest_c2_one_r9985 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r14978 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r22467 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_r18344 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20301 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r21357 failed=0 12.2s
+done frost-pre_t3n5_fastest_c2_one_r20822 failed=0 12.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 20822, "unsustained_rate": 21357}
+done frost-pre_t3n5_fastest_c2_one_front_r4993 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r7490 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r11235 failed=12732 42.8s
+done frost-pre_t3n5_fastest_c2_one_front_r9173 failed=11 40.1s
+done frost-pre_t3n5_fastest_c2_one_front_r8289 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r8720 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_one_front_r8502 failed=0 12.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": true, "sustained_rate": 8502, "unsustained_rate": 8720}
+== run2 fast 18:46:48
+done frost-pre_t2n2_fixed_c1_one_r9984 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r14976 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r22464 failed=0 15.1s
+done frost-pre_t2n2_fixed_c1_one_r18344 failed=0 12.2s
+done frost-pre_t2n2_fixed_c1_one_r16576 failed=0 10.5s
+done frost-pre_t2n2_fixed_c1_one_r15752 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16160 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 16160, "unsustained_rate": 16576}
+done frost-pre_t2n2_fixed_c2_one_r19968 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r29952 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r44928 failed=0 15.8s
+done frost-pre_t2n2_fixed_c2_one_r36680 failed=0 12.6s
+done frost-pre_t2n2_fixed_c2_one_r33144 failed=0 11.0s
+done frost-pre_t2n2_fixed_c2_one_r31504 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r30720 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 30720, "unsustained_rate": 31504}
+done frost-pre_t2n2_fixed_c4_one_r39944 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r59920 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r89880 failed=0 17.8s
+done frost-pre_t2n2_fixed_c4_one_r73384 failed=0 13.8s
+done frost-pre_t2n2_fixed_c4_one_r66312 failed=0 12.1s
+done frost-pre_t2n2_fixed_c4_one_r63032 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_one_r61456 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 59920, "unsustained_rate": 61456}
+done frost-pre_t2n2_fixed_c4_one_r39940 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r59910 failed=0 12.1s
+done frost-pre_t2n2_fixed_c4_one_r48916 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r54135 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r56949 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58411 failed=0 11.0s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 56949, "unsustained_rate": 58411}
+done frost-pre_t3n5_fastest_c2_one_r9985 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r14978 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r22467 failed=0 12.7s
+done frost-pre_t3n5_fastest_c2_one_r18344 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r16576 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r17438 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r17885 failed=0 11.9s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 17885, "unsustained_rate": 18344}
+done frost-pre_t3n5_fastest_c2_one_front_r4993 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r7490 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r11235 failed=2 40.3s
+done frost-pre_t3n5_fastest_c2_one_front_r9173 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r10152 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r10680 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r10954 failed=0 12.6s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": true, "sustained_rate": 10954, "unsustained_rate": 11235}
+== run3 coarse 18:56:02
+done frost-pre_t2n2_fixed_c1_one_r5624 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8432 failed=0 12.9s
+done frost-pre_t2n2_fixed_c1_one_r6888 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r7624 failed=0 11.3s
+done frost-pre_t2n2_fixed_c1_one_r7248 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7432 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 7248, "unsustained_rate": 7432}
+done frost-pre_t2n2_fixed_c4_routed_r18742 failed=0 13.7s
+done frost-pre_t2n2_fixed_c4_routed_r12495 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r15303 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_routed_r13828 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r14547 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r14920 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 14920, "unsustained_rate": 15303}
+done frost-pre_t3n5_fastest_c2_routed_r4686 failed=0 13.9s
+done frost-pre_t3n5_fastest_c2_routed_r7029 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10544 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_routed_r8609 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9528 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10023 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9772 failed=0 14.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 9772, "unsustained_rate": 10023}
+done frost-pre_t3n5_fastest_c2_routed_front_r2343 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r3514 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r5271 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7906 failed=6 41.2s
+done frost-pre_t3n5_fastest_c2_routed_front_r6455 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7144 failed=0 15.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6791 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6965 failed=0 14.8s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": true, "sustained_rate": 6791, "unsustained_rate": 6965}
+== run3 fine 19:02:49
+done frost-pre_t2n2_fixed_c1_one_r5624 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8432 failed=0 12.5s
+done frost-pre_t2n2_fixed_c1_one_r6888 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7624 failed=0 11.0s
+done frost-pre_t2n2_fixed_c1_one_r7248 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7432 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 7248, "unsustained_rate": 7432}
+done frost-pre_t2n2_fixed_c2_one_r11248 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r16872 failed=0 12.5s
+done frost-pre_t2n2_fixed_c2_one_r13776 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r15248 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_one_r14496 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r14128 failed=0 10.5s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 14128, "unsustained_rate": 14496}
+done frost-pre_t2n2_fixed_c4_one_r22488 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r33728 failed=0 13.8s
+done frost-pre_t2n2_fixed_c4_one_r27544 failed=0 10.4s
+done frost-pre_t2n2_fixed_c4_one_r30480 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_one_r28976 failed=0 11.5s
+done frost-pre_t2n2_fixed_c4_one_r28248 failed=0 11.0s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 27544, "unsustained_rate": 28248}
+done frost-pre_t2n2_fixed_c4_one_r22491 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r33736 failed=0 14.1s
+done frost-pre_t2n2_fixed_c4_one_r27546 failed=0 10.7s
+done frost-pre_t2n2_fixed_c4_one_r24891 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26185 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26857 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 26185, "unsustained_rate": 26857}
+done frost-pre_t3n5_fastest_c2_one_r5623 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r8434 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r12651 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_one_r10329 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r11431 failed=0 12.7s
+done frost-pre_t3n5_fastest_c2_one_r10866 failed=0 12.4s
+done frost-pre_t3n5_fastest_c2_one_r10594 failed=0 12.3s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 10594, "unsustained_rate": 10866}
+done frost-pre_t3n5_fastest_c2_one_front_r2811 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r4216 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r6324 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r9486 failed=2205 41.9s
+done frost-pre_t3n5_fastest_c2_one_front_r7745 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8571 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8148 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8357 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": true, "sustained_rate": 8357, "unsustained_rate": 8571}
+== run3 fast-signer 19:11:40
+done frost-pre_t2n2_fixed_c4_one_r33736 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50604 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75906 failed=0 19.1s
+done frost-pre_t2n2_fixed_c4_one_r61977 failed=0 15.4s
+done frost-pre_t2n2_fixed_c4_one_r56003 failed=0 12.2s
+done frost-pre_t2n2_fixed_c4_one_r53235 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r54601 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 54601, "unsustained_rate": 56003}
+done frost-pre_t3n5_fastest_c2_one_r8434 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12651 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18976 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r28464 failed=0 18.3s
+done frost-pre_t3n5_fastest_c2_one_r23241 failed=0 14.4s
+done frost-pre_t3n5_fastest_c2_one_r21001 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r19963 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r20475 failed=0 12.1s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 20475, "unsustained_rate": 21001}
+done frost-pre_t3n5_fastest_c2_one_front_r4217 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6326 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9489 failed=47 42.2s
+done frost-pre_t3n5_fastest_c2_one_front_r7748 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r8574 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r9020 failed=3 40.2s
+done frost-pre_t3n5_fastest_c2_one_front_r8794 failed=1 40.2s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": true, "sustained_rate": 8574, "unsustained_rate": 8794}
+== run3 fast 19:18:08
+done frost-pre_t2n2_fixed_c1_one_r8432 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r12648 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r18976 failed=0 12.6s
+done frost-pre_t2n2_fixed_c1_one_r15496 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r17144 failed=0 11.1s
+done frost-pre_t2n2_fixed_c1_one_r16296 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16712 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 16296, "unsustained_rate": 16712}
+done frost-pre_t2n2_fixed_c2_one_r16872 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r25312 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r37968 failed=0 13.0s
+done frost-pre_t2n2_fixed_c2_one_r31000 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r28008 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r29464 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r30224 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 30224, "unsustained_rate": 31000}
+done frost-pre_t2n2_fixed_c4_one_r33736 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50608 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75912 failed=0 14.2s
+done frost-pre_t2n2_fixed_c4_one_r61984 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_one_r56008 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58920 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r60432 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 60432, "unsustained_rate": 61984}
+done frost-pre_t2n2_fixed_c4_one_r33736 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50604 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75906 failed=0 17.4s
+done frost-pre_t2n2_fixed_c4_one_r61977 failed=0 13.0s
+done frost-pre_t2n2_fixed_c4_one_r56003 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58914 failed=0 11.4s
+done frost-pre_t2n2_fixed_c4_one_r57440 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 57440, "unsustained_rate": 58914}
+done frost-pre_t3n5_fastest_c2_one_r8434 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12651 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18976 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r28464 failed=0 16.9s
+done frost-pre_t3n5_fastest_c2_one_r23241 failed=0 13.8s
+done frost-pre_t3n5_fastest_c2_one_r21001 failed=0 12.2s
+done frost-pre_t3n5_fastest_c2_one_r19963 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20475 failed=0 11.9s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 19963, "unsustained_rate": 20475}
+done frost-pre_t3n5_fastest_c2_one_front_r4217 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6326 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9489 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r14234 failed=13587 50.3s
+done frost-pre_t3n5_fastest_c2_one_front_r11622 failed=11 42.8s
+done frost-pre_t3n5_fastest_c2_one_front_r10501 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r11047 failed=0 12.7s
+done frost-pre_t3n5_fastest_c2_one_front_r11331 failed=0 15.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": true, "sustained_rate": 11047, "unsustained_rate": 11331}
+== run4 coarse 19:28:38
+done frost-pre_t2n2_fixed_c1_one_r5616 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8424 failed=0 12.8s
+done frost-pre_t2n2_fixed_c1_one_r6880 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7616 failed=0 11.3s
+done frost-pre_t2n2_fixed_c1_one_r7240 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r7424 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 7240, "unsustained_rate": 7424}
+done frost-pre_t2n2_fixed_c4_routed_r18733 failed=0 13.6s
+done frost-pre_t2n2_fixed_c4_routed_r12489 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_routed_r15296 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_routed_r13821 failed=0 10.8s
+done frost-pre_t2n2_fixed_c4_routed_r14540 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r14913 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 14913, "unsustained_rate": 15296}
+done frost-pre_t3n5_fastest_c2_routed_r4683 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r7024 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10536 failed=0 14.7s
+done frost-pre_t3n5_fastest_c2_routed_r8603 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r9521 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10016 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_routed_r9765 failed=0 14.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 9765, "unsustained_rate": 10016}
+done frost-pre_t3n5_fastest_c2_routed_front_r2342 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r3513 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r5270 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7905 failed=8 41.9s
+done frost-pre_t3n5_fastest_c2_routed_front_r6454 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r7143 failed=0 15.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r6790 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6964 failed=0 14.8s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": true, "sustained_rate": 6790, "unsustained_rate": 6964}
+== run4 fine 19:35:26
+done frost-pre_t2n2_fixed_c1_one_r5616 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r8424 failed=0 12.4s
+done frost-pre_t2n2_fixed_c1_one_r6880 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7616 failed=0 11.0s
+done frost-pre_t2n2_fixed_c1_one_r7240 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7424 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 7240, "unsustained_rate": 7424}
+done frost-pre_t2n2_fixed_c2_one_r11240 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r16864 failed=0 12.7s
+done frost-pre_t2n2_fixed_c2_one_r13768 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r15240 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_one_r14488 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r14120 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 14120, "unsustained_rate": 14488}
+done frost-pre_t2n2_fixed_c4_one_r22480 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r33720 failed=0 13.7s
+done frost-pre_t2n2_fixed_c4_one_r27536 failed=0 10.4s
+done frost-pre_t2n2_fixed_c4_one_r30472 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_one_r28968 failed=0 11.3s
+done frost-pre_t2n2_fixed_c4_one_r28240 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 27536, "unsustained_rate": 28240}
+done frost-pre_t2n2_fixed_c4_one_r22480 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r33720 failed=0 14.1s
+done frost-pre_t2n2_fixed_c4_one_r27532 failed=0 10.7s
+done frost-pre_t2n2_fixed_c4_one_r24878 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26171 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26843 failed=0 10.4s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 26171, "unsustained_rate": 26843}
+done frost-pre_t3n5_fastest_c2_one_r5620 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r8430 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r12645 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_one_r10325 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r11426 failed=0 12.7s
+done frost-pre_t3n5_fastest_c2_one_r10862 failed=0 12.4s
+done frost-pre_t3n5_fastest_c2_one_r11140 failed=0 12.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 10862, "unsustained_rate": 11140}
+done frost-pre_t3n5_fastest_c2_one_front_r2810 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r4215 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r6322 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r9483 failed=6000 44.5s
+done frost-pre_t3n5_fastest_c2_one_front_r7743 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8569 failed=0 14.8s
+done frost-pre_t3n5_fastest_c2_one_front_r8146 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8355 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": true, "sustained_rate": 8355, "unsustained_rate": 8569}
+== run4 fast-signer 19:44:19
+done frost-pre_t2n2_fixed_c4_one_r33719 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50578 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75867 failed=0 19.2s
+done frost-pre_t2n2_fixed_c4_one_r61945 failed=0 15.3s
+done frost-pre_t2n2_fixed_c4_one_r55974 failed=0 11.3s
+done frost-pre_t2n2_fixed_c4_one_r53208 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r54573 failed=0 11.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 53208, "unsustained_rate": 54573}
+done frost-pre_t3n5_fastest_c2_one_r8430 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12645 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18968 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r28452 failed=0 18.6s
+done frost-pre_t3n5_fastest_c2_one_r23231 failed=0 14.1s
+done frost-pre_t3n5_fastest_c2_one_r20992 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r19954 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r19455 failed=0 12.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 18968, "unsustained_rate": 19455}
+done frost-pre_t3n5_fastest_c2_one_front_r4215 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6322 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9483 failed=21 40.6s
+done frost-pre_t3n5_fastest_c2_one_front_r7743 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8569 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r9014 failed=15 41.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8789 failed=0 15.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": true, "sustained_rate": 8569, "unsustained_rate": 8789}
+== run4 fast 19:50:23
+done frost-pre_t2n2_fixed_c1_one_r8432 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r12648 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r18976 failed=0 12.6s
+done frost-pre_t2n2_fixed_c1_one_r15496 failed=0 10.3s
+done frost-pre_t2n2_fixed_c1_one_r17144 failed=0 11.1s
+done frost-pre_t2n2_fixed_c1_one_r16296 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16712 failed=0 10.6s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 16296, "unsustained_rate": 16712}
+done frost-pre_t2n2_fixed_c2_one_r16856 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r25280 failed=0 10.4s
+done frost-pre_t2n2_fixed_c2_one_r37920 failed=0 13.0s
+done frost-pre_t2n2_fixed_c2_one_r30960 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r34264 failed=0 12.0s
+done frost-pre_t2n2_fixed_c2_one_r32568 failed=0 10.7s
+done frost-pre_t2n2_fixed_c2_one_r31752 failed=0 10.6s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 30960, "unsustained_rate": 31752}
+done frost-pre_t2n2_fixed_c4_one_r33720 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50576 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75864 failed=0 14.2s
+done frost-pre_t2n2_fixed_c4_one_r61944 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_one_r55976 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58888 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r60400 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 60400, "unsustained_rate": 61944}
+done frost-pre_t2n2_fixed_c4_one_r33719 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50578 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r75867 failed=0 16.8s
+done frost-pre_t2n2_fixed_c4_one_r61945 failed=0 13.1s
+done frost-pre_t2n2_fixed_c4_one_r55974 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r58884 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_one_r57411 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 57411, "unsustained_rate": 58884}
+done frost-pre_t3n5_fastest_c2_one_r8430 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r12645 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18968 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r28452 failed=0 16.9s
+done frost-pre_t3n5_fastest_c2_one_r23231 failed=0 13.3s
+done frost-pre_t3n5_fastest_c2_one_r20992 failed=0 12.1s
+done frost-pre_t3n5_fastest_c2_one_r19954 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20466 failed=0 12.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 20466, "unsustained_rate": 20992}
+done frost-pre_t3n5_fastest_c2_one_front_r4215 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6322 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r9483 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r14224 failed=13122 48.0s
+done frost-pre_t3n5_fastest_c2_one_front_r11614 failed=3 40.3s
+done frost-pre_t3n5_fastest_c2_one_front_r10495 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r11040 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r11323 failed=3 41.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": true, "sustained_rate": 11040, "unsustained_rate": 11323}
+== run5 coarse 20:01:15
+done frost-pre_t2n2_fixed_c1_one_r6176 failed=0 10.6s
+done frost-pre_t2n2_fixed_c1_one_r9264 failed=0 14.2s
+done frost-pre_t2n2_fixed_c1_one_r7568 failed=0 11.0s
+done frost-pre_t2n2_fixed_c1_one_r6840 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7192 failed=0 10.8s
+done frost-pre_t2n2_fixed_c1_one_r7376 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 7192, "unsustained_rate": 7376}
+done frost-pre_t2n2_fixed_c4_routed_r20590 failed=0 15.0s
+done frost-pre_t2n2_fixed_c4_routed_r13727 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r16812 failed=0 12.3s
+done frost-pre_t2n2_fixed_c4_routed_r15191 failed=0 11.1s
+done frost-pre_t2n2_fixed_c4_routed_r14440 failed=0 10.9s
+done frost-pre_t2n2_fixed_c4_routed_r14811 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 14811, "unsustained_rate": 15191}
+done frost-pre_t3n5_fastest_c2_routed_r5147 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r7720 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r11580 failed=0 15.8s
+done frost-pre_t3n5_fastest_c2_routed_r9455 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10464 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_r9947 failed=0 14.0s
+done frost-pre_t3n5_fastest_c2_routed_r10202 failed=0 14.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": false, "sustained_rate": 9947, "unsustained_rate": 10202}
+done frost-pre_t3n5_fastest_c2_routed_front_r2574 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r3861 failed=0 14.5s
+done frost-pre_t3n5_fastest_c2_routed_front_r5792 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r8688 failed=7651 41.1s
+done frost-pre_t3n5_fastest_c2_routed_front_r7094 failed=0 15.4s
+done frost-pre_t3n5_fastest_c2_routed_front_r6410 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6743 failed=0 14.6s
+done frost-pre_t3n5_fastest_c2_routed_front_r6916 failed=0 14.7s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "routed", "frost_lock": "coarse", "frost_impl": "library", "front": true, "sustained_rate": 6743, "unsustained_rate": 6916}
+== run5 fine 20:08:07
+done frost-pre_t2n2_fixed_c1_one_r6176 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r9264 failed=0 13.7s
+done frost-pre_t2n2_fixed_c1_one_r7568 failed=0 10.9s
+done frost-pre_t2n2_fixed_c1_one_r6840 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7192 failed=0 10.7s
+done frost-pre_t2n2_fixed_c1_one_r7376 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 7192, "unsustained_rate": 7376}
+done frost-pre_t2n2_fixed_c2_one_r12352 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r18528 failed=0 13.9s
+done frost-pre_t2n2_fixed_c2_one_r15128 failed=0 11.2s
+done frost-pre_t2n2_fixed_c2_one_r13672 failed=0 10.4s
+done frost-pre_t2n2_fixed_c2_one_r14384 failed=0 10.5s
+done frost-pre_t2n2_fixed_c2_one_r14752 failed=0 10.7s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 14384, "unsustained_rate": 14752}
+done frost-pre_t2n2_fixed_c4_one_r24704 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r37056 failed=0 15.3s
+done frost-pre_t2n2_fixed_c4_one_r30256 failed=0 11.8s
+done frost-pre_t2n2_fixed_c4_one_r27336 failed=0 10.4s
+done frost-pre_t2n2_fixed_c4_one_r28760 failed=0 11.2s
+done frost-pre_t2n2_fixed_c4_one_r28040 failed=0 10.8s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 27336, "unsustained_rate": 28040}
+done frost-pre_t2n2_fixed_c4_one_r24708 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r37062 failed=0 15.6s
+done frost-pre_t2n2_fixed_c4_one_r30261 failed=0 12.1s
+done frost-pre_t2n2_fixed_c4_one_r27344 failed=0 10.6s
+done frost-pre_t2n2_fixed_c4_one_r25993 failed=0 10.3s
+done frost-pre_t2n2_fixed_c4_one_r26660 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 26660, "unsustained_rate": 27344}
+done frost-pre_t3n5_fastest_c2_one_r6177 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r9266 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r13899 failed=0 15.3s
+done frost-pre_t3n5_fastest_c2_one_r11348 failed=0 12.7s
+done frost-pre_t3n5_fastest_c2_one_r10254 failed=0 12.3s
+done frost-pre_t3n5_fastest_c2_one_r10787 failed=0 12.4s
+done frost-pre_t3n5_fastest_c2_one_r11064 failed=0 12.4s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": false, "sustained_rate": 10787, "unsustained_rate": 11064}
+done frost-pre_t3n5_fastest_c2_one_front_r3088 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r4632 failed=0 12.9s
+done frost-pre_t3n5_fastest_c2_one_front_r6948 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r10422 failed=9038 45.8s
+done frost-pre_t3n5_fastest_c2_one_front_r8510 failed=0 14.9s
+done frost-pre_t3n5_fastest_c2_one_front_r7689 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8089 failed=0 13.0s
+done frost-pre_t3n5_fastest_c2_one_front_r8297 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "library", "front": true, "sustained_rate": 8297, "unsustained_rate": 8510}
+== run5 fast-signer 20:17:10
+done frost-pre_t2n2_fixed_c4_one_r37062 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r55593 failed=0 10.6s
+done frost-pre_t2n2_fixed_c4_one_r45391 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r50234 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r52846 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r54202 failed=0 10.9s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 52846, "unsustained_rate": 54202}
+done frost-pre_t3n5_fastest_c2_one_r9265 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r13898 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20847 failed=0 12.1s
+done frost-pre_t3n5_fastest_c2_one_r17022 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r18838 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r19817 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20325 failed=0 12.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": false, "sustained_rate": 19817, "unsustained_rate": 20325}
+done frost-pre_t3n5_fastest_c2_one_front_r4633 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6950 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r10425 failed=963 42.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8512 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r9420 failed=37 41.5s
+done frost-pre_t3n5_fastest_c2_one_front_r8954 failed=17 41.6s
+done frost-pre_t3n5_fastest_c2_one_front_r8730 failed=0 13.5s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast-signer", "front": true, "sustained_rate": 8512, "unsustained_rate": 8730}
+== run5 fast 20:22:54
+done frost-pre_t2n2_fixed_c1_one_r9264 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r13896 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r20848 failed=0 13.9s
+done frost-pre_t2n2_fixed_c1_one_r17024 failed=0 11.0s
+done frost-pre_t2n2_fixed_c1_one_r15384 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16184 failed=0 10.4s
+done frost-pre_t2n2_fixed_c1_one_r16600 failed=0 10.5s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 1, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 16184, "unsustained_rate": 16600}
+done frost-pre_t2n2_fixed_c2_one_r18528 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r27792 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r41688 failed=0 14.4s
+done frost-pre_t2n2_fixed_c2_one_r34040 failed=0 11.4s
+done frost-pre_t2n2_fixed_c2_one_r30760 failed=0 10.8s
+done frost-pre_t2n2_fixed_c2_one_r29240 failed=0 10.3s
+done frost-pre_t2n2_fixed_c2_one_r29992 failed=0 10.3s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 29992, "unsustained_rate": 30760}
+done frost-pre_t2n2_fixed_c4_one_r37064 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r55600 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r83400 failed=0 16.4s
+done frost-pre_t2n2_fixed_c4_one_r68096 failed=0 12.6s
+done frost-pre_t2n2_fixed_c4_one_r61528 failed=0 10.5s
+done frost-pre_t2n2_fixed_c4_one_r58488 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r59992 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 59992, "unsustained_rate": 61528}
+done frost-pre_t2n2_fixed_c4_one_r37062 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r55593 failed=0 10.2s
+done frost-pre_t2n2_fixed_c4_one_r83390 failed=0 18.5s
+done frost-pre_t2n2_fixed_c4_one_r68087 failed=0 14.7s
+done frost-pre_t2n2_fixed_c4_one_r61524 failed=0 12.8s
+done frost-pre_t2n2_fixed_c4_one_r58483 failed=0 11.0s
+done frost-pre_t2n2_fixed_c4_one_r57020 failed=0 10.2s
+{"scheme": "frost", "t": 2, "n": 2, "precompute": true, "policy": "fixed", "cores_per_signer": 4, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 57020, "unsustained_rate": 58483}
+done frost-pre_t3n5_fastest_c2_one_r9265 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r13898 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20847 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r17022 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r18838 failed=0 12.0s
+done frost-pre_t3n5_fastest_c2_one_r19817 failed=0 11.9s
+done frost-pre_t3n5_fastest_c2_one_r20325 failed=0 11.9s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": false, "sustained_rate": 20325, "unsustained_rate": 20847}
+done frost-pre_t3n5_fastest_c2_one_front_r4633 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r6950 failed=0 12.5s
+done frost-pre_t3n5_fastest_c2_one_front_r10425 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r15638 failed=5530 49.0s
+done frost-pre_t3n5_fastest_c2_one_front_r12768 failed=1028 43.1s
+done frost-pre_t3n5_fastest_c2_one_front_r11537 failed=10 43.4s
+done frost-pre_t3n5_fastest_c2_one_front_r10967 failed=0 12.6s
+done frost-pre_t3n5_fastest_c2_one_front_r11248 failed=0 13.0s
+{"scheme": "frost", "t": 3, "n": 5, "precompute": true, "policy": "fastest", "cores_per_signer": 2, "layout": "one", "frost_lock": "fine", "frost_impl": "fast", "front": true, "sustained_rate": 10967, "unsustained_rate": 11248}
+== fast finished 20:33:45

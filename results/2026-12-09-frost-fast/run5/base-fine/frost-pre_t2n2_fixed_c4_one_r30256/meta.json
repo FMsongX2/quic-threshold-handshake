@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 302560,
+  "commit": "2d13baf0",
+  "started_unix": 1796814662.561678,
+  "loadavg_before": [
+    8.255859375,
+    6.2841796875,
+    6.80078125
+  ],
+  "rate": 30256,
+  "rate_per_generator": 3782.0,
+  "seconds": 10,
+  "load_wall_s": 11.72372055053711,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    10.040384999999999,
+    10.139771000000001,
+    10.130448,
+    10.091058,
+    10.123579999999999,
+    10.029221,
+    10.158813,
+    10.17789
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    45.681191,
+    45.732929000000006
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 220584,
+        "items": 308559,
+        "wait_ns": 7960465,
+        "hold_ns": 83781070192
+      },
+      "sign": {
+        "requests": 302600,
+        "items": 302600,
+        "wait_ns": 42215221,
+        "hold_ns": 101716347910
+      }
+    },
+    {
+      "commit": {
+        "requests": 213298,
+        "items": 308668,
+        "wait_ns": 8040099,
+        "hold_ns": 38893705925
+      },
+      "sign": {
+        "requests": 302600,
+        "items": 302600,
+        "wait_ns": 21842239,
+        "hold_ns": 52864545396
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.836723566055298,
+  "loadavg_after": [
+    9.3671875,
+    6.587890625,
+    6.89453125
+  ]
+}

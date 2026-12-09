@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "fast",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 759120,
+  "commit": "2d13baf0",
+  "started_unix": 1796811676.4957082,
+  "loadavg_before": [
+    6.322265625,
+    6.60107421875,
+    7.3486328125
+  ],
+  "rate": 75912,
+  "rate_per_generator": 9489.0,
+  "seconds": 10,
+  "load_wall_s": 14.107602834701538,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    16.081577,
+    15.775864,
+    15.570039,
+    16.35024,
+    15.955887,
+    16.210244,
+    16.228818,
+    16.746301000000003
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    54.615776000000004,
+    54.680562
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 710224,
+        "items": 765304,
+        "wait_ns": 0,
+        "hold_ns": 19189154497
+      },
+      "sign": {
+        "requests": 759160,
+        "items": 759160,
+        "wait_ns": 0,
+        "hold_ns": 34181886728
+      }
+    },
+    {
+      "commit": {
+        "requests": 712009,
+        "items": 765304,
+        "wait_ns": 0,
+        "hold_ns": 19071062594
+      },
+      "sign": {
+        "requests": 759160,
+        "items": 759160,
+        "wait_ns": 0,
+        "hold_ns": 35404922195
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 14.240929126739502,
+  "loadavg_after": [
+    8.12451171875,
+    6.97705078125,
+    7.46337890625
+  ]
+}

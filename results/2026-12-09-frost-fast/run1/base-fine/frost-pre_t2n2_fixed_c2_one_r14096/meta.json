@@ -1,0 +1,116 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 2,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "4",
+      "5"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 140960,
+  "commit": "2d13baf0",
+  "started_unix": 1796806912.9797049,
+  "loadavg_before": [
+    4.92724609375,
+    5.10791015625,
+    3.96240234375
+  ],
+  "rate": 14096,
+  "rate_per_generator": 1762.0,
+  "seconds": 10,
+  "load_wall_s": 10.336732387542725,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    3.9002009999999996,
+    3.909624,
+    3.9146249999999996,
+    3.9021369999999997,
+    3.921288,
+    3.917979,
+    3.9077819999999996,
+    3.927585
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    20.108146,
+    19.924123
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 568,
+        "items": 145408,
+        "wait_ns": 20110,
+        "hold_ns": 9379966622
+      },
+      "sign": {
+        "requests": 141000,
+        "items": 141000,
+        "wait_ns": 10159401,
+        "hold_ns": 16805907681
+      }
+    },
+    {
+      "commit": {
+        "requests": 568,
+        "items": 145408,
+        "wait_ns": 20540,
+        "hold_ns": 11863597749
+      },
+      "sign": {
+        "requests": 141000,
+        "items": 141000,
+        "wait_ns": 7230504,
+        "hold_ns": 25442706637
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.44286060333252,
+  "loadavg_after": [
+    5.486328125,
+    5.220703125,
+    4.01171875
+  ]
+}

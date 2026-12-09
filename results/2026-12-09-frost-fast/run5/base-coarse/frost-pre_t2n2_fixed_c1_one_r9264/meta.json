@@ -1,0 +1,114 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 1,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "coarse",
+  "frost_impl": "library",
+  "signer_groups": [
+    [
+      "0"
+    ],
+    [
+      "4"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 92640,
+  "commit": "2d13baf0",
+  "started_unix": 1796814086.7948952,
+  "loadavg_before": [
+    4.953125,
+    7.02734375,
+    7.67138671875
+  ],
+  "rate": 9264,
+  "rate_per_generator": 1158.0,
+  "seconds": 10,
+  "load_wall_s": 14.05226445198059,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    2.7529890000000004,
+    2.765962,
+    2.8125959999999997,
+    2.7913119999999996,
+    2.811166,
+    2.7479080000000002,
+    2.779183,
+    2.809411
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    13.679471000000001,
+    13.85205
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 56848,
+        "items": 98668,
+        "wait_ns": 37355377602456,
+        "hold_ns": 5592584383
+      },
+      "sign": {
+        "requests": 92680,
+        "items": 92680,
+        "wait_ns": 51792355873043,
+        "hold_ns": 7147979628
+      }
+    },
+    {
+      "commit": {
+        "requests": 54350,
+        "items": 98720,
+        "wait_ns": 57674152217048,
+        "hold_ns": 5841391294
+      },
+      "sign": {
+        "requests": 92680,
+        "items": 92680,
+        "wait_ns": 83982542513650,
+        "hold_ns": 7515503614
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 14.165057182312012,
+  "loadavg_after": [
+    4.49853515625,
+    6.861328125,
+    7.60986328125
+  ]
+}

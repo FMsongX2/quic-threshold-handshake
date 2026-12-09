@@ -1,0 +1,120 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "frost_impl": "fast",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 584880,
+  "commit": "2d13baf0",
+  "started_unix": 1796815609.2936385,
+  "loadavg_before": [
+    10.73291015625,
+    7.70654296875,
+    7.37158203125
+  ],
+  "rate": 58488,
+  "rate_per_generator": 7311.0,
+  "seconds": 10,
+  "load_wall_s": 10.124060153961182,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    6.5912880000000005,
+    6.616788,
+    6.592701,
+    6.60293,
+    6.638189000000001,
+    6.592905,
+    6.537628,
+    6.639389
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    39.993111,
+    39.947621999999996
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 2304,
+        "items": 589824,
+        "wait_ns": 0,
+        "hold_ns": 11788364660
+      },
+      "sign": {
+        "requests": 584920,
+        "items": 584920,
+        "wait_ns": 0,
+        "hold_ns": 23415332853
+      }
+    },
+    {
+      "commit": {
+        "requests": 2304,
+        "items": 589824,
+        "wait_ns": 0,
+        "hold_ns": 11800272874
+      },
+      "sign": {
+        "requests": 584920,
+        "items": 584920,
+        "wait_ns": 0,
+        "hold_ns": 23493107983
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.23223066329956,
+  "loadavg_after": [
+    10.921875,
+    7.84765625,
+    7.42138671875
+  ]
+}

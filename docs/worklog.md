@@ -955,6 +955,18 @@ coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 �
 | 29 | service, coord: fast는 fine의 1.3배 이상이다. | 위와 같다. |
 | 30 | service, front: fast의 handshake 한계는 fine의 1.15배 이상이고 fast-signer보다 높다. | fine에서 한계는 front server의 CPU였다. coordinator가 commitment를 풀고 group commitment를 계산하는 일이 front server 안에서 없어진다. |
 
+### 공유를 없앤 signer와 coordinator: 결과
+
+결과와 판정은 [results-phase4-locks.md](results-phase4-locks.md) 6절과 7절에 있다. 예측 22~30 가운데 25의 첫째(slot 표가 thread 1개에서 map과 lock의 2배 이상)만 틀렸다. 1.37배였다.
+
+- library 수준에서 fastfrost는 thread 1개에 nonce 표만 잠근 library의 2.09배, thread 16개에 3.18배(초당 271,624개)였다. thread 16개가 1개의 14.88 ± 0.06배였고 collection이 없었다.
+- 이 측정 때에는 host에 다른 process가 없었다. nonce 표만 잠근 library는 그때에도 thread 12개에 9.28배, 16개에 9.79배였다. thread 8개 너머의 손실은 다른 process 때문이 아니었다.
+- lock 없는 사용 표시는 thread 8개까지 mutex와 map을 쓴 것과 0.2% 안에서 같았다. 16개에서 2.8% 높았다. 표만 측정하면 slot 표는 thread를 늘려도 처리율이 오르지 않았다.
+- service에서 signer의 서명 한계는 같은 CPU에서 fine의 2.16~2.25배였다(CPU 4개에 초당 60,216개). coordinator process 하나의 FROST (2, 2) 서명 한계는 coarse 14,867개, fine 26,224개, fast 57,234개였다.
+- handshake의 한계는 coarse 6,803개, fine 8,371개, fast-signer 8,544개, fast 11,008개였다. signer만 바꾸면 2% 올랐고 coordinator가 group commitment를 받아 쓰게 하자 1.29배가 됐다. fast에서는 client도 CPU를 거의 다 썼다.
+
+만드는 동안 바로잡은 것이 둘 있다. 표 시험의 slot 표가 record를 slot에서 읽어 돌려주었는데, slot이 새 번호로 넘어가는 순간에 다른 record를 돌려줄 수 있었다. 번호를 먼저 무효로 만든 뒤 record를 쓰도록 고쳤다. fastfrost는 nonce를 slot에서 읽지 않고 번호에서 유도하므로 이 문제가 없다. 번호를 함께 쓰는 counter 하나에서 받던 것을 thread마다 64개씩 받도록 바꿨다.
+
 ### 남은 일
 
 - signer와 coordinator의 상호 인증을 구현하지 않았다. signer 연결의 TLS와 QUIC은 자체 서명 인증서를 쓰고 chain을 검증하지 않는다.
@@ -971,9 +983,10 @@ coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 �
 - nudge의 지연 시간에 signer 계산 시간을 반영하지 않았다. RTT_s의 jitter가 크면 nudge가 서명마다 발동한다.
 - load는 여유 signer를 쓰지 않는다. 걸린 요청 수를 보면서 여유 signer도 고르는 정책을 만들지 않았다. coordinator가 여럿일 때 요청 수를 어떻게 셀지도 정하지 않았다.
 - FROST signer의 process를 고를 때 순서만 쓴다. process마다 걸린 요청 수를 보지 않고, process 하나가 멈췄을 때의 동작을 재지 않았다. 같은 share를 process 여러 개가 가질 때의 nonce 관리와 침해 범위를 분석하지 않았다.
-- lock 시험의 thread 12개와 16개를 다른 process가 없는 host에서 측정하지 못했다. garbage collection이 잦을 때 CPU를 쓰지 않는 시간의 내용을 가르지 못했다.
-- FROST library의 patch를 library 쪽에 제안하지 않았고 보안 검토를 받지 않았다. `-frost-lock`의 기본값은 coarse 그대로다. hedge, 묶음 요청, threshold RSA는 fine으로 측정하지 않았다.
-- lock을 없앤 뒤 handshake의 한계를 정한 front server의 CPU 사용을 분해하지 않았다.
+- garbage collection이 잦을 때 CPU를 쓰지 않는 시간의 내용을 가르지 못했다.
+- FROST library의 patch와 fastfrost는 보안 검토를 받지 않았다. patch를 library 쪽에 제안하지 않았다. `-frost-lock`과 `-frost-impl`의 기본값은 이전 구조 그대로다. hedge, 묶음 요청, signer의 process를 나눈 구성은 fastfrost로 측정하지 않았다.
+- fastfrost에서 handshake의 한계를 정한 것이 front server인지 client인지 가르지 않았다. front server의 CPU 사용을 분해하지 않았다.
+- coordinator가 받은 group commitment가 틀렸을 때 틀린 signer를 가려내는 절차가 없다.
 - hedge의 폭과 예산에 따른 처리율, loss가 있을 때 꼬리 지연과 처리율을 함께 잰 값이 없다. weak scaling과 signer의 CPU 4개를 넘는 조건을 재지 않았다.
 - rate 탐색에 유지되지 않은 조건을 다시 확인하는 절차가 없다.
 - 실제 WAN에서 측정하지 않았다.
