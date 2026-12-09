@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 253920,
+  "commit": "400d268e",
+  "started_unix": 1796800648.4180653,
+  "loadavg_before": [
+    6.72509765625,
+    5.68310546875,
+    6.18017578125
+  ],
+  "rate": 25392,
+  "rate_per_generator": 3174.0,
+  "seconds": 10,
+  "load_wall_s": 11.335824966430664,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    6.575419,
+    6.594939,
+    6.512422,
+    6.479818999999999,
+    6.526350000000001,
+    6.5481929999999995,
+    6.6276150000000005,
+    6.590303
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    39.193667000000005,
+    39.161117000000004
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 1088,
+        "items": 278528,
+        "wait_ns": 3488773765,
+        "hold_ns": 15955577949
+      },
+      "sign": {
+        "requests": 253960,
+        "items": 253960,
+        "wait_ns": 851870683106,
+        "hold_ns": 20326150864
+      }
+    },
+    {
+      "commit": {
+        "requests": 1088,
+        "items": 278528,
+        "wait_ns": 3146828048,
+        "hold_ns": 15951832481
+      },
+      "sign": {
+        "requests": 253960,
+        "items": 253960,
+        "wait_ns": 979317748121,
+        "hold_ns": 20325246862
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.757941007614136,
+  "loadavg_after": [
+    7.4013671875,
+    5.8662109375,
+    6.23193359375
+  ]
+}

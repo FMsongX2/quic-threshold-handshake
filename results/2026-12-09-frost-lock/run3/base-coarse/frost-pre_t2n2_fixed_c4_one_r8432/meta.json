@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 84320,
+  "commit": "400d268e",
+  "started_unix": 1796798991.7121415,
+  "loadavg_before": [
+    3.87939453125,
+    6.1787109375,
+    7.2109375
+  ],
+  "rate": 8432,
+  "rate_per_generator": 1054.0,
+  "seconds": 10,
+  "load_wall_s": 11.985018014907837,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    2.652793,
+    2.656241,
+    2.661371,
+    2.6625430000000003,
+    2.6667069999999997,
+    2.650664,
+    2.658486,
+    2.678825
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    15.790412,
+    15.798255
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 25283,
+        "items": 90053,
+        "wait_ns": 13549681131929,
+        "hold_ns": 4971702694
+      },
+      "sign": {
+        "requests": 84360,
+        "items": 84360,
+        "wait_ns": 33791993023488,
+        "hold_ns": 6527870396
+      }
+    },
+    {
+      "commit": {
+        "requests": 24714,
+        "items": 90249,
+        "wait_ns": 13045408342820,
+        "hold_ns": 4983881416
+      },
+      "sign": {
+        "requests": 84360,
+        "items": 84360,
+        "wait_ns": 33197409857191,
+        "hold_ns": 6520948272
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 12.093143939971924,
+  "loadavg_after": [
+    4.33740234375,
+    6.1689453125,
+    7.19091796875
+  ]
+}

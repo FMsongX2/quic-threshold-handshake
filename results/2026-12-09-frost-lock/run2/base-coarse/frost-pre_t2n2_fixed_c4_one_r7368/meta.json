@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 73680,
+  "commit": "400d268e",
+  "started_unix": 1796797505.3620281,
+  "loadavg_before": [
+    5.29833984375,
+    6.0009765625,
+    6.61328125
+  ],
+  "rate": 7368,
+  "rate_per_generator": 921.0,
+  "seconds": 10,
+  "load_wall_s": 10.72753643989563,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    1.980435,
+    1.9981620000000002,
+    1.986347,
+    2.060995,
+    1.978542,
+    2.033375,
+    1.972553,
+    1.995253
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    12.946444,
+    12.90316
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 304,
+        "items": 77824,
+        "wait_ns": 15491449753,
+        "hold_ns": 4334820778
+      },
+      "sign": {
+        "requests": 73720,
+        "items": 73720,
+        "wait_ns": 3951613101304,
+        "hold_ns": 5800813855
+      }
+    },
+    {
+      "commit": {
+        "requests": 304,
+        "items": 77824,
+        "wait_ns": 14986683823,
+        "hold_ns": 4335953553
+      },
+      "sign": {
+        "requests": 73720,
+        "items": 73720,
+        "wait_ns": 3961039489897,
+        "hold_ns": 5813397559
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.831871032714844,
+  "loadavg_after": [
+    5.0185546875,
+    5.91796875,
+    6.57958984375
+  ]
+}

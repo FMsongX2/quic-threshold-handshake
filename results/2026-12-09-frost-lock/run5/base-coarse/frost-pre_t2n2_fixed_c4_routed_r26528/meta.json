@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 265280,
+  "commit": "400d268e",
+  "started_unix": 1796802206.4369032,
+  "loadavg_before": [
+    9.01611328125,
+    6.41796875,
+    6.5986328125
+  ],
+  "rate": 26528,
+  "rate_per_generator": 3316.0,
+  "seconds": 10,
+  "load_wall_s": 11.294003248214722,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    6.830209,
+    6.842429999999999,
+    6.778025,
+    6.795844,
+    6.7835980000000005,
+    6.760851,
+    6.8595999999999995,
+    6.775083
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    40.363106,
+    40.363096999999996
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 1120,
+        "items": 286720,
+        "wait_ns": 1348746249,
+        "hold_ns": 16450129637
+      },
+      "sign": {
+        "requests": 265320,
+        "items": 265320,
+        "wait_ns": 896763561348,
+        "hold_ns": 21227202277
+      }
+    },
+    {
+      "commit": {
+        "requests": 1120,
+        "items": 286720,
+        "wait_ns": 940245697,
+        "hold_ns": 16512969314
+      },
+      "sign": {
+        "requests": 265320,
+        "items": 265320,
+        "wait_ns": 975314320770,
+        "hold_ns": 21231767910
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.71674108505249,
+  "loadavg_after": [
+    10.61865234375,
+    6.8486328125,
+    6.7373046875
+  ]
+}

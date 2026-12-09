@@ -1,0 +1,154 @@
+{
+  "scheme": "frost",
+  "t": 3,
+  "n": 5,
+  "precompute": true,
+  "policy": "fastest",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    5.0,
+    5.0,
+    20.0,
+    20.0,
+    80.0
+  ],
+  "cores_per_signer": 2,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "fine",
+  "signer_groups": [
+    [
+      "0",
+      "1"
+    ],
+    [
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5"
+    ],
+    [
+      "6",
+      "7"
+    ],
+    [
+      "8",
+      "9"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "10-15,26-31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 4096,
+  "commit_batch": 512,
+  "requests": 108620,
+  "commit": "400d268e",
+  "started_unix": 1796801568.696982,
+  "loadavg_before": [
+    7.87109375,
+    8.005859375,
+    7.15966796875
+  ],
+  "rate": 10862,
+  "rate_per_generator": 10862.0,
+  "seconds": 10,
+  "load_wall_s": 12.179723739624023,
+  "generator_exit": [
+    0
+  ],
+  "generator_cpu_s": [
+    35.946831
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    19.577531,
+    19.524720000000002,
+    0.15542,
+    19.684525999999998,
+    0.15712399999999999
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 33510,
+        "items": 109649,
+        "wait_ns": 1209862,
+        "hold_ns": 9322207401
+      },
+      "sign": {
+        "requests": 108625,
+        "items": 108625,
+        "wait_ns": 12946883,
+        "hold_ns": 22754692138
+      }
+    },
+    {
+      "commit": {
+        "requests": 29934,
+        "items": 109650,
+        "wait_ns": 1066762,
+        "hold_ns": 9099035476
+      },
+      "sign": {
+        "requests": 108625,
+        "items": 108625,
+        "wait_ns": 25696261,
+        "hold_ns": 21834636025
+      }
+    },
+    {
+      "commit": {
+        "requests": 5,
+        "items": 2560,
+        "wait_ns": 1890,
+        "hold_ns": 138391822
+      },
+      "sign": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      }
+    },
+    {
+      "commit": {
+        "requests": 33747,
+        "items": 109886,
+        "wait_ns": 1205541,
+        "hold_ns": 8279039104
+      },
+      "sign": {
+        "requests": 108625,
+        "items": 108625,
+        "wait_ns": 42541101,
+        "hold_ns": 23445086213
+      }
+    },
+    {
+      "commit": {
+        "requests": 5,
+        "items": 2560,
+        "wait_ns": 2120,
+        "hold_ns": 137811733
+      },
+      "sign": {
+        "requests": 0,
+        "items": 0,
+        "wait_ns": 0,
+        "hold_ns": 0
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 12.444176197052002,
+  "loadavg_after": [
+    7.12939453125,
+    7.8271484375,
+    7.11376953125
+  ]
+}

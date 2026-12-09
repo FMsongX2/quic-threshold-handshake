@@ -1,0 +1,14 @@
+{
+  "commit": {
+    "requests": 105,
+    "items": 53760,
+    "wait_ns": 4270,
+    "hold_ns": 3242971755
+  },
+  "sign": {
+    "requests": 51648,
+    "items": 51648,
+    "wait_ns": 1834605,
+    "hold_ns": 5792421731
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "routed",
+  "processes_per_signer": 4,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 279120,
+  "commit": "400d268e",
+  "started_unix": 1796802193.4691021,
+  "loadavg_before": [
+    8.3203125,
+    6.1630859375,
+    6.52099609375
+  ],
+  "rate": 27912,
+  "rate_per_generator": 3489.0,
+  "seconds": 10,
+  "load_wall_s": 11.503617763519287,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    7.30354,
+    7.336664,
+    7.311726999999999,
+    7.334037,
+    7.3202050000000005,
+    7.324368000000001,
+    7.439099000000001,
+    7.479849000000001
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    42.714905,
+    42.694821
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 1184,
+        "items": 303104,
+        "wait_ns": 99748217365,
+        "hold_ns": 17810154188
+      },
+      "sign": {
+        "requests": 279160,
+        "items": 279160,
+        "wait_ns": 27265764055280,
+        "hold_ns": 23018855032
+      }
+    },
+    {
+      "commit": {
+        "requests": 1184,
+        "items": 303104,
+        "wait_ns": 93997450159,
+        "hold_ns": 17817215708
+      },
+      "sign": {
+        "requests": 279160,
+        "items": 279160,
+        "wait_ns": 25987203698407,
+        "hold_ns": 22992012958
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 11.929879903793335,
+  "loadavg_after": [
+    9.01611328125,
+    6.41796875,
+    6.5986328125
+  ]
+}

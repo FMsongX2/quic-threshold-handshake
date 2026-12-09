@@ -1,0 +1,119 @@
+{
+  "scheme": "frost",
+  "t": 2,
+  "n": 2,
+  "precompute": true,
+  "policy": "fixed",
+  "transport": "quic:4",
+  "signer_delays_ms": [
+    0.0,
+    0.0
+  ],
+  "cores_per_signer": 4,
+  "layout": "one",
+  "processes_per_signer": 1,
+  "frost_lock": "coarse",
+  "signer_groups": [
+    [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    [
+      "4",
+      "5",
+      "6",
+      "7"
+    ]
+  ],
+  "front": false,
+  "coord_cpus": [
+    "8,24",
+    "9,25",
+    "10,26",
+    "11,27",
+    "12,28",
+    "13,29",
+    "14,30",
+    "15,31"
+  ],
+  "server_cpus": "",
+  "client_cpus": "",
+  "commit_pool": 1024,
+  "commit_batch": 0,
+  "requests": 67040,
+  "commit": "400d268e",
+  "started_unix": 1796795857.970929,
+  "loadavg_before": [
+    4.81689453125,
+    4.869140625,
+    5.3310546875
+  ],
+  "rate": 6704,
+  "rate_per_generator": 838.0,
+  "seconds": 10,
+  "load_wall_s": 10.643483638763428,
+  "generator_exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "generator_cpu_s": [
+    1.771422,
+    1.809069,
+    1.779263,
+    1.893051,
+    1.790648,
+    1.9027370000000001,
+    1.759388,
+    1.8009619999999997
+  ],
+  "server_cpu_s": null,
+  "signer_cpu_s": [
+    11.621334,
+    11.61754
+  ],
+  "signer_lock": [
+    {
+      "commit": {
+        "requests": 280,
+        "items": 71680,
+        "wait_ns": 12872983833,
+        "hold_ns": 3943272212
+      },
+      "sign": {
+        "requests": 67080,
+        "items": 67080,
+        "wait_ns": 2552688142968,
+        "hold_ns": 5205543133
+      }
+    },
+    {
+      "commit": {
+        "requests": 280,
+        "items": 71680,
+        "wait_ns": 12277215852,
+        "hold_ns": 3945923900
+      },
+      "sign": {
+        "requests": 67080,
+        "items": 67080,
+        "wait_ns": 2548896989821,
+        "hold_ns": 5210171647
+      }
+    }
+  ],
+  "failed": 0,
+  "duration_s": 10.748255014419556,
+  "loadavg_after": [
+    4.771484375,
+    4.85693359375,
+    5.32177734375
+  ]
+}
