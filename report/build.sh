@@ -16,5 +16,6 @@ if [ -n "${REPORT_AUTHORS:-}" ]; then
   awk -v authors="$REPORT_AUTHORS" '/^빅데이터처리 Term Project/ { print $0 "  "; print authors; next } { print }' \
     report.md > "$source"
 fi
-pandoc "$source" -f markdown-implicit_figures --columns=1000 -o "$out" --pdf-engine=typst -H preamble.typ \
-  -V mainfont="${REPORT_FONT:-AppleMyungjo}" -V fontsize=10pt -V papersize=a4 -V margin.x=22mm -V margin.y=24mm
+pandoc "$source" -f markdown-implicit_figures --columns=1000 --lua-filter keep.lua -o "$out" --pdf-engine=typst \
+  -H preamble.typ -V mainfont="${REPORT_FONT:-AppleMyungjo}" -V fontsize=10pt -V papersize=a4 -V margin.x=22mm \
+  -V margin.y=24mm

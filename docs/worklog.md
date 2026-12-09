@@ -971,7 +971,7 @@ coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 �
 
 [report/report.md](../report/report.md)에 term project 보고서를 썼다. 채점 기준표는 찾지 못해 강의계획서의 "Improve performance using techniques that we will learn"을 기준으로 삼았다. 보고서는 lock과 공유 자원의 측정 결과(phase 4)만 다루고, 병목이 lock의 범위, 함께 쓰는 heap, coordinator의 중복 계산 순서로 옮겨 가는 과정을 뼈대로 한다. 계산 방법의 변경은 강의 내용이 아니므로 효과를 따로 적었다. 지역 배치 실험은 넣지 않았다.
 
-`report/build.sh`가 그림을 `experiments/lock-probe/results-16core`와 `results/2026-12-09-frost-fast`의 기록에서 다시 그리고 PDF를 만든다. 저장소의 원고와 PDF에는 작성자 이름을 넣지 않았다. 제출본은 `REPORT_AUTHORS`를 주어 저장소 밖에 만든다.
+`report/build.sh`가 그림을 `experiments/lock-probe/results-16core`, `results/2026-12-09-frost-lock`, `results/2026-12-09-frost-fast`의 기록에서 다시 그리고 PDF를 만든다. 그림은 8개다. 구조 그림 3개(시스템, 세 구조의 Sign 호출, slot 배열)와 측정 그림 5개(nonce 표와 lock 종류, GC, slot 표의 처리율, signer의 확장과 단계별 처리율, service)이고, 단계별 처리율은 표 대신 그림으로 두었다. 저장소의 원고와 PDF에는 작성자 이름을 넣지 않았다. 제출본은 `REPORT_AUTHORS`를 주어 저장소 밖에 만든다.
 
 ### 남은 일
 
