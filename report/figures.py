@@ -3,8 +3,7 @@
 
 usage: figures.py
 
-Reads experiments/lock-probe/results-16core/summary.csv, the limits-summary.csv
-of results/2026-12-09-frost-fast and results/2026-12-09-frost-lock,
+Reads experiments/lock-probe/results-16core/summary.csv,
 results/2026-12-09-frost-fast/rate-cells.csv and results/geo/E1/table.csv, and
 writes PNG files to report/figures/.
 """
@@ -105,43 +104,6 @@ def structures() -> None:
                        Patch(facecolor=PARALLEL, edgecolor="black", linewidth=0.7, label="no shared state: threads run in parallel")],
               loc="lower center", bbox_to_anchor=(0.5, -0.12), ncols=3, columnspacing=1.2, handlelength=1.4)
     fig.savefig(OUT / "structures.png")
-    plt.close(fig)
-
-
-def slots() -> None:
-    fig, ax = canvas(6.4, 2.25, 104, 36)
-    box(ax, 1, 20, 17, 8, "shared counter\nnext += 64")
-    box(ax, 25, 26, 24, 5.5, "thread A\nnumbers 65 to 128")
-    box(ax, 25, 16, 24, 5.5, "thread B\nnumbers 129 to 192")
-    arrow(ax, 18.8, 25.5, 24.3, 28.5, "->")
-    arrow(ax, 18.8, 22.5, 24.3, 19, "->")
-    ax.text(1, 31, "one atomic add\nper 64 commitments", fontsize=6.3, va="bottom")
-
-    ax.text(80, 33.5, "slot array: W slots, no lock", ha="center", fontsize=7)
-    x = 58.0
-    for text, width in (("0", 6), ("1", 6), ("...", 6), ("id mod W", 12), ("...", 6), ("W - 1", 8)):
-        ax.add_patch(Rectangle((x, 26), width, 5.5, linewidth=0.7, edgecolor="black",
-                               facecolor=CHANGED if text == "id mod W" else "#FFFFFF"))
-        ax.text(x + width / 2, 28.75, text, ha="center", va="center", fontsize=6.3)
-        x += width
-    arrow(ax, 49.8, 28.75, 57.5, 28.75, "->")
-    arrow(ax, 49.8, 18.75, 57.5, 27, "->")
-    ax.text(53.5, 30, "Commit", ha="center", fontsize=6.3)
-
-    ax.plot([76, 58], [26, 21.5], color="black", linewidth=0.5, linestyle=":")
-    ax.plot([88, 102], [26, 21.5], color="black", linewidth=0.5, linestyle=":")
-    ax.add_patch(Rectangle((58, 15.5), 22, 6, linewidth=0.7, edgecolor="black", facecolor=CHANGED))
-    ax.text(69, 18.5, "state (one word)\nnumber << 1 | used", ha="center", va="center", fontsize=6.3)
-    ax.add_patch(Rectangle((80, 15.5), 22, 6, linewidth=0.7, edgecolor="black", facecolor="#FFFFFF"))
-    ax.text(91, 18.5, "tag (one word)\ncommitment hash", ha="center", va="center", fontsize=6.3)
-
-    ax.text(1, 9.5, "Commit(id):  store the tag, then store state = (id, unused). The nonces are derived from id and are not stored.",
-            fontsize=6.5, va="center")
-    ax.text(1, 5.5, "Sign(id):  compare the tag, then CAS state from (id, unused) to (id, used). "
-            "Of the calls that present the same commitment, one succeeds.", fontsize=6.5, va="center")
-    ax.text(1, 1.5, "A slot is reused by number id + W. The state of the old number never comes back, "
-            "so the CAS of a late Sign fails.", fontsize=6.5, va="center")
-    fig.savefig(OUT / "slots.png")
     plt.close(fig)
 
 
@@ -283,40 +245,6 @@ def scaling(summary: list[dict]) -> None:
     plt.close(fig)
 
 
-def service(limits: list[dict], earlier: list[dict]) -> None:
-    fig, axes = plt.subplots(1, 4, figsize=(6.6, 2.3))
-    cpus = [1, 2, 4]
-    signer = [("one global lock", earlier, "base-coarse", GREY, "s"), ("fine", limits, "base-fine", BLUE, "o"),
-              ("fast", limits, "base-fast", ORANGE, "^")]
-    for label, table, stage, color, marker in signer:
-        points = [one(table, stage=stage, cpus=c, layout="one") for c in cpus]
-        axes[0].errorbar(cpus, [float(r["sustained_mean"]) / 1e3 for r in points],
-                         yerr=[float(r["sustained_ci95"]) / 1e3 for r in points], label=label, color=color,
-                         marker=marker, capsize=2)
-    axes[0].set_xticks(cpus)
-    axes[0].set_xlabel("signer CPUs")
-    axes[0].legend(loc="upper left", handlelength=1.4, fontsize=6, borderaxespad=0.2)
-    axes[0].set_title("(a) one signer process,\n(2, 2) signatures")
-
-    modes = [("coarse", GREY), ("fine", BLUE), ("fast-signer", GREEN), ("fast", ORANGE)]
-    stages = [("onecoord", "(b) one coordinator,\n(2, 2) signatures"), ("coord", "(c) one coordinator,\n(3, 5) signatures"),
-              ("front", "(d) one front server,\n(3, 5) handshakes")]
-    for ax, (stage, title) in zip(axes[1:], stages):
-        for i, (mode, color) in enumerate(modes):
-            row = one(limits, stage=f"{stage}-{mode}")
-            rate, half = float(row["sustained_mean"]) / 1e3, float(row["sustained_ci95"]) / 1e3
-            ax.bar(i, rate, yerr=half, color=color, capsize=2)
-            ax.text(i, rate + half, f"{rate:.1f}", ha="center", va="bottom", fontsize=6)
-        ax.set_xticks(range(len(modes)), [m[0] for m in modes], rotation=30, ha="right", rotation_mode="anchor")
-        ax.set_title(title)
-        ax.grid(axis="x", visible=False)
-        ax.margins(y=0.12)
-    axes[0].set_ylabel("sustained rate per second (thousands)")
-    fig.tight_layout(w_pad=0.6)
-    fig.savefig(OUT / "service.png")
-    plt.close(fig)
-
-
 def placement(table: list[dict]) -> None:
     """Connection time by user location: one key server against the split key (quic-go)."""
     fig, ax = plt.subplots(figsize=(4.6, 1.55))
@@ -373,17 +301,13 @@ def latency(cells: list[dict]) -> None:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     summary = rows(ROOT / "experiments" / "lock-probe" / "results-16core" / "summary.csv")
-    limits = rows(ROOT / "results" / "2026-12-09-frost-fast" / "limits-summary.csv")
-    earlier = rows(ROOT / "results" / "2026-12-09-frost-lock" / "limits-summary.csv")
     placement(rows(ROOT / "results" / "geo" / "E1" / "table.csv"))
     system()
     structures()
-    slots()
     lock_kinds(summary)
     collection(summary)
     slot_rates(summary)
     scaling(summary)
-    service(limits, earlier)
     latency(rows(ROOT / "results" / "2026-12-09-frost-fast" / "rate-cells.csv"))
 
 
