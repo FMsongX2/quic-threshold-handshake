@@ -998,6 +998,8 @@ coordinator는 이제 commitment를 byte로 들고 있다가 합칠 때에만 �
 - 참고문헌을 처음 인용한 순서로 다시 매겼다. 표의 글 열은 왼쪽, 수 열은 오른쪽으로 맞췄다.
 - signer scaling 기록의 lock 점유율은 CPU 2개와 4개에서 1.01이다. 보고서의 "점유율 1.00"을 "측정 시간 내내 점유되어 있었다"로 고쳤다.
 - 첫 쪽을 논문의 첫 쪽처럼 조판한다(`report/title.lua`). 제목과 부제를 가운데에 두고, `REPORT_AUTHORS`와 `REPORT_AFFILIATION`을 주면 그 아래에 저자와 소속을 넣는다. 요약은 좁은 단으로 두고 주제어를 더했다. 과목 이름을 적은 줄은 뺐다. 제목과 절 제목은 고딕으로 바꿨다.
+- 보고서를 영어 논문의 형식으로 다시 썼다. 구성은 Abstract, Introduction, Background, Methodology, Bottleneck Analysis, Design, Evaluation, Discussion, Conclusion, References다. 수치, 표의 값, 그림, 인용 번호는 한국어판과 같다. 주제어는 뺐고 결론에서 요약과 겹치는 문장을 뺐다. 한국어판은 commit 23ab408e9에 있다.
+- 조판을 영어 본문에 맞췄다. 본문 글꼴은 New Computer Modern이고 한글은 `REPORT_FALLBACK_FONT`(기본 AppleMyungjo)로 찍는다. 문단은 첫 줄을 들여 쓰고 캡션은 `Figure n.`과 `Table n.`으로 시작한다.
 
 ### 남은 일
 

@@ -1,258 +1,256 @@
-# 임계 서명 QUIC 서버의 처리율 개선
+# Improving the Throughput of a Threshold-Signing QUIC Server
 
-**멀티코어 서명 서버의 락 범위 축소와 공유 상태 제거**
+**Narrowing Lock Scope and Removing Shared State in a Multicore Signer**
 
-## 요약
+## Abstract
 
-임계 서명으로 인증서 개인키를 여러 서명 서버에 나눈 QUIC 서버는 핸드셰이크마다 서명을 계산하므로, 요청이 몰릴 때 서명 서버의 처리율이 핸드셰이크 지연을 결정한다. 기존 구현은 thread에 안전하지 않은 FROST 라이브러리를 전역 락 하나로 감싸, CPU를 4개로 늘려도 서명 서버의 처리율이 1.05배에 그쳤다. 본 보고서는 강의에서 다룬 락, contention, cache line, lock-free 기법을 적용하여 이 병목을 분석하고 제거하였다. 처리율을 제한한 요인은 락의 종류가 아니라 락의 범위였고, 범위를 줄인 뒤에는 thread가 공유하는 힙과 조정자의 중복 계산이 차례로 병목이 되었다. 이 병목을 없앤 결과 16코어 호스트에서 서명 서버 하나의 처리율은 thread 16개 기준 초당 8,668개에서 271,624개로 31배가 되었고, thread 1개 대비 speedup은 14.88배였다. 이 31배는 락 범위 축소(9.86배), 힙 제거(1.48배), lock-free 전환(1.03배)에 강의 내용과 별개인 계산 방법 변경(2.09배)을 곱한 값이다. 서비스 수준에서는 기존 구성 대비 조정자 프로세스 하나의 서명 처리율이 3.85배, 핸드셰이크 처리율이 1.62배가 되었고, 기존 구성이 유지한 가장 높은 도착률 부근에서 핸드셰이크 지연의 중앙값이 41.2~54.9ms에서 20.9~21.0ms로 줄었다.
+A QUIC server that splits its certificate private key across multiple signers using threshold signatures must sign every handshake, so signer throughput governs handshake latency under load. Our earlier implementation wrapped a thread-unsafe FROST library in a single global lock, and signer throughput grew only 1.05× when scaling from one to four CPUs. We analyze and remove this bottleneck using techniques covered in the course: locks, contention, cache lines, and lock-free structures. The limiting factor was lock scope rather than lock type; once we narrowed lock scope, the shared heap and a redundant coordinator computation became the next bottlenecks. After removing them, one signer on a 16-core host reached 271,624 signatures per second with 16 threads, up from 8,668 (31×), for a speedup of 14.88 over one thread. This 31× gain factors into narrowing lock scope (9.86×), eliminating heap allocation (1.48×), adopting a lock-free structure (1.03×), and an arithmetic change unrelated to the course (2.09×). At the service level, signing throughput for one coordinator process rose 3.85× and handshake throughput rose 1.62×; near the highest arrival rate the original configuration could sustain, median handshake latency fell from 41.2–54.9 ms to 20.9–21.0 ms.
 
-**주제어**: 임계 서명, FROST, QUIC, 락 범위, lock-free, 확장성
+## 1. Introduction
 
-## 1. 문제와 동기
+A QUIC server signs with its certificate private key on every handshake [1,2]. Threshold signatures split the key among n signers so that at least t must cooperate to produce a signature. Compromising one server no longer leaks the key, but every handshake now requires computation at the signers. The key metric is therefore signer throughput (signatures completed per second); requests arriving above this limit queue up and add to handshake latency. This work falls under the course project's system-optimization category and aims to raise signer throughput on a single multicore server.
 
-QUIC 서버는 핸드셰이크마다 인증서 개인키로 서명한다[1,2]. 임계 서명(threshold signature)은 개인키를 n개의 서명 서버(signer)에 나누어 t개 이상이 협력해야만 서명을 만들게 한다. 한 대가 침해되어도 키가 유출되지 않는 대신, 핸드셰이크마다 서명 서버가 계산을 수행해야 한다. 따라서 핵심 지표는 서명 서버가 초당 처리하는 서명 수(처리율)이며, 처리율을 넘는 요청은 대기하여 핸드셰이크 지연을 늘린다. 본 프로젝트는 과제 안내의 system optimization에 해당하며, 멀티코어 서버 한 대에서 이 처리율을 높이는 것을 목표로 한다.
+In our earlier implementation, the sustained throughput of a FROST [3,4] signer rose only from 7,091 to 7,422 signatures per second (1.05×) when scaling from one to four CPUs. Because the Go FROST library [5] is not thread-safe, we wrapped every call into it in a single process-wide lock; at the throughput limit, this lock remained held throughout the measurement. We therefore need a signer whose throughput scales with thread count.
 
-기존 구현에서 FROST[3,4] 서명 서버의 지속 처리율은 CPU를 1개에서 4개로 늘려도 초당 7,091개에서 7,422개로 1.05배에 그쳤다. Go FROST 라이브러리[5]가 thread에 안전하지 않아 호출 전체를 프로세스 전역 락 하나로 감쌌고, 처리율 한계에서는 이 락이 측정 시간 내내 점유되어 있었기 때문이다. 따라서 thread 수에 따라 처리율이 확장되는 서명 서버가 필요하다.
+The project topic is "optimizing the handshake-latency trade-off of key-distributed signing across sub-servers under various QUIC implementations and network and system environments." Our presentation covered the network side: geographic placement of signers. For a service restricted to keeping its private key in one region (Canada), splitting the key across signers in nine regions and signing with the three nearest responses (t = 3) reduced mean connection time across nine user locations from 122.9 ms to 77.0 ms, or 37.4% (Figure 1). This reduction held at 37.0–37.6% across four QUIC implementations (quic-go, quiche, s2n-quic, aioquic). However, the three locations on the same continent as the key became slower, and when the key may be replicated across three continents, an unsplit server is faster (45.2 ms mean). Those latencies were measured one connection at a time. Under load, waiting time at a signer adds directly to handshake latency, so this paper addresses the remaining axis (the system environment) through signer throughput.
 
-본 프로젝트의 주제는 "다양한 QUIC 구현체와 네트워크 및 시스템 환경에 따른 키 분산 서명 및 하위 서버간 핸드셰이크 지연시간 trade-off 최적화"이다. 발표에서는 이 가운데 네트워크 환경, 곧 서명 서버의 지역 배치를 다루었다. 인증서 개인키를 한 지역(캐나다)에만 둘 수 있는 서비스에서 키를 아홉 지역의 서명 서버에 나누어 가까운 세 대의 응답으로 서명한 경우(t = 3), 사용자 위치 아홉 곳의 평균 연결 시간이 122.9ms에서 77.0ms로 37.4% 짧아졌다(그림 1). 짧아진 비율은 QUIC 구현체 네 개(quic-go, quiche, s2n-quic, aioquic)에서 37.0~37.6%로 비슷하였다. 반면 키와 같은 대륙의 세 위치에서는 연결 시간이 늘었고, 키를 세 대륙에 복사할 수 있는 경우에는 키를 나누지 않은 서버의 평균이 45.2ms로 더 짧았다. 다만 이 지연은 연결을 한 번에 하나씩 맺으며 측정한 값이다. 요청이 몰리면 서명 서버의 대기 시간이 핸드셰이크 지연에 그대로 더해지므로, 본 보고서는 나머지 축인 시스템 환경에서 서명 서버의 처리율을 다룬다.
+![Connection time by user location](figures/placement.png)
 
-![사용자 위치별 연결 시간](figures/placement.png)
+Figure 1. Median connection time by user location (quic-go, 200 connections per location) for a server keeping its key in one region (Canada) versus splitting it among signers in nine regions with the three nearest signing.
 
-그림 1. 사용자 위치별 연결 시간의 중앙값(quic-go, 위치마다 200회). 키를 캐나다 한 곳에 둔 서버와 아홉 지역의 서명 서버에 나누어 가까운 세 대로 서명한 구성을 비교하였다.
+Applying lectures 4–8 of the course (shared counters, mutual exclusion, concurrent objects, spinlocks and contention, and from locks to lock-free) [6], we make three contributions. First, we vary lock type (TAS, TTAS, Backoff) and lock scope independently, showing that once lock scope is narrowed, the shared heap and a redundant coordinator computation become the remaining bottlenecks. Second, we implement a FROST signer that stores no nonces, marks commitments as used with a single lock-free compare-and-swap, and performs no heap allocations. Third, we eliminate the coordinator's serial section by letting it reuse a value already computed by the signers.
 
-이를 위해 강의 4~8장의 내용(shared counter, mutual exclusion, concurrent object, spinlock과 contention, lock에서 lock-free로)[6]을 적용하여 세 가지를 수행하였다. 첫째, 락의 종류(TAS, TTAS, Backoff)와 범위를 각각 바꾸어 처리율을 측정하고, 락 범위를 줄인 뒤 남는 병목이 공유 힙과 조정자의 중복 계산임을 확인하였다. 둘째, nonce를 저장하지 않고 락 없이 compare-and-swap 한 번으로 사용 여부를 표시하며, 힙을 쓰지 않는 FROST 서명 서버를 구현하였다. 셋째, 서명 서버가 이미 계산한 값을 조정자가 그대로 받아 쓰도록 바꾸어 조정자의 직렬 구간을 없앴다.
+## 2. Background
 
-## 2. 배경
+### 2.1 System
 
-### 2.1 시스템 구조
+Figure 2 shows the system structure. The front server terminates QUIC connections and, on every handshake, requests a signature from the in-process coordinator. The coordinator sends a request to t signers, each holding one key share, and combines the returned signature shares into a single signature.
 
-그림 2는 대상 시스템의 구조를 나타낸다. 전면 서버(front server)는 QUIC 연결을 종단하고, 핸드셰이크마다 같은 프로세스 안의 조정자(coordinator)에 서명을 요청한다. 조정자는 각자 키 조각(key share) 하나를 가진 서명 서버 t개에 요청을 보내고, 돌아온 부분 서명(signature share)을 모아 하나의 서명으로 합친다.
+![System structure](figures/system.png)
 
-![시스템 구조](figures/system.png)
+Figure 2. System structure. Shaded components are modified in this work.
 
-그림 2. 대상 시스템의 구조. 색칠한 부분이 본 보고서에서 바꾼 곳이다.
+### 2.2 FROST Signing and Nonces
 
-### 2.2 FROST 서명과 nonce
+FROST signs in two steps: Commit and Sign. In Commit, a signer generates two one-time secret nonces and sends their commitments to the coordinator. In Sign, upon receiving the message and the list of participants' commitments, the signer derives a point called the group commitment from that list and computes its signature share from its nonces and key share. Our system runs Commit ahead of time, so only Sign runs during a handshake.
 
-FROST 서명은 Commit과 Sign의 두 단계로 이루어진다. 서명 서버는 먼저 일회용 비밀값인 nonce 둘을 만들고 그 commitment를 조정자에 보낸다(Commit). 이후 메시지와 참여자들의 commitment 목록을 받으면, 목록에서 group commitment라는 점을 계산하고 자신의 nonce와 키 조각으로 부분 서명을 계산한다(Sign). 본 시스템은 Commit을 미리 수행해 두므로 핸드셰이크 중에는 Sign만 수행한다.
+Signing two different messages with the same nonce reveals the key share. A signer must therefore guarantee that each commitment is used by Sign at most once: when several threads call Sign with the same commitment concurrently, exactly one may succeed. We take this as the correctness condition of the nonce data structure.
 
-같은 nonce로 서로 다른 두 메시지에 서명하면 키 조각이 노출된다. 따라서 서명 서버는 "commitment 하나는 한 번만 Sign에 쓰인다"는 조건을 지켜야 하며, 여러 thread가 같은 commitment로 동시에 Sign을 호출하더라도 하나만 성공해야 한다. 본 보고서는 이 조건을 nonce 자료구조의 정확성 기준으로 삼았다.
+### 2.3 Shared State in the Original Implementation
 
-### 2.3 기존 구현의 공유 상태
+Table 1 lists the state shared across threads in the FROST library. Because none of this state is synchronized, the original implementation wrapped every library call in both the signer and the coordinator in a single global lock, holding it across the entire signature computation (about 0.12 ms).
 
-표 1은 기존 FROST 라이브러리에서 thread가 공유하는 상태를 나타낸다. 세 상태 모두 보호되어 있지 않아, 기존 구현은 서명 서버와 조정자의 라이브러리 호출 전체를 전역 락 하나로 감쌌다. 전역 락의 점유 시간은 서명 하나의 계산 시간 전체(약 0.12ms)이다.
-
-| 공유 상태 | 쓰이는 곳 |
+| Shared state | Used by |
 | :--- | :--- |
-| 프로세스 전체가 함께 쓰는 hash 객체 | 모든 hash 계산 |
-| nonce 표. Commit이 만든 nonce를 Sign이 쓸 때까지 보관하는 map이다. | Commit, Sign |
-| 보간 계수 cache. 참여자 조합마다 한 번 계산한 값을 보관하는 map이다. | Sign |
+| A hash object shared by the whole process | Every hash computation |
+| The nonce table, a map that keeps the nonces made by Commit until Sign uses them | Commit, Sign |
+| The interpolation-coefficient cache, a map of values computed once per set of participants | Sign |
 
-표 1. FROST 라이브러리에서 thread가 함께 쓰는 상태
+Table 1. State shared between threads in the FROST library.
 
-이 가운데 공유 hash 객체의 thread 안전성 문제는 라이브러리 저장소에 이미 보고되어 있다[5]. 본 보고서는 기존 보고가 다루지 않은 나머지 두 공유 상태와, 전역 락을 제거한 뒤 드러나는 병목을 다룬다.
+The thread-safety issue with the shared hash object has already been reported to the library [5]. This paper addresses the other two entries and the bottlenecks that emerge once the global lock is removed.
 
-### 2.4 강의 내용과의 대응
+### 2.4 Relation to the Course
 
-표 2는 본 보고서의 각 부분이 강의의 어느 내용을 적용한 것인지 나타낸다.
+Table 2 maps each part of this paper to the course lecture it applies.
 
-| 강의 | 적용한 곳 |
+| Lecture | Where it is applied |
 | :--- | :--- |
-| 3장 Parallelism | 모든 결과를 thread 수에 따른 speedup으로 제시하고, speedup을 thread 수로 나눈 efficiency를 함께 적었다. |
-| 4장 Shared Counter | commitment 번호를 함께 쓰는 counter에서 받는 방식과 thread마다 묶음으로 받는 방식을 비교하였다(5.1절). |
-| 5장 Mutual Exclusion | 전역 락(coarse-grained)의 범위를 nonce 표(fine-grained)로 줄였다(4.1절). |
-| 6장 Concurrent Objects | "commitment 하나는 한 번만 쓰인다"를 nonce 표의 정확성 조건으로 두고, 찾기와 지우기를 하나의 원자적 연산(linearizable한 take)으로 만들었다(4.1절, 5.1절). |
-| 7장 Spinlocks and Contention | TAS, TTAS, Backoff 락을 구현하여 비교하고, 서로 다른 락이 cache line을 함께 쓸 때의 손실(false sharing)을 측정하였다(4.2절). |
-| 8장 From Lock to Lock-free | nonce 표를 compare-and-swap 기반의 lock-free 구조로 바꾸었다(5.1절). |
+| 3. Parallelism | All results are reported as speedup over the number of threads, together with efficiency (speedup divided by the number of threads). |
+| 4. Shared Counter | Drawing commitment numbers from a shared counter is compared with handing them out in per-thread blocks (Section 5.1). |
+| 5. Mutual Exclusion | The scope of the global (coarse-grained) lock is narrowed to the nonce table (fine-grained) (Section 4.1). |
+| 6. Concurrent Objects | "A commitment is used at most once" is the correctness condition of the nonce table; lookup and removal form one atomic, linearizable take operation (Sections 4.1 and 5.1). |
+| 7. Spinlocks and Contention | TAS, TTAS and Backoff locks are implemented and compared, and the cost of different locks sharing a cache line (false sharing) is measured (Section 4.2). |
+| 8. From Lock to Lock-free | The nonce table is replaced with a lock-free structure built on compare-and-swap (Section 5.1). |
 
-표 2. 강의 내용과 본 보고서의 대응
+Table 2. Course lectures applied in this paper.
 
-## 3. 측정 방법
+## 3. Methodology
 
-측정은 Ubuntu 26.04(Linux 7.0)의 AMD Ryzen 9 9950X3D(16코어, SMT로 논리 CPU 32개)에서 Go 1.27.2로 수행하였으며, 라이브러리 수준과 서비스 수준의 두 단계로 나누었다.
+We ran all measurements at two levels on an AMD Ryzen 9 9950X3D (16 cores, 32 logical CPUs with SMT) under Ubuntu 26.04 (Linux 7.0) with Go 1.27.2.
 
-라이브러리 수준 측정에서는 서명 서버 하나를 여러 thread가 호출한다. 단위 작업은 FROST (2, 2) Ed25519 서명에서 서명 서버 한 대가 수행하는 Commit 한 번과 Sign 한 번이다. 프로세스를 `taskset`으로 물리 코어에 고정하고 thread 수만큼 코어를 할당하였으며, 조건마다 3초씩 5회 측정하되 조건의 순서는 매회 섞었다.
+At the library level, multiple threads invoke a single signer. Each unit of work is one Commit and one Sign call in FROST (2, 2) with Ed25519. We pinned the process to physical cores with `taskset` (one core per thread); each condition ran for 3 s and was repeated five times, with condition order shuffled in each repetition.
 
-서비스 수준 측정에서는 조정자와 서명 서버를 별도 프로세스로 실행하고 QUIC으로 연결하였다. 정해진 도착률로 요청을 10초 동안 보내어 실패가 없고 지연이 늘지 않는 가장 높은 도착률을 지속 처리율로 정의하고, 도착률을 바꾸어 가며 4% 간격까지 좁혀 구성마다 5회 측정하였다.
+At the service level, the coordinator and signers run as separate processes connected over QUIC. Requests arrived at a fixed rate for 10 s; sustained throughput is the highest arrival rate with no failures and no latency growth, found five times per configuration by narrowing the rate to a 4% interval.
 
-보고서의 측정값은 5회의 평균과 95% 신뢰구간(Student-t)이다. thread p개의 speedup은 thread 1개의 처리율에 대한 비이고, efficiency는 speedup을 p로 나눈 값이다. 한편 4.1절, 4.2절, 4.3절의 GC 설정 실험을 수행할 때에는 같은 호스트에서 다른 사용자의 프로세스가 CPU를 1개분 안팎, 많을 때는 1.9개분까지 사용하고 있었다. 따라서 4.1절과 4.2절에서는 코어에 여유가 있는 thread 8개 이하의 값만 사용하였다. 위 세 경우를 제외한 측정은 다른 부하가 없는 상태에서 수행하였다.
+Reported values are the mean of five runs with 95% Student's t confidence intervals. Speedup with p threads is throughput relative to one thread, and efficiency is speedup divided by p. During the measurements in Sections 4.1 and 4.2 and the GC-setting experiment in Section 4.3, another user's process on the same host used about one CPU, and at times up to 1.9. Sections 4.1 and 4.2 therefore report only up to eight threads, where spare cores remained. All other measurements ran on an otherwise idle host.
 
-## 4. 병목 분석
+## 4. Bottleneck Analysis
 
-### 4.1 락의 종류와 락의 범위
+### 4.1 Lock Type versus Lock Scope
 
-먼저 전역 락의 종류가 처리율에 미치는 영향을 확인하기 위해 Go의 `sync.Mutex`(짧게 대기한 뒤 thread를 재운다)와 강의 7장의 TAS, TTAS, Backoff 락[6,7]을 구현하여 비교하였다. 다음으로 락의 범위를 줄여 hash 객체는 호출마다 새로 만들고, 락은 nonce 표의 map 연산에만 걸었다. 이때 Sign에서 찾기와 지우기가 떨어져 있으면 두 thread가 같은 nonce를 얻을 수 있으므로, 락 안에서 nonce를 찾고 지운 뒤(take) 락 밖에서 서명 계산을 수행하게 하였다. 표 3은 각 구성의 처리율 측정 결과이다.
+To test whether the global lock type matters, we compared Go's `sync.Mutex` (which spins briefly before parking the thread) against the TAS, TTAS, and Backoff locks from lecture 7 [6,7]. We then narrowed lock scope by creating the hash object per call and locking only the nonce-table map operations. Because separating lookup and removal in Sign could allow two threads to obtain the same nonce, Sign performs both as a single locked take operation and computes the signature outside the lock. Table 3 shows the results.
 
-| 구조 | 락 | thread 1개 | 4개 | 8개 | 8개의 speedup | 8개에서 쓴 CPU |
+| Structure | Lock | 1 thread | 4 | 8 | Speedup (8) | CPUs used (8) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| 전역 락 | `sync.Mutex` | 8,575 | 8,500 | 8,487 | 0.99 | 1.06 |
-| 전역 락 | TAS | 8,495 | 8,524 | 8,478 | 1.00 | 7.97 |
-| 전역 락 | TTAS | 8,567 | 8,432 | 8,342 | 0.97 | 7.99 |
-| 전역 락 | Backoff | 8,558 | 8,456 | 8,365 | 0.98 | 7.98 |
-| nonce 표만 락 | `sync.Mutex` | 8,496 | 33,313 | 64,678 | 7.61 | 7.92 |
+| Global lock | `sync.Mutex` | 8,575 | 8,500 | 8,487 | 0.99 | 1.06 |
+| Global lock | TAS | 8,495 | 8,524 | 8,478 | 1.00 | 7.97 |
+| Global lock | TTAS | 8,567 | 8,432 | 8,342 | 0.97 | 7.99 |
+| Global lock | Backoff | 8,558 | 8,456 | 8,365 | 0.98 | 7.98 |
+| Lock on nonce table only | `sync.Mutex` | 8,496 | 33,313 | 64,678 | 7.61 | 7.92 |
 
-표 3. 락의 종류와 범위에 따른 서명 서버의 처리율(초당 서명 수)
+Table 3. Signer throughput (signatures per second) by lock type and scope.
 
-전역 락은 어느 종류로 바꾸어도 처리율이 달라지지 않았다. critical section이 서명 계산 전체를 감싸고 있어 대기 방식과 무관하게 한 번에 하나의 서명만 계산되기 때문이다. 이 가운데 spinlock 세 종류(TAS, TTAS, Backoff)는 대기 중인 thread가 잠들지 않고 락 획득을 반복하므로, 처리율은 오르지 않은 채 CPU만 thread 수만큼 사용하였다. 반면 락의 범위를 nonce 표로 줄이면 thread 8개에서 speedup이 7.61배(efficiency 0.95)가 되었다. 이 구조에서 락을 TAS, TTAS, Backoff로 바꾸어도 thread 8개의 처리율은 초당 64,513~64,678개로, 네 락의 차이가 0.3% 이내였다. 따라서 처리율을 높이려면 락의 종류를 바꿀 것이 아니라 락의 범위를 줄여야 한다.
+Changing the global lock type did not affect throughput: because the critical section spans the entire signature computation, only one signature executes at a time regardless of how threads wait. The three spinlocks (TAS, TTAS, Backoff) kept waiting threads spinning, consuming one CPU per thread with no gain. In contrast, narrowing lock scope to the nonce table achieved a speedup of 7.61 with eight threads (0.95 efficiency). With this structure, replacing the lock with TAS, TTAS, or Backoff left eight-thread throughput at 64,513–64,678 signatures per second, within 0.3% across all four locks. Improving throughput therefore requires narrowing lock scope rather than changing lock type.
 
-### 4.2 락의 종류와 cache line이 처리율을 바꾸는 조건
+### 4.2 When Lock Type and Cache-Line Layout Matter
 
-락의 종류가 처리율을 바꾸는 조건을 찾기 위해 nonce 표의 두 연산(등록과 찾아서 지우기)만 반복하는 프로그램을 측정하였으며, 연산 한 쌍은 thread 1개에서 약 29ns였다.
+To determine when lock type matters, we measured a microbenchmark repeating only the two nonce-table operations (insert, and lookup-and-remove); one pair takes about 29 ns on one thread.
 
-그림 3(a)와 같이 표 전체를 락 하나로 보호하면 thread를 늘릴수록 처리율이 떨어졌다. thread 8개에서 spinlock 세 종류의 초당 처리율은 Backoff 292만, TTAS 276만, TAS 198만 쌍으로 강의 7장의 순서와 같았다. 반면 그림 3(b)와 같이 표를 64개로 나누어 각각 락을 두면 thread 8개의 처리율이 초당 5,770만 쌍으로 락 하나일 때(1,490만 쌍)의 3.9배가 되었다. 이때 락 64개를 메모리에 연속으로 배치하면 처리율이 `sync.Mutex`에서는 14%, TTAS에서는 36% 낮아졌다. 다만 `sync.Mutex`의 14% 차이는 두 배치의 95% 신뢰구간이 겹쳐 단정할 수 없으나, TTAS의 36% 차이는 신뢰구간이 겹치지 않았다. 서로 다른 락이 같은 cache line에 놓이면 한 락의 갱신이 다른 락을 읽는 thread의 cache를 무효화하므로(false sharing), cache line 하나에 더 많은 락이 들어가는 TTAS에서 손실이 더 큰 것으로 해석된다.
+Under a single table-wide lock, throughput declined as threads were added (Figure 3(a)). With eight threads, the three spinlocks processed 2.92 million (Backoff), 2.76 million (TTAS), and 1.98 million (TAS) pairs per second, matching the ordering in lecture 7. Partitioning the table into 64 parts, each with its own lock, raised eight-thread throughput to 57.7 million pairs per second, 3.9× the single-lock rate of 14.9 million (Figure 3(b)). Placing the 64 locks contiguously in memory reduced throughput by 14% for `sync.Mutex` and 36% for TTAS. Because the 95% confidence intervals of the two layouts overlap for `sync.Mutex`, that difference is inconclusive; for TTAS they do not. When distinct locks share a cache line, updating one invalidates the cached copy held by threads reading another (false sharing); we attribute TTAS's larger drop to more of its locks fitting in one cache line.
 
-![nonce 표 연산의 처리율과 speedup](figures/lockkinds.png)
+![Throughput and speedup of the nonce-table operations](figures/lockkinds.png)
 
-그림 3. nonce 표 연산만 반복한 측정. (a)는 표 전체를 락 하나로 보호할 때 thread 수에 따른 처리율(세로축은 로그 눈금), (b)는 thread 8개에서 락의 개수와 배치에 따른 처리율(padded는 락마다 cache line을 따로 둔 배치), (c)는 두 표 연산 사이에 공유하지 않는 작업을 넣었을 때 thread 8개의 speedup(점선은 이상적인 값 8)이다.
+Figure 3. Nonce-table operations alone. (a) Throughput versus thread count under a single table-wide lock (log scale). (b) Eight-thread throughput by lock count and layout; "padded" places each lock on its own cache line. (c) Eight-thread speedup with unshared work inserted between the two table operations; the dotted line shows ideal speedup (8).
 
-그림 3(c)에서 두 표 연산 사이에 넣은 작업 시간이 1µs일 때는 락의 종류에 따라 speedup이 3.11~5.36배로 갈렸으나, 10µs에서는 7.96~7.97배, 100µs에서는 7.99~8.00배로 차이가 없었다. 즉 락의 종류가 의미를 갖는 경계는 작업 시간 1µs와 10µs 사이에 있으며, 서명 하나의 계산은 약 117µs로 이 경계보다 열 배 이상 길다. 4.1절에서 nonce 표의 락을 바꾸어도 처리율이 같았던 것도 이 때문이다.
+In Figure 3(c), with 1 µs of work between the two operations, speedup ranged from 3.11 to 5.36 depending on lock type, compared with 7.96–7.97 at 10 µs and 7.99–8.00 at 100 µs. Lock type thus matters only below a threshold between 1 µs and 10 µs of work. Because one signature takes about 117 µs (more than ten times longer), changing the nonce-table lock in Section 4.1 had no effect.
 
-### 4.3 thread 8개 이후의 공유 힙 병목
+### 4.3 Beyond Eight Threads: The Shared Heap
 
-락의 범위를 nonce 표로 줄인 구조의 speedup은 thread 8개에서 7.52배였으나, thread 12개에서 9.28배, 16개에서 9.79배에 그쳤다(6.1절의 측정). 이때 그림 4(a)와 같이 thread 16개에서 프로세스는 CPU 16개 가운데 11.0개분만 사용하였다. 개별 thread의 계산이 느려진 것이 아니라 CPU를 쓰지 않는 시간이 생긴 것이다.
+With the lock narrowed to the nonce table, speedup reached 7.52 with eight threads but only 9.28 with 12 and 9.79 with 16 (Section 6.1). With 16 threads, the process used only 11.0 of its 16 CPUs (Figure 4(a)): individual threads did not slow down; rather, CPUs sat idle.
 
-원인은 garbage collection(GC)[8]이었다. 기존 라이브러리는 서명마다 힙에 객체를 할당하고 모든 thread가 프로세스의 힙 하나를 공유하므로, GC 횟수가 thread 수에 비례하여 늘어나 thread 16개에서 초당 316회였다. 그림 4(b)와 같이 GC 시작 기준을 높이는 설정(`GOGC=400`)만으로 thread 16개의 처리율이 1.42배가 되었고, GC를 끄면 speedup이 13.83배가 되었다(이 두 값은 다른 프로세스가 함께 실행 중일 때의 측정이다). 즉 락의 범위를 줄인 뒤 thread 8개 이후의 확장을 막은 것은 락이 아니라 공유 힙이었다. 따라서 서명마다 힙을 쓰지 않는 구조로 바꾸어야 한다.
+The cause was garbage collection (GC) [8]. Because the library allocates heap objects on every signature and all threads share a single heap, collection frequency scaled with thread count, reaching 316 per second with 16 threads. Raising the GC trigger (`GOGC=400`) alone increased 16-thread throughput by 1.42×, and disabling GC raised speedup to 13.83 (Figure 4(b); both values were measured while the other user's process was running). Once lock scope was narrowed, scaling beyond eight threads was limited not by locking but by the shared heap; the signer must eliminate per-signature heap allocation.
 
-![GC와 CPU 사용량](figures/collection.png)
+![GC and CPU use](figures/collection.png)
 
-그림 4. 락의 범위를 nonce 표로 줄인 구조의 CPU 사용량과 GC. (a)는 thread 수에 따른 프로세스의 CPU 사용량과 초당 GC 횟수이고, (b)는 thread 16개에서 GC 설정에 따른 처리율이다. 오차 막대는 95% 신뢰구간이다.
+Figure 4. CPU utilization and GC with the lock narrowed to the nonce table. (a) CPUs used by the process and collections per second versus thread count. (b) 16-thread throughput by GC setting. Error bars show 95% confidence intervals.
 
-### 4.4 조정자의 직렬 구간
+### 4.4 The Serial Section of the Coordinator
 
-조정자 역시 부분 서명을 합칠 때 같은 전역 락을 점유한 채 group commitment를 다시 계산하고 있었다. 전역 락 아래에서 group commitment 계산만 따로 반복 측정하면 thread 수와 무관하게 초당 약 11,000회(부분 서명 3개)였다. 이전 단계의 측정에서 조정자 프로세스 하나의 서명 처리율은 초당 9,540개에서 더 오르지 않았고 조정자는 6코어 가운데 CPU 2.4개분만 사용하였다. 초당 9,540개는 조정자의 전역 락이 허용하는 횟수의 0.87배이므로, 조정자 처리율의 병목은 이 전역 락이다.
+The coordinator also recomputed the group commitment under the same global lock when combining signature shares. Measured in isolation under that lock, this computation ran about 11,000 times per second (for three signature shares) regardless of thread count. In our earlier measurements, one coordinator process could not exceed 9,540 signatures per second while using only 2.4 of its 6 cores. Because 9,540 is 0.87 of what the lock admits, this global lock was the coordinator's bottleneck.
 
-더구나 조정자가 이 직렬 구간에서 구하는 group commitment는 서명 서버 t개가 각자 이미 계산한 값과 같다. 따라서 조정자가 이 값을 다시 계산하지 않도록 바꾸면 직렬 구간 자체를 없앨 수 있다.
+Moreover, the group commitment computed in this serial section equals the value each of the t signers has already computed; removing this recomputation eliminates the serial section altogether.
 
-## 5. 공유 상태를 없앤 서명 서버와 조정자 설계
+## 5. Design
 
-4장의 병목 분석에 따라 서명 서버를 새로 구현하였다(`fastfrost`). 생성하는 부분 서명은 RFC 9591[3]이 정한 값과 같고, 상태를 두는 위치와 계산 방법만 다르다. 그림 5는 기존의 두 구조와 새 구조에서 Sign 한 번이 수행되는 과정을 비교한 것이다.
+Guided by this analysis, we implemented a new signer, `fastfrost`. It produces the signature shares specified in RFC 9591 [3], differing only in where state is stored and how values are computed. Figure 5 compares one Sign call across the two existing structures and the new design.
 
-![세 구조의 Sign 호출](figures/structures.png)
+![One Sign call in the three structures](figures/structures.png)
 
-그림 5. 전역 락 구조, nonce 표만 락을 건 구조, 새 구조에서 Sign 한 번이 수행되는 과정. 각 구간의 길이는 thread 1개에서의 계산 시간에 비례하되, take와 CAS 구간은 실제보다 길게 그렸다.
+Figure 5. One Sign call under the global lock, with the lock narrowed to the nonce table, and in the new design. Segment lengths are proportional to single-thread computation time, except that the take and CAS segments are drawn longer than to scale.
 
-### 5.1 nonce를 저장하지 않는 lock-free 사용 표시
+### 5.1 A Lock-Free Use Mark without Stored Nonces
 
-기존 구조는 nonce를 map에 저장하고 락으로 보호하지만, 새 구조는 nonce를 저장하지 않는다. 대신 commitment마다 번호를 부여하고, 프로세스의 비밀 seed와 키 조각, 번호로부터 nonce 둘을 hash로 유도하여 Commit에서 한 번, Sign에서 다시 한 번 계산한다.
+The existing structures store nonces in a lock-protected map. The new design stores none: each commitment receives a number, and the signer derives its two nonces by hashing the process's secret seed, the key share, and that number. It does so once in Commit and again in Sign.
 
-이 방식에서는 유지해야 할 공유 상태가 "이 번호가 사용되었는가"뿐이며, 이를 slot 배열로 표현하였다. 번호 i는 slot `i mod W`를 사용하고, 각 slot은 번호와 사용 여부를 word 하나에 담는다. Sign은 compare-and-swap(CAS) 한 번으로 번호를 차지한다. 아래 코드는 핵심만 나타낸 것이다.
+The only remaining shared state, whether a number has been used, lives in an array of slots. Number i maps to slot `i mod W`, and each slot packs the number and a used bit into one word. Sign claims a number with a single compare-and-swap (CAS):
 
 ```go
 func (s *Signer) take(id uint64) bool {
     slot := &s.slots[id & s.mask]
-    fresh := id << 1                 // 번호 id, 아직 사용되지 않음
+    fresh := id << 1                 // number id, not yet used
     return slot.state.CompareAndSwap(fresh, fresh|1)
 }
 ```
 
-같은 commitment로 여러 thread가 동시에 Sign을 호출하면 CAS는 하나만 성공한다. 번호의 점유가 이 CAS 한 번에서 결정되므로(linearization point), 여러 Sign 호출이 어떤 순서로 겹쳐 실행되더라도 2.2절의 정확성 조건이 지켜진다. 번호는 다시 쓰이지 않으므로 한 번 사용된 slot이 같은 번호의 미사용 상태로 돌아가는 일이 없어 ABA 문제가 생기지 않는다. 또한 락이 없으므로 thread가 대기하지 않는다. 다만 번호가 W(기본값 약 100만)만큼 진행하면 오래된 commitment는 만료된다.
+When multiple threads call Sign with the same commitment, exactly one CAS succeeds. Because the claim takes effect at that single CAS (its linearization point), the correctness condition in Section 2.2 holds under any interleaving of Sign calls. Numbers are never reused, so a used slot never returns to the unused state for the same number, preventing the ABA problem. Without a lock, no thread waits. A commitment expires once issued numbers advance by W (about one million by default).
 
-한편 commitment 번호를 발급하는 counter는 모든 thread가 갱신하는 단일 word이다. 이는 강의 4장의 shared counter와 같은 문제이므로, 각 thread가 번호를 64개씩 묶음으로 받아 쓰도록 하였다. nonce 표 연산만 따로 측정하였을 때 thread 2개의 처리율은 counter를 매번 갱신하면 thread 1개의 0.63배였으나, 64개씩 묶음으로 받으면 0.95배였다(그림 6).
+Because the counter issuing commitment numbers is a single word updated by every thread (the shared-counter problem of lecture 4), each thread draws numbers in blocks of 64. On the nonce-table operations alone, two threads achieved 0.63 of single-thread throughput when updating the counter every time, versus 0.95 with blocks of 64 (Figure 6).
 
-![nonce 표 구조별 처리율](figures/slotrates.png)
+![Throughput of the nonce-table structures](figures/slotrates.png)
 
-그림 6. nonce 표 연산만 반복할 때 thread 수에 따른 구조별 처리율. 락을 쓰는 map 구조와 slot 배열 구조를 비교하였으며, 오차 막대는 95% 신뢰구간이다.
+Figure 6. Throughput of the nonce-table operations alone by structure, comparing lock-based maps and the slot array. Error bars show 95% confidence intervals.
 
-### 5.2 힙을 쓰지 않는 호출
+### 5.2 No Heap Allocation
 
-Commit과 Sign이 사용하는 모든 값을 고정 크기로 두어 stack에 할당하였다. 따라서 호출당 힙 할당이 0회가 되어 GC가 일어나지 않는다.
+Every value used by Commit and Sign has a fixed size and lives on the stack. A call therefore makes zero heap allocations and triggers no GC.
 
-### 5.3 group commitment를 받아 쓰는 조정자
+### 5.3 A Coordinator That Reuses the Group Commitment
 
-서명 서버가 부분 서명과 함께 자신이 계산한 group commitment를 돌려주도록 바꾸었다. 조정자는 각 서명 서버가 돌려준 group commitment가 서로 같은지 확인한 뒤 부분 서명을 더해 서명을 만든다. 이로써 조정자의 직렬 구간과 group commitment를 다시 계산하는 타원곡선 연산이 모두 없어진다. 한편 조정자는 기존과 같이 완성된 서명을 표준 라이브러리로 검증하므로, 서명 서버가 틀린 값을 돌려주더라도 검증에서 걸러진다.
+Each signer now returns its computed group commitment alongside its signature share. The coordinator checks that the returned group commitments match and sums the signature shares to form the signature, eliminating both its serial section and the elliptic-curve operations that recomputed the group commitment. As before, the coordinator still verifies the final signature with the standard library, catching any wrong value from a signer.
 
-### 5.4 계산 방법
+### 5.4 Arithmetic
 
-group commitment를 구할 때 다른 서명 서버의 항은 공개된 값이므로 variable-time 곱셈으로 계산하였다. variable-time 곱셈으로 FROST를 빠르게 하는 방법은 이미 알려져 있으며[9], 이러한 계산 방법의 변경은 강의 내용에 해당하지 않으므로 6.2절에서 그 효과를 따로 분리하여 제시한다.
+When computing the group commitment, the other signers' terms are public, so we use variable-time multiplication for them. Speeding up FROST this way is known [9]; because it is not a course technique, Section 6.2 reports its effect separately.
 
-## 6. 평가
+## 6. Evaluation
 
-평가에서는 그림 5의 세 구조를 비교하였다. 전역 락은 기존 구현, 락 축소는 4.1절에서 기존 라이브러리의 공유 상태만 고쳐 락을 nonce 표로 줄인 구현, 제안 구조는 5장에서 설계한 구현이다. 표 4는 평가의 주장과 대응하는 실험을 나타낸다.
+We compare the three structures in Figure 5: the original implementation (global lock), the fine-grained lock (Section 4.1) that fixes only the library's shared state and narrows locking to the nonce table, and the proposed design (Section 5). Table 4 maps each claim to its evaluation experiment.
 
-| 보이려는 주장 | 실험 | 절 |
+| Claim | Experiment | Section |
 | :--- | :--- | :--- |
-| 서명 서버의 처리율이 thread 수에 따라 확장된다. | thread 1~16개에서 세 구조의 처리율 | 6.1 |
-| 각 변경이 개선에 기여한 몫을 구분할 수 있다. | thread 16개에서 구조를 한 단계씩 바꾼 처리율 | 6.2 |
-| 개선이 서비스 수준의 처리율과 핸드셰이크 지연에 나타난다. | 서명 서버의 CPU 수, 구성, 도착률에 따른 지속 처리율과 지연 | 6.3 |
-| 서명의 정확성이 유지된다. | 서명 검증과 동시 호출 시험 | 6.4 |
+| Signer throughput scales with the number of threads. | Throughput of the three structures with 1–16 threads | 6.1 |
+| The contribution of each change can be separated. | Throughput with 16 threads, changing one thing at a time | 6.2 |
+| The gain appears in service-level throughput and handshake latency. | Sustained throughput and latency by signer CPUs, configuration and arrival rate | 6.3 |
+| Signatures remain correct. | Signature verification and concurrent-call tests | 6.4 |
 
-표 4. 평가에서 보이려는 주장과 실험
+Table 4. Claims and the experiments that test them.
 
-### 6.1 서명 서버의 확장성
+### 6.1 Signer Scalability
 
-그림 7(a)와 표 5는 thread 수에 따른 서명 서버 하나의 처리율을 나타낸다. 제안 구조는 thread 16개에서 초당 271,624개를 처리하였고, speedup은 14.88배(efficiency 0.93)였다. 이때 CPU 16개분을 모두 사용하였으며 GC는 한 번도 일어나지 않았다.
+Figure 7(a) and Table 5 show single-signer throughput across thread counts. With 16 threads, the proposed design processed 271,624 signatures per second, a speedup of 14.88 (0.93 efficiency), using all 16 CPUs with no garbage collection.
 
-![서명 서버 하나의 처리율](figures/scaling.png)
+![Throughput of one signer](figures/scaling.png)
 
-그림 7. 서명 서버 하나의 처리율. (a)는 thread 수에 따른 세 구조의 처리율이며, 점선은 thread 1개의 처리율에 thread 수를 곱한 값이다. (b)는 thread 16개에서 구조를 한 단계씩 바꿀 때의 처리율이고, 막대 위의 배수는 앞 단계에 대한 비이다. 오차 막대는 95% 신뢰구간이다.
+Figure 7. Single-signer throughput. (a) Throughput across thread counts for the three structures; dotted lines show linear scaling from one-thread throughput. (b) 16-thread throughput with changes applied one at a time; the factor above each bar is relative to the previous step. Error bars show 95% confidence intervals.
 
-| 구조 | thread 1개 | 8개 | 16개 | S(8) | S(16) | E(16) |
+| Structure | 1 thread | 8 | 16 | S(8) | S(16) | E(16) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 전역 락 | 8,741 ± 57 | 8,614 ± 29 | 8,668 ± 31 | 0.99 | 0.99 | 0.06 |
-| 락 축소 | 8,731 ± 57 | 65,635 ± 495 | 85,497 ± 7,651 | 7.52 | 9.79 | 0.61 |
-| 제안 구조 | 18,254 ± 69 | 140,025 ± 534 | 271,624 ± 248 | 7.67 | 14.88 | 0.93 |
+| Global lock | 8,741 ± 57 | 8,614 ± 29 | 8,668 ± 31 | 0.99 | 0.99 | 0.06 |
+| Fine-grained lock | 8,731 ± 57 | 65,635 ± 495 | 85,497 ± 7,651 | 7.52 | 9.79 | 0.61 |
+| Proposed design | 18,254 ± 69 | 140,025 ± 534 | 271,624 ± 248 | 7.67 | 14.88 | 0.93 |
 
-표 5. 서명 서버 하나의 처리율(초당 서명 수). S(p)와 E(p)는 thread p개의 speedup과 efficiency이다.
+Table 5. Single-signer throughput (signatures per second). S(p) and E(p) denote speedup and efficiency with p threads.
 
-### 6.2 개선의 분해
+### 6.2 Breaking Down the Gain
 
-그림 7(b)는 thread 16개에서 구조를 한 단계씩 바꾸며 측정한 처리율을 나타낸다. 처리율은 전역 락 구조의 초당 8,668개에서 락의 범위를 nonce 표로 줄이면 85,497개(9.86배), 힙을 없애고 계산 방법을 바꾸면 264,266개(3.09배), 사용 표시를 lock-free로 바꾸면 271,624개(1.03배)가 되었다. 세 번째 막대는 제안 구조에서 사용 표시만 `sync.Mutex`와 map으로 되돌린 결과이다.
+Figure 7(b) breaks down 16-thread throughput step by step: from 8,668 signatures per second under the global lock to 85,497 (9.86×) with the lock narrowed to the nonce table, 264,266 (3.09×) after removing heap allocation and changing the arithmetic, and 271,624 (1.03×) with the lock-free use mark. The third bar represents the proposed design with only the use mark reverted to `sync.Mutex` and a map.
 
-세 번째 단계의 3.09배는 두 요인의 곱으로 나뉜다. thread 1개에서의 2.09배는 계산 방법 변경에서 왔고, thread 16개의 speedup이 9.79배에서 14.50배로 오른 1.48배는 힙을 쓰지 않는 데서 왔다. 마지막 단계인 lock-free 사용 표시의 효과는 thread 8개까지는 0.2% 이내였고, thread 12개에서는 6.7%, 16개에서는 2.8%였다. 이처럼 락의 유무에 따른 차이가 thread 12개 이후에야 나타나고 그 폭도 작은 것은 4.2절에서 구한 경계와 일치한다. 제안 구조에서도 서명 하나의 계산이 약 55µs로 이 경계보다 길기 때문이다.
+The 3.09× gain at the third step is the product of two factors: a 2.09× single-thread gain from the arithmetic change, and a 1.48× rise in 16-thread speedup (from 9.79 to 14.50) from eliminating heap allocation. The lock-free use mark changed throughput by at most 0.2% up to eight threads, 6.7% with 12, and 2.8% with 16. That locking makes only a small difference (and only from 12 threads onward) matches the threshold found in Section 4.2: even in the proposed design, one signature takes about 55 µs, well above that threshold.
 
-### 6.3 서비스의 처리율과 핸드셰이크 지연
+### 6.3 Service Throughput and Handshake Latency
 
-서비스 수준에서는 네 구성을 측정하였다. coarse는 전역 락을 쓰며 서명 서버를 CPU마다 별도 프로세스로 띄운 기존 구조이고, fine은 락 축소 구조, fast-signer는 서명 서버만 제안 구조로 바꾼 구성, fast는 조정자까지 바꾼 구성이다. fine 이후의 세 구성에서는 서명 서버를 프로세스 하나로 실행하였다.
+We evaluated four service-level configurations: coarse is the original structure (global lock, one signer process per CPU); fine uses the fine-grained lock; fast-signer replaces only the signer with the proposed design; and fast also replaces the coordinator. From fine onward, the signer runs as a single process.
 
-FROST (2, 2)에서 서명 서버의 지속 처리율은 CPU 1, 2, 4개일 때 fine이 초당 7,219, 14,219, 27,309개(CPU 4개의 speedup 3.78배)였고, fast가 초당 16,242, 30,728, 60,216개(3.71배)였다. 같은 CPU 수에서 fast는 fine의 2.16~2.25배였다. 기존 구조에서 프로세스 하나에 CPU 4개를 할당한 구성의 처리율이 초당 7,480개였으므로, fast는 같은 조건에서 8.1배였다.
+For FROST (2, 2), sustained signer throughput with 1, 2, and 4 CPUs was 7,219, 14,219, and 27,309 signatures per second for fine (a speedup of 3.78 with 4 CPUs) and 16,242, 30,728, and 60,216 for fast (3.71). At equal CPU counts, fast achieved 2.16–2.25× the throughput of fine. The original single-process structure on 4 CPUs reached 7,480 signatures per second, so fast achieved 8.1× under the same condition.
 
-| 측정 | coarse | fine | fast-signer | fast | fast/coarse |
+| Measurement | coarse | fine | fast-signer | fast | fast/coarse |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| (2, 2) 서명 | 14,867 ± 75 | 26,224 ± 323 | 53,861 ± 983 | 57,234 ± 288 | 3.85배 |
-| (3, 5) 서명 | 9,835 ± 167 | 10,774 ± 133 | 20,105 ± 908 | 19,330 ± 1,584 | 1.97배 |
-| (3, 5) 핸드셰이크 | 6,803 ± 77 | 8,371 ± 94 | 8,544 ± 42 | 11,008 ± 54 | 1.62배 |
+| (2, 2) signing | 14,867 ± 75 | 26,224 ± 323 | 53,861 ± 983 | 57,234 ± 288 | 3.85× |
+| (3, 5) signing | 9,835 ± 167 | 10,774 ± 133 | 20,105 ± 908 | 19,330 ± 1,584 | 1.97× |
+| (3, 5) handshake | 6,803 ± 77 | 8,371 ± 94 | 8,544 ± 42 | 11,008 ± 54 | 1.62× |
 
-표 6. 서비스 수준의 지속 처리율(초당 서명 또는 핸드셰이크 수). 괄호는 FROST의 (t, n)이다. 서명은 조정자 프로세스 하나로, 핸드셰이크는 전면 서버 하나로 측정하였다.
+Table 6. Sustained service-level throughput (signatures or handshakes per second). The pairs are FROST (t, n). Signing was measured with one coordinator process and handshakes with one front server.
 
-표 6은 구성이 바뀜에 따라 병목이 옮겨 가는 과정을 나타낸다. 서명만 측정한 두 조건에서는 서명 서버가 병목이었으므로, 서명 서버를 바꾼 fast-signer에서 처리율이 크게 올랐다. 조정자까지 바꾼 fast는 (2, 2) 서명 기준 조정자가 서명 하나에 쓰는 CPU 시간을 0.24ms에서 0.10ms로 줄였으나, 두 조건의 처리율은 fast-signer 대비 6% 오르거나 같았다.
+Table 6 shows the bottleneck shifting across configurations. In both signing measurements, the signer was the bottleneck, so throughput rose sharply with fast-signer. Although fast cut the coordinator's CPU time per signature from 0.24 ms to 0.10 ms in the (2, 2) measurement, its throughput was only 6% higher than fast-signer, or the same.
 
-반면 핸드셰이크 측정에서는 반대 양상이 나타났다. 서명 서버만 바꾼 fast-signer에서는 fine 대비 처리율이 2% 올랐으나, 조정자까지 바꾼 fast에서는 fast-signer 대비 1.29배가 되었다. 핸드셰이크의 병목은 전면 서버의 CPU이고(thread 6개 가운데 5.7~5.8개분 사용) 조정자는 전면 서버 프로세스 안에서 실행되므로, 조정자의 계산을 줄인 만큼 핸드셰이크에 쓸 CPU가 생겼기 때문이다.
+The handshake measurement showed the opposite: fast-signer gained only 2% over fine, whereas fast gained 1.29× over fast-signer. Here, the bottleneck is front-server CPU (5.7–5.8 of its 6 threads in use); because the coordinator runs inside the front-server process, CPU time saved in the coordinator became available to handshakes.
 
-그림 8은 도착률에 따른 핸드셰이크 지연을 나타낸다. 서명 서버 다섯 대의 왕복 지연을 5, 5, 20, 20, 80ms로 두고 빠른 세 대의 응답으로 서명하였으므로, 부하가 낮을 때의 지연은 세 번째로 빠른 서버의 왕복 20ms로 정해진다. 실제로 도착률이 초당 5,000개 미만일 때 중앙값은 네 구성 모두 20.8~21.3ms였고, 각 구성의 지속 처리율에 가까워지면서 요청이 대기하여 지연이 늘기 시작하였다. coarse가 유지한 가장 높은 도착률 부근인 초당 6,242~6,908개에서 coarse의 중앙값은 41.2~54.9ms였다. 반면 fast의 중앙값은 초당 6,158~6,950개에서 20.9~21.0ms였고, 초당 9,489개까지도 25.9ms 이하였다. 즉 락과 공유 자원을 없애면 처리율이 높아질 뿐 아니라, 서명 대기가 핸드셰이크 지연에 더해지지 않는 도착률 범위도 넓어진다. 한편 99번째 백분위수는 도착률이 초당 5,000개 미만일 때에도 coarse가 47.2~50.9ms로 나머지 세 구성(22.4~31.3ms)보다 높았다.
+Figure 8 plots handshake latency against arrival rate. We configured round-trip delays to the five signers at 5, 5, 20, 20, and 80 ms and used the three fastest responses, so low-load latency is governed by the 20 ms round trip to the third-fastest signer. Accordingly, below 5,000 handshakes per second, median latency was 20.8–21.3 ms across all four configurations, rising from queueing as arrival rate approached each configuration's sustained throughput. Near the highest rate coarse could sustain (6,242–6,908 per second), its median reached 41.2–54.9 ms; at comparable rates (6,158–6,950 per second), fast stayed at 20.9–21.0 ms and remained at or below 25.9 ms up to 9,489 per second. Removing locks and shared state thus not only raises throughput but also widens the arrival-rate range over which signer queueing adds no latency to handshakes. Even below 5,000 per second, coarse had a 99th-percentile latency of 47.2–50.9 ms, higher than the other three configurations (22.4–31.3 ms).
 
-![도착률에 따른 핸드셰이크 지연](figures/latency.png)
+![Handshake latency against arrival rate](figures/latency.png)
 
-그림 8. FROST (3, 5)에서 도착률에 따른 핸드셰이크 지연. (a)는 중앙값, (b)는 99번째 백분위수이며 세로축은 로그 눈금이다. 각 점은 10초 동안의 측정 결과 하나이며, 속이 빈 점은 지속하지 못한 도착률에서의 결과이다.
+Figure 8. Handshake latency versus arrival rate for FROST (3, 5). (a) Median and (b) 99th percentile on log scales. Each point represents one 10 s measurement; hollow points indicate unsustained rates.
 
-### 6.4 정확성
+### 6.4 Correctness
 
-새 구현의 정확성은 세 가지 시험으로 확인하였다. 첫째, 새 서명 서버가 만든 부분 서명은 기존 라이브러리에서 각 서명 서버의 공개키 조각으로 하나씩 검증하여 통과하였다. 둘째, 같은 commitment로 Sign 16개를 동시에 호출하면 정확히 하나만 성공하였고, 만료된 commitment는 거절되었다. 셋째, 서비스에서 동시에 만든 서명 200개가 모두 표준 라이브러리의 검증을 통과하였고, Go race detector에서도 경고가 없었다.
+We verified correctness with three tests. First, signature shares from the new signer passed share-by-share verification in the original library against each signer's public key share. Second, among 16 concurrent Sign calls with the same commitment, exactly one succeeded, and an expired commitment was rejected. Third, all 200 signatures produced concurrently by the service passed standard-library verification, and the Go race detector reported no data races.
 
-## 7. 논의
+## 7. Discussion
 
-lock-free 사용 표시는 thread 8개까지 서명 서버의 처리율을 바꾸지 못하였다. 그림 6과 같이 nonce 표 연산만 따로 측정해도 slot 배열은 thread 1개에서 4,760만 쌍, 8개에서 4,790만 쌍으로 늘지 않았는데, 락이 없어도 slot의 cache line이 thread 사이에서 이동하기 때문으로 보인다. 따라서 lock-free 구조의 이점은 처리율이 아니라 저장할 비밀값, map, 락 대기를 없앤 구조의 단순함에 있다.
+The lock-free use mark did not affect signer throughput up to eight threads. Even on the nonce-table operations alone (Figure 6), the slot array did not scale with thread count: it processed 47.6 million pairs per second with one thread and 47.9 million with eight, presumably because a slot's cache line still moves between threads without a lock. The benefit of the lock-free structure is therefore simplicity rather than throughput: no stored secrets, no map, and no lock waiting.
 
-락의 범위를 줄이는 방법, 본 보고서에서 사용한 락, variable-time 곱셈은 모두 알려진 기법이다. 본 보고서의 기여는 대상 시스템에서 각 기법이 처리율을 바꾸는 조건과 그렇지 않은 조건을 측정으로 구하고, 그 결과에 따라 thread의 공유 상태를 없앤 구조를 구현하여 개선을 확인한 데 있다. 한편 조정자가 서명 서버로부터 group commitment를 받아 쓰는 방식은 FROST 표준 문서[3]와 기존 라이브러리[5]에는 없으나, 그 밖의 선행 사례는 폭넓게 조사하지 못하였다.
+Narrowing lock scope, the lock designs used here, and variable-time multiplication are all established techniques. Our contribution is measuring, in a real system, when each technique does and does not affect throughput, and building and evaluating a design that eliminates shared state accordingly. Reusing the signers' group commitment in the coordinator appears in neither the FROST specification [3] nor the library [5], though we have not surveyed prior work beyond these.
 
-한계는 다음과 같다. 첫째, 측정은 호스트 한 대의 loopback에서 조건마다 10초씩 수행하였으며, 가장 빠른 구성의 핸드셰이크 측정에서는 부하를 만드는 클라이언트도 할당된 CPU를 거의 모두 사용하여 11,008개가 전면 서버의 한계보다 낮게 측정되었을 수 있다. 둘째, thread 12개 이후 GC가 잦을 때 CPU를 쓰지 못하는 구체적인 원인과, 부하가 낮을 때 coarse의 99번째 백분위수 지연이 높은 원인은 확인하지 못하였다. 셋째, 새 서명 서버는 Ed25519와 서명 서버 16대까지만 지원한다. 넷째, 지역 배치의 지연은 연결을 하나씩 맺는 조건에서, 부하에 따른 지연은 서명 서버까지의 왕복 지연을 고정한 조건에서 측정하였으며, 아홉 지역 배치에서 처리 한계까지 부하를 높인 측정은 수행하지 않았다.
+This work has four limitations. First, all measurements ran over loopback on a single host for 10 s per condition; in the handshake measurement of the fastest configuration, the load-generating client also used nearly all of its CPUs, so 11,008 may underestimate the front server's limit. Second, we did not identify why CPUs go idle under frequent GC beyond 12 threads, or why coarse exhibits high 99th-percentile latency at low load. Third, the new signer supports only Ed25519 and at most 16 signers. Fourth, placement latency was measured one connection at a time, whereas latency under load used fixed round-trip delays to the signers; we did not load the nine-region placement to its limit.
 
-## 8. 결론
+## 8. Conclusion
 
-표 7은 본 보고서의 내용을 문제에서 결과까지 정리한 것이다.
+Table 7 summarizes this work from problem to result.
 
-| 단계 | 내용 |
+| Step | Summary |
 | :--- | :--- |
-| 문제 | FROST 서명 서버의 처리율이 CPU를 4개로 늘려도 1.05배에 그친다. |
-| 필요한 것 | 락의 종류가 아니라 락의 범위를 줄이고, 서명마다 힙을 쓰지 않으며, 조정자가 같은 값을 다시 계산하지 않아야 한다. |
-| 설계 | nonce를 저장하지 않는 CAS 사용 표시, 번호의 묶음 발급, stack 할당, 조정자의 group commitment 재사용 |
-| 실험 | thread 1~16개의 확장성, 단계별 분해, 서비스 수준의 처리율과 지연, 정확성 시험 |
-| 결과 | 서명 서버 하나의 처리율 31배(speedup 14.88배), 서명 처리율 3.85배, 핸드셰이크 처리율 1.62배, 정확성 유지 |
+| Problem | The throughput of a FROST signer grows only 1.05× with four CPUs. |
+| Needed | A narrower lock scope rather than a different lock, no heap allocation per signature, and a coordinator that does not recompute the same value. |
+| Design | A CAS use mark with no stored nonces, numbers issued in blocks, stack allocation, and reuse of the group commitment by the coordinator. |
+| Experiments | Scalability with 1–16 threads, a step-by-step breakdown, service-level throughput and latency, and correctness tests. |
+| Results | 31× signer throughput (speedup 14.88), 3.85× signing throughput, 1.62× handshake throughput, with correctness kept. |
 
-표 7. 문제에서 결과까지의 요약
+Table 7. Summary from problem to result.
 
-서명 서버의 처리율을 제한한 요인은 락의 종류가 아니라 락의 범위였으며, 전체 31배 가운데 락 범위 축소만으로 9.86배를 얻었다. 락의 종류는 작업 하나가 10µs보다 짧을 때에만 처리율을 바꾸었고, lock-free 전환의 효과도 thread 16개에서 2.8%에 그쳤다. 따라서 서명처럼 긴 작업에서는 공유 상태 자체를 없애는 것이 효과적이었다. 그 결과 제안 구성에서는 기존 구성이 유지한 가장 높은 도착률에서도 핸드셰이크 지연의 중앙값이 부하가 낮을 때와 같은 약 21ms였다.
+Lock type affected throughput only when a unit of work was shorter than 10 µs, and going lock-free gained just 2.8% with 16 threads. For work as long as a signature, eliminating the shared state itself paid off. As a result, the proposed configuration keeps median handshake latency at about 21 ms, matching low-load latency, even at the highest arrival rate the original configuration could sustain.
 
-## 참고문헌
+## References
 
 [1] J. Iyengar and M. Thomson, "QUIC: A UDP-Based Multiplexed and Secure Transport," RFC 9000, 2021.
 
@@ -262,7 +260,7 @@ lock-free 사용 표시는 thread 8개까지 서명 서버의 처리율을 바�
 
 [4] C. Komlo and I. Goldberg, "FROST: Flexible Round-Optimized Schnorr Threshold Signatures," in *Selected Areas in Cryptography (SAC)*, 2020.
 
-[5] D. Bourdrez, "frost: Go implementation of RFC 9591," https://github.com/bytemare/frost. thread 안전성 문제의 보고: pull request #30, 2026.
+[5] D. Bourdrez, "frost: Go implementation of RFC 9591," https://github.com/bytemare/frost. Thread-safety issue reported in pull request #30, 2026.
 
 [6] M. Herlihy, N. Shavit, V. Luchangco, and M. Spear, *The Art of Multiprocessor Programming*, 2nd ed., Morgan Kaufmann, 2020.
 
