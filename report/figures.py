@@ -108,7 +108,7 @@ def structures() -> None:
 
 
 def lock_kinds(summary: list[dict]) -> None:
-    fig, (ax, bx, cx) = plt.subplots(1, 3, figsize=(6.5, 2.25))
+    fig, (ax, bx, cx) = plt.subplots(1, 3, figsize=(6.5, 2.1))
     threads = [1, 2, 4, 8]
     for lock, label, color in LOCKS:
         ax.plot(range(len(threads)), [float(one(summary, experiment="table", variant="single", lock=lock,
@@ -208,7 +208,7 @@ def slot_rates(summary: list[dict]) -> None:
 
 
 def scaling(summary: list[dict]) -> None:
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.4, 2.5), gridspec_kw={"width_ratios": [1, 1]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.4, 2.2), gridspec_kw={"width_ratios": [1, 1]})
     series = [("coarse", "one global lock (original)", GREY, "s"), ("fine", "lock on nonce table only", BLUE, "o"),
               ("fast", "fastfrost (this work)", ORANGE, "^")]
     threads = [1, 2, 4, 8, 12, 16]
@@ -273,7 +273,7 @@ def placement(table: list[dict]) -> None:
 
 def latency(cells: list[dict]) -> None:
     """Handshake time against the arrival rate; hollow markers are rates that were not sustained."""
-    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.3), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.1), sharex=True, sharey=True)
     modes = [("coarse", GREY, "s"), ("fine", BLUE, "o"), ("fast-signer", GREEN, "v"), ("fast", ORANGE, "^")]
     for ax, (column, title) in zip(axes, (("request_p50", "(a) median"), ("request_p99", "(b) 99th percentile"))):
         for mode, color, marker in modes:
