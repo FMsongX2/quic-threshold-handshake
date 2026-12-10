@@ -3,3 +3,5 @@
 #show image: it => align(center, it)
 #show raw.where(block: true): set text(size: 8pt)
 #show raw.where(block: true): it => block(breakable: false, width: 100%, it)
+#show heading: set text(font: "Apple SD Gothic Neo", weight: "semibold")
+#show strong: set text(font: "Apple SD Gothic Neo")
